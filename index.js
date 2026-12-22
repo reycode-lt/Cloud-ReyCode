@@ -5,7 +5,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.2.0";
+const VERSION = "1.5.0";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -136,7 +136,7 @@ function pteroBase() {
 }
 async function pteroRequest(kind, pathname, options = {}) {
   const base = pteroBase();
-  const key = kind === "client" ? process.env.PTERO_CLIENT_KEY : process.env.PTERO_API_KEY;
+  const key = options.key || (kind === "client" ? process.env.PTERO_CLIENT_KEY : process.env.PTERO_API_KEY);
   if (!base || !key) throw new Error(kind === "client" ? "PTERO_CLIENT_KEY belum diisi di .env server ReyCode Cloud." : "PTERO_API_KEY belum diisi di .env server ReyCode Cloud.");
   let response;
   try {
@@ -158,6 +158,125 @@ async function pteroRequest(kind, pathname, options = {}) {
   }
   return json;
 }
+
+function secretKey() {
+  return crypto.createHash("sha256").update(String(process.env.CLOUD_SECRET || process.env.PTERO_API_KEY || process.env.CREATOR_PASSWORD || "reycode-cloud")).digest();
+}
+function encryptSecret(value) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", secretKey(), iv);
+  const body = Buffer.concat([cipher.update(String(value), "utf8"), cipher.final()]);
+  return [iv.toString("base64"), cipher.getAuthTag().toString("base64"), body.toString("base64")].join(".");
+}
+function decryptSecret(value) {
+  try {
+    const [iv, tag, body] = String(value || "").split(".").map((part) => Buffer.from(part, "base64"));
+    const decipher = crypto.createDecipheriv("aes-256-gcm", secretKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
+  } catch { return ""; }
+}
+function panelUsername(user) {
+  const base = String(user.email || "user").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "user";
+  return base + "_" + crypto.createHash("sha256").update(user.id).digest("hex").slice(0, 6);
+}
+function panelPassword() {
+  return crypto.randomBytes(12).toString("base64url") + "Aa1!";
+}
+async function createPanelClientKey(username, password) {
+  const base = pteroBase();
+  const jar = new Map();
+  const storeCookies = (response) => {
+    for (const line of response.headers.getSetCookie ? response.headers.getSetCookie() : []) {
+      const pair = line.split(";")[0];
+      const index = pair.indexOf("=");
+      if (index > 0) jar.set(pair.slice(0, index), pair.slice(index + 1));
+    }
+  };
+  const cookieHeader = () => [...jar.entries()].map(([k, v]) => k + "=" + v).join("; ");
+  const xsrf = () => decodeURIComponent(jar.get("XSRF-TOKEN") || "");
+  let response = await fetch(base + "/auth/login", { headers: { Accept: "text/html" }, signal: AbortSignal.timeout(20000) });
+  storeCookies(response);
+  response = await fetch(base + "/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-XSRF-TOKEN": xsrf(), Cookie: cookieHeader() },
+    body: JSON.stringify({ user: username, password }),
+    signal: AbortSignal.timeout(20000)
+  });
+  storeCookies(response);
+  if (!response.ok) throw new Error("Login panel user gagal.");
+  response = await fetch(base + "/api/client/account/api-keys", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-XSRF-TOKEN": xsrf(), Cookie: cookieHeader() },
+    body: JSON.stringify({ description: "ReyCode Cloud", allowed_ips: [] }),
+    signal: AbortSignal.timeout(20000)
+  });
+  const json = await response.json().catch(() => ({}));
+  const attr = json.attributes || {};
+  if (!response.ok || !attr.secret_token) throw new Error("Buat client key panel gagal.");
+  return { identifier: attr.identifier || "", secret: attr.identifier + attr.secret_token };
+}
+async function ensurePteroUser(user) {
+  if (user.role === "creator") {
+    user.pteroUserId = Number(process.env.PTERO_USER_ID || 1);
+    return user.pteroUserId;
+  }
+  if (user.pteroUserId && user.pteroUsername && user.pteroPasswordEnc) {
+    if (!user.pteroClientKeyEnc) {
+      try {
+        const made = await createPanelClientKey(user.pteroUsername, decryptSecret(user.pteroPasswordEnc));
+        user.pteroClientKeyEnc = encryptSecret(made.secret);
+        user.pteroClientKeyId = made.identifier;
+        await saveDb();
+      } catch {}
+    }
+    return user.pteroUserId;
+  }
+  const username = user.pteroUsername || panelUsername(user);
+  const password = panelPassword();
+  const names = String(user.name || username).trim().split(/\s+/);
+  const payload = { email: user.email, username, first_name: names[0] || username, last_name: names.slice(1).join(" ") || "ReyCode", password, root_admin: false, language: "en" };
+  let created = null;
+  try {
+    const found = await pteroRequest("application", "/api/application/users?filter[email]=" + encodeURIComponent(user.email));
+    created = (found.data || []).map((item) => item.attributes).find((item) => String(item.email).toLowerCase() === user.email) || null;
+  } catch {}
+  if (created) {
+    await pteroRequest("application", "/api/application/users/" + created.id, { method: "PATCH", body: { email: user.email, username: created.username, first_name: payload.first_name, last_name: payload.last_name, password, root_admin: false, language: "en" } });
+    user.pteroUsername = created.username;
+  } else {
+    const result = await pteroRequest("application", "/api/application/users", { method: "POST", body: payload });
+    created = result.attributes || {};
+    user.pteroUsername = created.username || username;
+  }
+  user.pteroUserId = created.id;
+  user.pteroPasswordEnc = encryptSecret(password);
+  try {
+    const made = await createPanelClientKey(user.pteroUsername, password);
+    user.pteroClientKeyEnc = encryptSecret(made.secret);
+    user.pteroClientKeyId = made.identifier;
+  } catch { user.pteroClientKeyEnc = ""; }
+  await saveDb();
+  for (const record of db.servers.filter((item) => item.userId === user.id && item.pteroId && !item.pteroOwnerMigrated)) {
+    try {
+      await pteroRequest("application", "/api/application/servers/" + record.pteroId + "/details", { method: "PATCH", body: { name: record.name, user: user.pteroUserId, description: "ReyCode Cloud - " + user.email } });
+      record.pteroOwnerMigrated = true;
+    } catch {}
+  }
+  await saveDb();
+  return user.pteroUserId;
+}
+function clientKeyFor(owner) {
+  if (owner && owner.pteroClientKeyEnc) return decryptSecret(owner.pteroClientKeyEnc);
+  return process.env.PTERO_CLIENT_KEY;
+}
+function serverOwner(record) {
+  return db.users.find((item) => item.id === record.userId) || null;
+}
+async function clientRequest(record, pathname, options = {}) {
+  return pteroRequest("client", pathname, { ...options, key: clientKeyFor(serverOwner(record)) });
+}
+
 async function createPteroServer(user, pack, runtime, serverName) {
   const eggId = runtime.egg();
   const nestId = Number(process.env.PTERO_NEST_ID || 5);
@@ -175,7 +294,7 @@ async function createPteroServer(user, pack, runtime, serverName) {
     body: {
       name: serverName,
       description: "ReyCode Cloud - " + user.email,
-      user: Number(process.env.PTERO_USER_ID || 1),
+      user: await ensurePteroUser(user),
       egg: eggId,
       docker_image: attr.docker_image,
       startup: attr.startup,
@@ -545,6 +664,32 @@ async function handleApi(req, res, url) {
       orders: db.orders.filter((item) => item.userId === user.id).slice(-20).reverse()
     });
   }
+
+  if (url.pathname === "/api/panel-credentials" && req.method === "GET") {
+    rateLimit(req, "panel-cred:" + user.id, 20, 3600000);
+    try {
+      await ensurePteroUser(user);
+      return ok(res, { url: pteroBase(), username: user.pteroUsername || "", email: user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc), creator: user.role === "creator" });
+    } catch (error) { return fail(res, 502, error.message); }
+  }
+  if (url.pathname === "/api/panel-credentials/reset" && req.method === "POST") {
+    rateLimit(req, "panel-reset:" + user.id, 5, 3600000);
+    if (user.role === "creator") return fail(res, 400, "Password owner reset langsung di panel yaa.");
+    try {
+      await ensurePteroUser(user);
+      const password = panelPassword();
+      const names = String(user.name || user.pteroUsername).trim().split(/\s+/);
+      await pteroRequest("application", "/api/application/users/" + user.pteroUserId, { method: "PATCH", body: { email: user.email, username: user.pteroUsername, first_name: names[0] || user.pteroUsername, last_name: names.slice(1).join(" ") || "ReyCode", password, root_admin: false, language: "en" } });
+      user.pteroPasswordEnc = encryptSecret(password);
+      try {
+        const made = await createPanelClientKey(user.pteroUsername, password);
+        user.pteroClientKeyEnc = encryptSecret(made.secret);
+        user.pteroClientKeyId = made.identifier;
+      } catch {}
+      await saveDb();
+      return ok(res, { url: pteroBase(), username: user.pteroUsername, email: user.email, password });
+    } catch (error) { return fail(res, 502, error.message); }
+  }
   if (url.pathname === "/api/topup" && req.method === "POST") {
     rateLimit(req, "topup:" + user.id, 20, 3600000);
     const body = await readBody(req);
@@ -605,7 +750,7 @@ async function handleApi(req, res, url) {
       return fail(res, 502, error.message);
     }
   }
-  const serverMatch = url.pathname.match(/^\/api\/servers\/([A-Za-z0-9_-]+)(?:\/(power|resources|files|upload|decompress|command|console|startup|renew|download|delete-file))?$/);
+  const serverMatch = url.pathname.match(/^\/api\/servers\/([A-Za-z0-9_-]+)(?:\/(power|resources|files|upload|decompress|command|console|startup|renew|download|delete-file|archive|rename|file-content|file-write|databases|schedules|users|backups|network|settings)(?:\/([A-Za-z0-9_-]+))?)?$/);
   if (serverMatch) {
     const server = ownServer(user, serverMatch[1]);
     if (!server) return fail(res, 404, "Server tidak ditemukan.");
@@ -642,12 +787,12 @@ async function handleApi(req, res, url) {
         const body = await readBody(req);
         if (!["start", "stop", "restart", "kill"].includes(body.signal)) return fail(res, 400, "Aksi power tidak valid.");
         if (server.status !== "active" && body.signal === "start") return fail(res, 400, "Masa aktif habis, perpanjang dulu yaa.");
-        await pteroPower(server.identifier, body.signal);
+        await clientRequest(server, `/api/client/servers/${server.identifier}/power`, { method: "POST", body: { signal: body.signal }, key: clientKeyFor(serverOwner(server)) });
         return ok(res, { signal: body.signal });
       }
       if (action === "resources" && req.method === "GET") {
         try {
-          const data = await pteroRequest("client", `/api/client/servers/${server.identifier}/resources`);
+          const data = await clientRequest(server, `/api/client/servers/${server.identifier}/resources`);
           return ok(res, data.attributes || {});
         } catch (error) {
           if (/installation|installing/i.test(error.message)) return ok(res, { current_state: "installing", is_suspended: false, resources: { memory_bytes: 0, cpu_absolute: 0, disk_bytes: 0, network_rx_bytes: 0, network_tx_bytes: 0, uptime: 0 } });
@@ -656,7 +801,7 @@ async function handleApi(req, res, url) {
       }
       if (action === "files" && req.method === "GET") {
         const directory = url.searchParams.get("directory") || "/";
-        const data = await pteroRequest("client", `/api/client/servers/${server.identifier}/files/list?directory=${encodeURIComponent(directory)}`);
+        const data = await clientRequest(server, `/api/client/servers/${server.identifier}/files/list?directory=${encodeURIComponent(directory)}`);
         return ok(res, { directory, files: (data.data || []).map((item) => item.attributes) });
       }
       if (action === "upload" && req.method === "POST") {
@@ -665,7 +810,7 @@ async function handleApi(req, res, url) {
         const parts = parseMultipart(raw, req.headers["content-type"]);
         const file = parts.find((item) => item.filename);
         if (!file) return fail(res, 400, "Pilih file dulu yaa.");
-        const signed = await pteroRequest("client", `/api/client/servers/${server.identifier}/files/upload`);
+        const signed = await clientRequest(server, `/api/client/servers/${server.identifier}/files/upload`);
         const uploadUrl = signed.attributes?.url;
         if (!uploadUrl) throw new Error("URL upload Pterodactyl tidak tersedia.");
         const directory = String(url.searchParams.get("directory") || "/").slice(0, 300);
@@ -681,35 +826,120 @@ async function handleApi(req, res, url) {
         const body = await readBody(req);
         const file = path.basename(String(body.file || ""));
         if (!/\.(zip|tar|tar\.gz|tgz)$/i.test(file)) return fail(res, 400, "File harus zip/tar.");
-        await pteroRequest("client", `/api/client/servers/${server.identifier}/files/decompress`, { method: "POST", body: { root: String(body.root || "/").slice(0, 300), file } });
+        await clientRequest(server, `/api/client/servers/${server.identifier}/files/decompress`, { method: "POST", body: { root: String(body.root || "/").slice(0, 300), file } });
         return ok(res, { extracted: file });
       }
       if (action === "download" && req.method === "GET") {
         const file = String(url.searchParams.get("file") || "");
         if (!file) return fail(res, 400, "File kosong.");
-        const data = await pteroRequest("client", `/api/client/servers/${server.identifier}/files/download?file=${encodeURIComponent(file)}`);
+        const data = await clientRequest(server, `/api/client/servers/${server.identifier}/files/download?file=${encodeURIComponent(file)}`);
         return ok(res, { url: data.attributes?.url || "" });
       }
       if (action === "delete-file" && req.method === "POST") {
         const body = await readBody(req);
         const file = path.basename(String(body.file || ""));
         if (!file) return fail(res, 400, "File kosong.");
-        await pteroRequest("client", `/api/client/servers/${server.identifier}/files/delete`, { method: "POST", body: { root: String(body.root || "/").slice(0, 300), files: [file] } });
+        await clientRequest(server, `/api/client/servers/${server.identifier}/files/delete`, { method: "POST", body: { root: String(body.root || "/").slice(0, 300), files: [file] } });
         return ok(res, { deleted: file });
       }
       if (action === "command" && req.method === "POST") {
         const body = await readBody(req);
         const command = String(body.command || "").trim().slice(0, 500);
         if (!command) return fail(res, 400, "Command kosong.");
-        await pteroRequest("client", `/api/client/servers/${server.identifier}/command`, { method: "POST", body: { command } });
+        await clientRequest(server, `/api/client/servers/${server.identifier}/command`, { method: "POST", body: { command } });
         return ok(res, { command });
       }
       if (action === "console" && req.method === "GET") {
-        const data = await pteroRequest("client", `/api/client/servers/${server.identifier}/websocket`);
+        const data = await clientRequest(server, `/api/client/servers/${server.identifier}/websocket`);
         return ok(res, data.data || {});
       }
+
+      const sub = serverMatch[3] || "";
+      const clientBase = `/api/client/servers/${server.identifier}`;
+      if (action === "archive" && req.method === "POST") {
+        const body = await readBody(req);
+        const file = path.basename(String(body.file || ""));
+        if (!file) return fail(res, 400, "File kosong.");
+        const data = await clientRequest(server, clientBase + "/files/compress", { method: "POST", body: { root: String(body.root || "/").slice(0, 300), files: [file] } });
+        return ok(res, { archive: data.attributes });
+      }
+      if (action === "rename" && req.method === "POST") {
+        const body = await readBody(req);
+        const from = path.basename(String(body.from || ""));
+        const to = path.basename(String(body.to || "").trim());
+        if (!from || !to || /[\\/]/.test(to)) return fail(res, 400, "Nama baru tidak valid.");
+        await clientRequest(server, clientBase + "/files/rename", { method: "PUT", body: { root: String(body.root || "/").slice(0, 300), files: [{ from, to }] } });
+        return ok(res, { renamed: to });
+      }
+      if (action === "file-content" && req.method === "GET") {
+        const file = String(url.searchParams.get("file") || "");
+        if (!file) return fail(res, 400, "File kosong.");
+        const key = clientKeyFor(serverOwner(server));
+        const response = await fetch(pteroBase() + clientBase + "/files/contents?file=" + encodeURIComponent(file), { headers: { Authorization: "Bearer " + key, Accept: "text/plain" }, signal: AbortSignal.timeout(30000) }).catch(() => { throw new Error("Pterodactyl tidak merespons, coba lagi yaa."); });
+        const text = await response.text();
+        if (!response.ok) throw new Error("Baca file gagal HTTP " + response.status);
+        if (text.length > 512000) return fail(res, 413, "File terlalu besar untuk diedit, maksimal 512KB.");
+        return ok(res, { file, content: text });
+      }
+      if (action === "file-write" && req.method === "POST") {
+        const body = await readBody(req);
+        const file = String(body.file || "");
+        const content = String(body.content ?? "");
+        if (!file) return fail(res, 400, "File kosong.");
+        if (content.length > 512000) return fail(res, 413, "Isi file terlalu besar, maksimal 512KB.");
+        const key = clientKeyFor(serverOwner(server));
+        const response = await fetch(pteroBase() + clientBase + "/files/write?file=" + encodeURIComponent(file), { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "text/plain" }, body: content, signal: AbortSignal.timeout(30000) }).catch(() => { throw new Error("Pterodactyl tidak merespons, coba lagi yaa."); });
+        if (!response.ok) throw new Error("Simpan file gagal HTTP " + response.status);
+        return ok(res, { saved: file });
+      }
+
+      if (action === "databases") {
+        if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/databases"); return ok(res, { databases: (data.data || []).map((i) => i.attributes) }); }
+        if (req.method === "POST") { const body = await readBody(req); const data = await clientRequest(server, clientBase + "/databases", { method: "POST", body: { database: String(body.database || "").slice(0, 48), remote: String(body.remote || "%").slice(0, 64) } }); return ok(res, { database: data.attributes }); }
+        if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/databases/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
+      }
+      if (action === "schedules") {
+        if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/schedules"); return ok(res, { schedules: (data.data || []).map((i) => ({ ...i.attributes, tasks: (i.attributes.relationships?.tasks?.data || []).map((t) => t.attributes) })) }); }
+        if (req.method === "POST" && !sub) { const body = await readBody(req); const data = await clientRequest(server, clientBase + "/schedules", { method: "POST", body: { name: String(body.name || "Schedule").slice(0, 60), minute: String(body.minute || "0"), hour: String(body.hour || "*"), day_of_month: String(body.day_of_month || "*"), month: String(body.month || "*"), day_of_week: String(body.day_of_week || "*"), is_active: body.is_active !== false } }); return ok(res, { schedule: data.attributes }); }
+        if (req.method === "POST" && sub) { await clientRequest(server, clientBase + "/schedules/" + sub + "/execute", { method: "POST" }); return ok(res, { executed: true }); }
+        if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/schedules/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
+      }
+      if (action === "users") {
+        if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/users"); return ok(res, { users: (data.data || []).map((i) => i.attributes) }); }
+        if (req.method === "POST") { const body = await readBody(req); const perms = Array.isArray(body.permissions) && body.permissions.length ? body.permissions.map(String).slice(0, 40) : ["control.console", "control.start", "control.stop", "control.restart", "file.read", "file.read-content", "file.create", "file.update", "file.delete", "file.archive", "file.sftp", "backup.read", "backup.create", "backup.delete", "backup.download", "schedule.read", "schedule.create", "schedule.update", "schedule.delete", "user.read", "database.read", "allocation.read", "startup.read", "settings.rename"];
+          const data = await clientRequest(server, clientBase + "/users", { method: "POST", body: { email: String(body.email || "").trim().toLowerCase(), permissions: perms } }); return ok(res, { user: data.attributes }); }
+        if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/users/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
+      }
+      if (action === "backups") {
+        if (req.method === "GET" && !sub) { const data = await clientRequest(server, clientBase + "/backups"); return ok(res, { backups: (data.data || []).map((i) => i.attributes) }); }
+        if (req.method === "GET" && sub) { const data = await clientRequest(server, clientBase + "/backups/" + sub + "/download"); return ok(res, { url: data.attributes?.url || "" }); }
+        if (req.method === "POST") { const body = await readBody(req); const data = await clientRequest(server, clientBase + "/backups", { method: "POST", body: { name: String(body.name || "").slice(0, 60) || undefined, ignored: String(body.ignored || "") } }); return ok(res, { backup: data.attributes }); }
+        if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/backups/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
+      }
+      if (action === "network") {
+        if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/network/allocations"); return ok(res, { allocations: (data.data || []).map((i) => i.attributes) }); }
+        if (req.method === "POST" && !sub) { const data = await clientRequest(server, clientBase + "/network/allocations", { method: "POST" }); return ok(res, { allocation: data.attributes }); }
+        if (req.method === "POST" && sub) { const body = await readBody(req);
+          if (body.primary) await clientRequest(server, clientBase + "/network/allocations/" + sub + "/primary", { method: "POST" });
+          else await clientRequest(server, clientBase + "/network/allocations/" + sub, { method: "POST", body: { notes: String(body.notes || "").slice(0, 200) } });
+          return ok(res, { updated: true }); }
+        if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/network/allocations/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
+      }
+      if (action === "settings" && req.method === "POST") {
+        const body = await readBody(req);
+        if (sub === "rename") { const name = String(body.name || "").trim().slice(0, 60); if (!name) return fail(res, 400, "Nama server kosong.");
+          await clientRequest(server, clientBase + "/settings/rename", { method: "POST", body: { name, description: String(body.description || "").slice(0, 200) } });
+          server.name = name; await saveDb(); return ok(res, { server: publicServer(server) }); }
+        if (sub === "reinstall") { await clientRequest(server, clientBase + "/settings/reinstall", { method: "POST" }); return ok(res, { reinstall: true }); }
+      }
+      if (action === "startup" && req.method === "POST") {
+        const body = await readBody(req);
+        if (body.docker_image) { await clientRequest(server, clientBase + "/startup/docker-image", { method: "PUT", body: { docker_image: String(body.docker_image).slice(0, 200) } }); return ok(res, { updated: true }); }
+        const data = await clientRequest(server, clientBase + "/startup/variable", { method: "PUT", body: { key: String(body.key || ""), value: String(body.value ?? "") } });
+        return ok(res, { variable: data.attributes });
+      }
       if (action === "startup" && req.method === "GET") {
-        const data = await pteroRequest("client", `/api/client/servers/${server.identifier}`);
+        const data = await clientRequest(server, `/api/client/servers/${server.identifier}`);
         const attr = data.attributes || {};
         return ok(res, { invocation: attr.invocation, dockerImage: attr.docker_image, limits: attr.limits, variables: (attr.relationships?.variables?.data || []).map((item) => ({ name: item.attributes.name, env: item.attributes.env_variable, value: /key|token|secret|password|custom_environment/i.test(item.attributes.env_variable) ? "••••••" : item.attributes.server_value })) });
       }
@@ -737,6 +967,123 @@ async function handleApi(req, res, url) {
   return fail(res, 404, "Endpoint tidak ditemukan.");
 }
 
+
+function wsAcceptKey(key) {
+  return crypto.createHash("sha1").update(String(key) + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+}
+function wsSendFrame(socket, opcode, payload) {
+  if (socket.destroyed) return;
+  const data = Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload));
+  let header;
+  if (data.length < 126) { header = Buffer.alloc(2); header[1] = data.length; }
+  else if (data.length < 65536) { header = Buffer.alloc(4); header[1] = 126; header.writeUInt16BE(data.length, 2); }
+  else { header = Buffer.alloc(10); header[1] = 127; header.writeBigUInt64BE(BigInt(data.length), 2); }
+  header[0] = 0x80 | opcode;
+  socket.write(Buffer.concat([header, data]));
+}
+function wsSendText(socket, text) { wsSendFrame(socket, 1, text); }
+async function handleConsoleUpgrade(req, socket) {
+  const url = new URL(req.url, "http://localhost");
+  const match = url.pathname.match(/^\/api\/servers\/([A-Za-z0-9_-]+)\/console\/ws$/);
+  const key = req.headers["sec-websocket-key"];
+  if (!match || !key) { socket.end("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n"); return; }
+  const user = sessionUser(req);
+  if (!user) { socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n"); return; }
+  const record = ownServer(user, match[1]);
+  if (!record) { socket.end("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n"); return; }
+  socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + wsAcceptKey(key) + "\r\n\r\n");
+  socket.setNoDelay(true);
+  let upstream = null;
+  let closed = false;
+  let refreshing = false;
+  const sendBrowser = (obj) => wsSendText(socket, typeof obj === "string" ? obj : JSON.stringify(obj));
+  async function fetchWingsToken() {
+    const data = await clientRequest(record, `/api/client/servers/${record.identifier}/websocket`);
+    return data.data || {};
+  }
+  async function refreshToken() {
+    if (refreshing || closed || !upstream || upstream.readyState !== 1) return;
+    refreshing = true;
+    try {
+      const fresh = await fetchWingsToken();
+      if (fresh.token && upstream && upstream.readyState === 1) upstream.send(JSON.stringify({ event: "auth", args: [fresh.token] }));
+    } catch {} finally { refreshing = false; }
+  }
+  const heartbeat = setInterval(() => {
+    wsSendFrame(socket, 9, "");
+    if (upstream && upstream.readyState === 1) upstream.send(JSON.stringify({ event: "send stats", args: [null] }));
+  }, 25000);
+  function cleanup() {
+    if (closed) return;
+    closed = true;
+    clearInterval(heartbeat);
+    try { upstream && upstream.close(); } catch {}
+    try { socket.end(); } catch {}
+  }
+  socket.on("close", cleanup);
+  socket.on("error", cleanup);
+  let buffer = Buffer.alloc(0);
+  let fragments = [];
+  socket.on("data", (chunk) => {
+    buffer = Buffer.concat([buffer, chunk]);
+    while (buffer.length >= 2) {
+      const fin = (buffer[0] & 0x80) !== 0;
+      const opcode = buffer[0] & 0x0f;
+      const masked = (buffer[1] & 0x80) !== 0;
+      let length = buffer[1] & 0x7f;
+      let offset = 2;
+      if (length === 126) { if (buffer.length < 4) return; length = buffer.readUInt16BE(2); offset = 4; }
+      else if (length === 127) { if (buffer.length < 10) return; length = Number(buffer.readBigUInt64BE(2)); offset = 10; }
+      if (length > 1048576) return cleanup();
+      const maskLength = masked ? 4 : 0;
+      if (buffer.length < offset + maskLength + length) return;
+      let payload = buffer.subarray(offset + maskLength, offset + maskLength + length);
+      if (masked) {
+        const mask = buffer.subarray(offset, offset + 4);
+        payload = Buffer.from(payload.map((byte, i) => byte ^ mask[i % 4]));
+      }
+      buffer = buffer.subarray(offset + maskLength + length);
+      if (opcode === 8) return cleanup();
+      if (opcode === 9) { wsSendFrame(socket, 10, payload); continue; }
+      if (opcode === 10) continue;
+      fragments.push(payload);
+      if (!fin) continue;
+      const message = Buffer.concat(fragments).toString("utf8");
+      fragments = [];
+      let parsed = null;
+      try { parsed = JSON.parse(message); } catch {}
+      if (parsed && parsed.event === "auth") continue;
+      if (upstream && upstream.readyState === 1) upstream.send(message);
+    }
+  });
+  try {
+    const wings = await fetchWingsToken();
+    if (closed) return;
+    if (!wings.socket || !wings.token) throw new Error("Console Wings tidak tersedia.");
+    upstream = new WebSocket(wings.socket);
+    upstream.onopen = () => { upstream.send(JSON.stringify({ event: "auth", args: [wings.token] })); };
+    upstream.onmessage = (event) => {
+      const text = typeof event.data === "string" ? event.data : String(event.data);
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch {}
+      if (parsed && (parsed.event === "token expiring" || parsed.event === "token expired")) { refreshToken(); return; }
+      if (parsed && parsed.event === "auth success") {
+        sendBrowser(text);
+        upstream.send(JSON.stringify({ event: "send logs", args: [null] }));
+        upstream.send(JSON.stringify({ event: "send stats", args: [null] }));
+        return;
+      }
+      sendBrowser(text);
+    };
+    upstream.onerror = () => { sendBrowser({ event: "daemon error", args: ["Koneksi console ke Wings bermasalah."] }); };
+    upstream.onclose = () => { if (!closed) { wsSendFrame(socket, 8, Buffer.from([0x03, 0xe8])); cleanup(); } };
+  } catch (error) {
+    sendBrowser({ event: "daemon error", args: [error.message || "Console gagal terhubung."] });
+    wsSendFrame(socket, 8, Buffer.from([0x03, 0xf3]));
+    cleanup();
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
@@ -760,6 +1107,7 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) fail(res, error.status || 500, error.message || "Server error.");
   }
 });
+server.on("upgrade", (req, socket) => { handleConsoleUpgrade(req, socket).catch(() => { try { socket.destroy(); } catch {} }); });
 if (require.main === module) {
   server.listen(PORT, HOST, () => console.log("ReyCode Cloud jalan di " + HOST + ":" + PORT + " " + BASEURL));
 }

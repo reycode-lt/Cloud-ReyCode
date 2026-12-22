@@ -100,6 +100,8 @@ input,select{width:100%;border:3px solid var(--ink);border-radius:13px;padding:1
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 15px) 50%;background-size:7px 7px;background-repeat:no-repeat}
 input[type=file]{padding:10px;background:#fff8dc}
 .choiceRow{display:flex;gap:8px;overflow:auto;padding:4px 2px 10px}
+.panelTabs{display:flex;gap:7px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none}.panelTabs::-webkit-scrollbar{display:none}.panelTabs button{white-space:nowrap;border:3px solid var(--ink);border-radius:999px;padding:8px 14px;font-weight:900;background:#fff;box-shadow:3px 3px 0 var(--ink);cursor:pointer;font-family:inherit}.panelTabs button.active{background:var(--blue);color:#fff}.dotsBtn{border:3px solid var(--ink);background:#fff;border-radius:12px;width:42px;height:42px;font-weight:900;font-size:20px;box-shadow:3px 3px 0 var(--ink);cursor:pointer;flex:none}.fileMenu{display:flex;flex-wrap:wrap;gap:7px;padding:10px;border:3px solid var(--ink);border-radius:14px;background:#fff8df;box-shadow:3px 3px 0 var(--ink);margin:0 0 10px}.fileMenu button{border:2.5px solid var(--ink);border-radius:999px;padding:7px 12px;font-weight:900;background:#fff;cursor:pointer;font-family:inherit}.fileMenu button.danger{color:#b42318}.editorBox{width:100%;min-height:260px;border:3px solid var(--ink);border-radius:14px;padding:12px;font-family:monospace;font-size:13px;box-shadow:4px 4px 0 var(--ink);box-sizing:border-box}
+.credBox{background:#fff;border:3px solid var(--ink);border-radius:15px;padding:12px;box-shadow:4px 4px 0 var(--ink);word-break:break-all}
 .choiceRow button{white-space:nowrap}
 .console{background:#171717;color:#9be7a8;border:3px solid var(--ink);border-radius:15px;padding:12px;min-height:150px;max-height:300px;overflow:auto;white-space:pre-wrap;font-family:monospace;font-size:12px;box-shadow:4px 4px 0 var(--ink)}
 .qr{width:240px;max-width:100%;display:block;margin:12px auto;border:3.5px solid var(--ink);border-radius:16px;background:#fff;box-shadow:4px 4px 0 var(--ink)}
@@ -236,6 +238,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 <div class="profileHead"><div class="avatar" id="avatarProfile">R</div><div><div class="packName" id="profileName" style="font-size:27px">ReyCode</div><div class="muted" id="profileEmail"></div><span id="role" class="badge" style="margin-top:6px">Member</span></div></div>
 </article>
 <article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balance" class="price">Rp0</div></div><button class="btn pink" onclick="showPage('saldo')">Isi Saldo QRIS</button></div><p id="userLine" class="small" style="font-weight:800"></p></article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Panel Pterodactyl Saya</h2><p class="small muted" style="font-weight:800">Akun panel kamu sendiri, server kamu dibuat atas akun ini.</p><div id="panelCred"></div><button class="bigBtn blue" data-action="panel-cred">Lihat Kredensial Panel</button></article>
 <button id="ownerBtn" class="bigBtn blue hidden" onclick="showPage('owner')">Panel Owner<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
 <div style="height:12px"></div>
 <button id="logout" class="bigBtn white">Keluar</button>
@@ -258,6 +261,7 @@ let state=null,billing='monthly',authMode='login',selected=null,ws=null;
 let detailState=null,currentDir='/',currentFiles=[],filesServerId=null;
 let currentOrder=null,lastOrderSig='',orderPoll=null,orderPollCount=0,orderChecking=false;
 let consoleGen=0,consoleServerId=null,consoleRetry=0,consoleTimer=null,consoleManualClose=false;
+let fileMenuIndex=-1,editorPath='';
 let ownerLoaded=false,ownerData=null,ownerLoading=false,toastTimer=null,uploadXhr=null,renewArmedUntil=0;
 const busyKeys=new Set();
 const giftIcon=`<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg>`,arrowIcon=`<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>`,fileIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h6M9 17h6"/></svg>`,folderIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3z"/></svg>`,uploadIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4m0 0-5 5m5-5 5 5"/><path d="M4 17v3h16v-3"/></svg>`;
@@ -385,24 +389,28 @@ const p=state.packages.find(x=>x.id===s.packageId)||{};
 const renewDefault=s.billing==='hourly'?'hourly':'monthly';
 $('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" style="margin-top:0">${esc(s.name)}</h2><div id="dMeta">${detailMetaHtml(s)}</div><p id="resource" class="small muted">Memuat resource...</p>
 <div class="choiceRow"><button class="btn green" data-action="power" data-signal="start">Start</button><button class="btn danger" data-action="power" data-signal="stop">Stop</button><button class="btn" data-action="power" data-signal="restart">Restart</button><button class="btn ghost" data-action="power" data-signal="kill">Kill</button><button class="btn ghost" data-action="refresh-resource">Refresh</button></div>
-<h2 class="sectionTitle" style="font-size:23px">Console</h2><p class="small consoleStatus"><span id="consoleDot" class="dot warn"></span><span id="consoleStatus">Menghubungkan...</span> <button class="btn ghost smallBtn hidden" id="consoleReconnect" data-action="console-reconnect">Sambungkan Lagi</button></p><div id="console" class="console">Menghubungkan...</div>
+<div class="panelTabs" id="panelTabs">${['console','files','databases','schedules','users','backups','network','startup','settings'].map((t,i)=>`<button data-action="panel-tab" data-tab="${t}" class="${i===0?'active':''}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div><div data-tabpanel="console"><h2 class="sectionTitle" style="font-size:23px">Console</h2><p class="small consoleStatus"><span id="consoleDot" class="dot warn"></span><span id="consoleStatus">Menghubungkan...</span> <button class="btn ghost smallBtn hidden" id="consoleReconnect" data-action="console-reconnect">Sambungkan Lagi</button></p><div id="console" class="console">Menghubungkan...</div>
 <label>Command<input id="command" placeholder="Ketik command lalu Enter" autocomplete="off"></label><div style="height:10px"></div><button class="bigBtn blue" data-action="send-command">Kirim Command</button>
-<h2 class="sectionTitle" style="font-size:23px">File</h2><div id="crumb" class="crumb"></div><div id="files">Memuat...</div>
+</div><div data-tabpanel="files" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Files</h2><div id="crumb" class="crumb"></div><div id="files">Memuat...</div>
 <label>Upload project/file<input id="upload" type="file"></label><div id="uploadProgress" class="hidden"><div class="progressWrap"><div id="uploadBar" class="progressBar"></div></div><p class="small" style="font-weight:900" id="uploadText">0%</p></div>
 <div style="height:10px"></div><div class="row"><button class="bigBtn yellow" style="flex:1" data-action="upload">${uploadIcon} Upload</button><button class="btn danger hidden" id="uploadCancel" data-action="upload-cancel">Batal</button></div>
-<div id="startup"></div>
-<h2 class="sectionTitle" style="font-size:23px">Perpanjang Server</h2><label>Pilihan perpanjangan<select id="renewBilling"><option value="monthly" ${renewDefault==='monthly'?'selected':''}>1 bulan • ${rp(p.monthly)}</option><option value="hourly" ${renewDefault==='hourly'?'selected':''}>1 jam • ${rp(p.hourly)}</option></select></label>
+</div><div data-tabpanel="databases" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Databases</h2><div id="tabDatabases">Memuat...</div><label>Nama database<input id="dbName" placeholder="nama_database"></label><div style="height:8px"></div><button class="bigBtn green" data-action="db-create">Buat Database</button></div>
+<div data-tabpanel="schedules" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Schedules</h2><div id="tabSchedules">Memuat...</div><label>Nama schedule<input id="schName" placeholder="Restart harian"></label><label>Menit<input id="schMinute" value="0"></label><label>Jam<input id="schHour" value="0"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sch-create">Buat Schedule</button></div>
+<div data-tabpanel="users" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Users</h2><div id="tabUsers">Memuat...</div><label>Email subuser<input id="subEmail" type="email" placeholder="email teman"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sub-create">Tambah User</button></div>
+<div data-tabpanel="backups" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Backups</h2><div id="tabBackups">Memuat...</div><label>Nama backup<input id="bakName" placeholder="Backup saya"></label><div style="height:8px"></div><button class="bigBtn green" data-action="bak-create">Buat Backup</button></div>
+<div data-tabpanel="network" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Network</h2><div id="tabNetwork">Memuat...</div><button class="bigBtn green" data-action="net-create">Tambah Allocation</button></div>
+<div data-tabpanel="startup" class="hidden"><div id="startup"></div>
+</div><div data-tabpanel="settings" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Settings</h2><label>Nama server<input id="setName" value="${esc(s.name)}"></label><div style="height:8px"></div><button class="bigBtn blue" data-action="set-rename">Simpan Nama</button><div style="height:10px"></div><button class="bigBtn white" data-action="set-reinstall" style="color:#b42318">Reinstall Server</button><h2 class="sectionTitle" style="font-size:23px">Perpanjang Server</h2><label>Pilihan perpanjangan<select id="renewBilling"><option value="monthly" ${renewDefault==='monthly'?'selected':''}>1 bulan • ${rp(p.monthly)}</option><option value="hourly" ${renewDefault==='hourly'?'selected':''}>1 jam • ${rp(p.hourly)}</option></select></label>
 <p class="small muted" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}. Perpanjangan dipotong dari saldo.</p><div style="height:8px"></div><button class="bigBtn green" data-action="renew">Perpanjang${arrowIcon}</button>
 <div class="dangerZone"><h2 class="sectionTitle" style="font-size:23px;margin-top:0;color:#b42318">Hapus Server</h2><p class="small" style="font-weight:800">Server dan semua file di dalamnya dihapus permanen, tidak bisa dikembalikan.</p><button class="bigBtn white" data-action="delete-ask" style="color:#b42318">Hapus Server</button>
-<div id="deleteConfirm" class="hidden"><p style="font-weight:900;color:#b42318">Yakin hapus ${esc(s.name)}?</p><div class="choiceRow"><button class="btn danger" data-action="delete-confirm">Ya, Hapus Permanen</button><button class="btn ghost" data-action="delete-cancel">Batal</button></div></div></div>
+<div id="deleteConfirm" class="hidden"><p style="font-weight:900;color:#b42318">Yakin hapus ${esc(s.name)}?</p><div class="choiceRow"><button class="btn danger" data-action="delete-confirm">Ya, Hapus Permanen</button><button class="btn ghost" data-action="delete-cancel">Batal</button></div></div></div></div>
 </article>`;
 $('detail').scrollIntoView({behavior:'smooth',block:'start'});
 loadResources(id);loadFiles(id,'/');loadStartup(id);connectConsole(id)}
 async function loadResources(id){try{const r=await api(`/api/servers/${encodeURIComponent(id)}/resources`);
-if(detailState?.id!==id||!$('resource'))return;const res=r.resources||{};
+const res=r.resources||{};if(detailState?.id!==id||!$('resource'))return r.current_state;
 const stateLabel={running:'Berjalan',offline:'Berhenti',starting:'Menyalakan',stopping:'Mematikan'}[r.current_state]||r.current_state||'-';
-$('resource').textContent=`${stateLabel} • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''}${res.network_rx_bytes!=null?' • Net masuk '+fmtBytes(res.network_rx_bytes)+' keluar '+fmtBytes(res.network_tx_bytes):''}`}
-catch(e){if(detailState?.id===id&&$('resource'))$('resource').textContent=e.message}}
+$('resource').textContent=`${stateLabel} • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''}${res.network_rx_bytes!=null?' • Net masuk '+fmtBytes(res.network_rx_bytes)+' keluar '+fmtBytes(res.network_tx_bytes):''}`;return r.current_state}catch(e){if(detailState?.id===id&&$('resource'))$('resource').textContent=e.message;return null}}
 async function loadStartup(id){try{const r=await api(`/api/servers/${encodeURIComponent(id)}/startup`);
 if(detailState?.id!==id||!$('startup'))return;
 $('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p class="small" style="font-weight:800;word-break:break-all">${esc(r.invocation||'-')}</p>`+(r.variables||[]).map(v=>`<div class="txRow small"><span>${esc(v.env)}</span><b style="word-break:break-all;text-align:right">${esc(v.value)}</b></div>`).join('')}
@@ -411,54 +419,70 @@ function parentDir(dir){if(dir==='/')return '/';const parts=dir.split('/').filte
 function renderCrumb(){const el=$('crumb');if(!el)return;const parts=currentDir.split('/').filter(Boolean);let acc='';
 el.innerHTML=`<button class="btn ghost smallBtn" data-action="file-dir" data-dir="/">/</button>`+parts.map(part=>{acc+='/'+part;return `<span class="muted">/</span><button class="btn ghost smallBtn" data-action="file-dir" data-dir="${esc(acc)}">${esc(part)}</button>`}).join('')
 +(currentDir!=='/'?` <button class="btn smallBtn" data-action="file-up">Naik</button>`:'')}
-async function loadFiles(id,dir){filesServerId=id;currentDir=dir||'/';renderCrumb();
+async function loadFiles(id,dir){if((dir||'/')!==currentDir||filesServerId!==id)fileMenuIndex=-1;filesServerId=id;currentDir=dir||'/';renderCrumb();
 const box=$('files');if(box)box.innerHTML='<p class="muted" style="font-weight:800">Memuat file...</p>';
 try{const r=await api(`/api/servers/${encodeURIComponent(id)}/files?directory=${encodeURIComponent(currentDir)}`);
 if(detailState?.id!==id||filesServerId!==id)return;
 currentFiles=[...(r.files||[])].sort((a,b)=>(a.is_file===b.is_file?String(a.name).localeCompare(String(b.name)):a.is_file?1:-1));
 if(!currentFiles.length){$('files').innerHTML='<p class="muted" style="font-weight:800">Folder kosong.</p>';return}
 $('files').innerHTML=currentFiles.map((f,i)=>{const archive=f.is_file&&/\.(zip|tar\.gz|tgz|tar)$/i.test(f.name);
+const textFile=f.is_file&&/\.(txt|js|json|md|html|css|py|go|yml|yaml|toml|ini|cfg|env|sh|xml|csv|log)$/i.test(f.name);
 const nameHtml=f.is_file?`<span class="fileName">${fileIcon} <b>${esc(f.name)}</b></span>`:`<button class="folderBtn" data-action="file-open" data-index="${i}"><span class="fileName">${folderIcon} <b>${esc(f.name)}</b></span></button>`;
-return `<div class="txRow"><span style="min-width:0;word-break:break-all">${nameHtml}${f.is_file&&f.size!=null?`<br><span class="small muted">${fmtBytes(f.size)}${f.modified_at?' • '+fmtDate(f.modified_at):''}</span>`:''}</span>${archive?`<button class="btn ghost" data-action="extract" data-index="${i}">Extract</button>`:''}</div>`}).join('')}
+const menu=fileMenuIndex===i?`<div class="fileMenu">${archive?`<button data-action="extract" data-index="${i}">Unarchive</button>`:''}<button data-action="file-archive" data-index="${i}">Archive</button><button data-action="file-rename" data-index="${i}">Rename</button>${f.is_file?`<button data-action="file-download" data-index="${i}">Download</button>`:''}${textFile?`<button data-action="file-edit" data-index="${i}">Edit</button>`:''}<button class="danger" data-action="file-delete" data-index="${i}">Delete</button><span id="renameBox${i}"></span></div>`:'';
+return `<div class="txRow"><span style="min-width:0;word-break:break-all">${nameHtml}${f.is_file&&f.size!=null?`<br><span class="small muted">${fmtBytes(f.size)}${f.modified_at?' • '+fmtDate(f.modified_at):''}</span>`:''}</span><button class="dotsBtn" data-action="file-menu" data-index="${i}" aria-label="Menu file">⋮</button></div>${menu}`}).join('')+'<div id="fileEditor"></div>'}
 catch(e){if(detailState?.id===id&&$('files'))$('files').innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="files-retry">Coba Lagi</button>`}}
 function setConsoleStatus(text,cls){const s=$('consoleStatus'),d=$('consoleDot');if(s)s.textContent=text;if(d)d.className='dot '+(cls||'warn');
 const rb=$('consoleReconnect');if(rb)rb.classList.toggle('hidden',cls!=='bad')}
 function appendConsole(text){const el=$('console');if(!el)return;const clean=String(text??'').replace(/\x1b\[[0-9;]*m/g,'');
 const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<80;
-if(el.textContent==='Menghubungkan...')el.textContent='';
+if(['Menghubungkan...','Server berhenti, tekan Start yaa.'].includes(el.textContent))el.textContent='';
 el.textContent=(el.textContent+clean+'\n').slice(-30000);if(nearBottom)el.scrollTop=el.scrollHeight}
 function closeConsole(){consoleManualClose=true;consoleGen++;clearTimeout(consoleTimer);consoleTimer=null;consoleRetry=0;
 if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch{}ws=null}consoleServerId=null}
+function setStoppedConsole(){setConsoleStatus('Server berhenti','bad');const el=$('console');if(el&&(!el.textContent||el.textContent==='Menghubungkan...'))el.textContent='Server berhenti, tekan Start yaa.'}
 async function connectConsole(id){const gen=++consoleGen;consoleServerId=id;consoleManualClose=false;clearTimeout(consoleTimer);
 if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch{}ws=null}
 if(!$('console'))return;setConsoleStatus('Menghubungkan...','warn');
-try{const r=await api(`/api/servers/${encodeURIComponent(id)}/console`);
-if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;
-if(!r.socket||!r.token)throw new Error('Console tidak tersedia.');
-const sock=new WebSocket(r.socket);ws=sock;
-sock.onopen=()=>{if(gen!==consoleGen)return;setConsoleStatus('Menghubungkan...','warn');sock.send(JSON.stringify({event:'auth',args:[r.token]}))};
+const proto=location.protocol==='https:'?'wss:':'ws:';
+const sock=new WebSocket(`${proto}//${location.host}/api/servers/${encodeURIComponent(id)}/console/ws`);ws=sock;
+sock.onopen=()=>{if(gen===consoleGen)setConsoleStatus('Menghubungkan...','warn')};
 sock.onmessage=e=>{if(gen!==consoleGen)return;let j;try{j=JSON.parse(e.data)}catch{return}
-if(j.event==='auth success'){consoleRetry=0;setConsoleStatus('Terhubung','ok');sock.send(JSON.stringify({event:'send logs',args:[null]}));sock.send(JSON.stringify({event:'send stats',args:[null]}))}
+if(j.event==='auth success'){consoleRetry=0;setConsoleStatus('Terhubung realtime','ok')}
 else if(j.event==='console output'||j.event==='install output'||j.event==='daemon message')appendConsole(j.args?.[0]||'');
-else if(j.event==='status'){setConsoleStatus('Terhubung • server '+(j.args?.[0]||''),'ok');loadResources(id)}
-else if(j.event==='token expiring'||j.event==='token expired'){setConsoleStatus('Token console kedaluwarsa, menyambung ulang...','warn');try{sock.close()}catch{}}
-else if(j.event==='jwt error'||j.event==='daemon error'){appendConsole(j.args?.[0]||'Console error');setConsoleStatus('Console error, menyambung ulang...','warn');try{sock.close()}catch{}}};
+else if(j.event==='status'){const st=j.args?.[0]||'';setConsoleStatus('Terhubung realtime • server '+st,'ok');loadResources(id);
+if(st==='offline')setTimeout(()=>{if(gen===consoleGen&&ws===sock&&sock.readyState>1)setStoppedConsole()},3000)}
+else if(j.event==='stats'){try{const res=JSON.parse(j.args?.[0]||'{}');const el=$('resource');
+if(el)el.textContent=`Berjalan • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''} • Net masuk ${fmtBytes(res.network_rx_bytes)} keluar ${fmtBytes(res.network_tx_bytes)}`}catch{}}
+else if(j.event==='jwt error'||j.event==='daemon error')appendConsole(j.args?.[0]||'Console error')};
 sock.onerror=()=>{if(gen===consoleGen)setConsoleStatus('Koneksi console bermasalah...','warn')};
-sock.onclose=()=>{if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;if(ws===sock)ws=null;
+sock.onclose=async()=>{if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;if(ws===sock)ws=null;
+const stateNow=await loadResources(id);
+if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;
+if(stateNow==='offline'){consoleRetry=0;setStoppedConsole();return}
 if(consoleRetry>=8){setConsoleStatus('Console terputus.','bad');appendConsole('[Console terputus, tekan Sambungkan Lagi]');return}
-consoleRetry++;const wait=Math.min(30000,1000*Math.pow(2,consoleRetry-1));
+consoleRetry++;const wait=Math.min(15000,1000*Math.pow(2,consoleRetry-1));
 setConsoleStatus(`Terputus, mencoba lagi dalam ${Math.round(wait/1000)} detik (${consoleRetry}/8)...`,'warn');
 consoleTimer=setTimeout(()=>{if(gen===consoleGen&&!consoleManualClose&&detailState?.id===id)connectConsole(id)},wait)}}
-catch(e){if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;
-appendConsole(e.message);if(consoleRetry>=8){setConsoleStatus('Console gagal terhubung.','bad');return}
-consoleRetry++;const wait=Math.min(30000,1000*Math.pow(2,consoleRetry-1));
-setConsoleStatus(`Gagal terhubung, mencoba lagi dalam ${Math.round(wait/1000)} detik (${consoleRetry}/8)...`,'warn');
-consoleTimer=setTimeout(()=>{if(gen===consoleGen&&!consoleManualClose&&detailState?.id===id)connectConsole(id)},wait)}}
+
+function showPanelTab(tab,id){document.querySelectorAll('[data-tabpanel]').forEach(e=>e.classList.toggle('hidden',e.dataset.tabpanel!==tab));
+document.querySelectorAll('#panelTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+if(tab==='databases')loadTabList(id,'databases','tabDatabases',r=>(r.databases||[]).map(d=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(d.name)}</b><br><span class="small muted">${esc(d.username)} • ${esc(d.host?.address||'')}:${esc(d.host?.port||'')}</span></span><button class="btn danger" data-action="db-delete" data-sub="${esc(d.id)}">Hapus</button></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada database.</p>');
+else if(tab==='schedules')loadTabList(id,'schedules','tabSchedules',r=>(r.schedules||[]).map(x=>`<div class="txRow"><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.cron?.minute)} ${esc(x.cron?.hour)} ${esc(x.cron?.day_of_month)} ${esc(x.cron?.month)} ${esc(x.cron?.day_of_week)} • ${x.is_active?'Aktif':'Nonaktif'}</span></span><span><button class="btn ghost" data-action="sch-run" data-sub="${esc(x.id)}">Jalankan</button> <button class="btn danger" data-action="sch-delete" data-sub="${esc(x.id)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada schedule.</p>');
+else if(tab==='users')loadTabList(id,'users','tabUsers',r=>(r.users||[]).map(u=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(u.username)}</b><br><span class="small muted">${esc(u.email)} • ${(u.permissions||[]).length} izin</span></span><button class="btn danger" data-action="sub-delete" data-sub="${esc(u.uuid)}">Hapus</button></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada subuser.</p>');
+else if(tab==='backups')loadTabList(id,'backups','tabBackups',r=>(r.backups||[]).map(b=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(b.name)}</b><br><span class="small muted">${fmtBytes(b.bytes)} • ${b.is_successful?'Selesai':'Proses/gagal'} • ${fmtDate(b.created_at)}</span></span><span><button class="btn ghost" data-action="bak-download" data-sub="${esc(b.uuid)}">Download</button> <button class="btn danger" data-action="bak-delete" data-sub="${esc(b.uuid)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada backup.</p>');
+else if(tab==='network')loadTabList(id,'network','tabNetwork',r=>(r.allocations||[]).map(a=>`<div class="txRow"><span><b>${esc(a.ip_alias||a.ip)}:${esc(a.port)}</b>${a.is_default?' <span class="badge ok">Primary</span>':''}<br><span class="small muted">${esc(a.notes||'')}</span></span><span>${a.is_default?'':`<button class="btn ghost" data-action="net-primary" data-sub="${esc(a.id)}">Jadikan Primary</button> <button class="btn danger" data-action="net-delete" data-sub="${esc(a.id)}">Hapus</button>`}</span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada allocation.</p>')}
+async function loadTabList(id,tab,boxId,render){const box=$(boxId);if(!box)return;box.innerHTML='<p class="muted" style="font-weight:800">Memuat...</p>';
+try{const r=await api(`/api/servers/${encodeURIComponent(id)}/${tab}`);if(detailState?.id===id&&$(boxId))$(boxId).innerHTML=render(r)}
+catch(e){if(detailState?.id===id&&$(boxId))$(boxId).innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p>`}}
+async function tabAction(id,btn,fn,tab){await guard('tab-'+id+'-'+tab,btn,'Memproses...',async()=>{try{await fn();toast('Berhasil');if(tab)showPanelTab(tab,id)}catch(e){toast(e.message)}})}
+async function loadPanelCred(btn){await guard('panel-cred',btn,'Memuat...',async()=>{try{const r=await api('/api/panel-credentials');
+$('panelCred').innerHTML=`<div class="credBox"><p style="margin:0;font-weight:900">URL: <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a><br>Username: ${esc(r.username||r.email)}<br>Email: ${esc(r.email)}${r.password?`<br>Password: <span id="credPass">••••••••</span> <button class="btn ghost smallBtn" data-action="cred-show" data-pass="${esc(r.password)}">Lihat</button>`:''}</p></div><div style="height:8px"></div>${r.creator?'':'<button class="btn danger" data-action="panel-reset">Reset Password Panel</button>'}`}
+catch(e){toast(e.message)}})}
 async function power(id,signal,btn){const buttons=[...document.querySelectorAll('[data-action="power"]')];
 await guard('power-'+id,btn,'...',async()=>{buttons.forEach(b=>b.disabled=true);
 try{await api(`/api/servers/${encodeURIComponent(id)}/power`,{method:'POST',body:JSON.stringify({signal})});
 toast({start:'Start terkirim',stop:'Stop terkirim',restart:'Restart terkirim',kill:'Kill terkirim'}[signal]||signal);
-setTimeout(()=>loadResources(id),1800)}catch(e){toast(e.message)}finally{buttons.forEach(b=>{if(document.contains(b))b.disabled=false})}})}
+setTimeout(()=>loadResources(id),1800);if(signal==='start'||signal==='restart'){consoleRetry=0;setTimeout(()=>{if(detailState?.id===id)connectConsole(id)},1600)}}catch(e){toast(e.message)}finally{buttons.forEach(b=>{if(document.contains(b))b.disabled=false})}})}
 async function sendCommand(id,btn){const input=$('command');const command=input?.value.trim();if(!command)return toast('Command kosong yaa.');
 await guard('command-'+id,btn,'Mengirim...',async()=>{try{await api(`/api/servers/${encodeURIComponent(id)}/command`,{method:'POST',body:JSON.stringify({command})});input.value=''}catch(e){toast(e.message)}})}
 function uploadFile(id,btn){const f=$('upload')?.files[0];if(!f)return toast('Pilih file dulu yaa.');
@@ -481,10 +505,24 @@ xhr.onerror=()=>{done();toast('Upload gagal, cek koneksi yaa.')};
 xhr.onabort=()=>{done();toast('Upload dibatalkan');if($('uploadProgress'))$('uploadProgress').classList.add('hidden')};
 xhr.open('POST',`/api/servers/${encodeURIComponent(id)}/upload?directory=${encodeURIComponent(currentDir)}`);
 xhr.send(form)}
+
+function filePathOf(f){return (currentDir==='/'?'':currentDir)+'/'+f.name}
+async function fileMenuAction(id,index,btn,kind){const f=currentFiles[index];if(!f)return;
+if(kind==='archive')return tabAction(id,btn,()=>api(`/api/servers/${id}/archive`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir})}),null).then(()=>loadFiles(id,currentDir));
+if(kind==='delete'){if(!btn.dataset.armed){btn.dataset.armed='1';btn.textContent='Yakin Delete?';setTimeout(()=>{btn.dataset.armed='';btn.textContent='Delete'},5000);return}
+return tabAction(id,btn,()=>api(`/api/servers/${id}/delete-file`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,currentDir)})}
+if(kind==='download')return tabAction(id,btn,async()=>{const r=await api(`/api/servers/${id}/download?file=${encodeURIComponent(filePathOf(f))}`);if(r.url)window.open(r.url,'_blank')},null);
+if(kind==='rename'){const box=$('renameBox'+index);if(box)box.innerHTML=`<input id="renameInput" value="${esc(f.name)}" style="margin-top:8px"><button data-action="file-rename-save" data-index="${index}">Simpan Nama</button>`;return}
+if(kind==='rename-save'){const to=$('renameInput')?.value.trim();if(!to)return toast('Nama baru kosong yaa.');
+return tabAction(id,btn,()=>api(`/api/servers/${id}/rename`,{method:'POST',body:JSON.stringify({from:f.name,to,root:currentDir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,currentDir)})}
+if(kind==='edit'){await guard('edit-'+id,btn,'Membuka...',async()=>{try{const r=await api(`/api/servers/${id}/file-content?file=${encodeURIComponent(filePathOf(f))}`);
+editorPath=filePathOf(f);$('fileEditor').innerHTML=`<h3 style="font-weight:900">Edit ${esc(f.name)}</h3><textarea id="editorText" class="editorBox">${esc(r.content)}</textarea><div style="height:8px"></div><button class="bigBtn green" data-action="file-save">Simpan File</button>`;
+$('fileEditor').scrollIntoView({behavior:'smooth'})}catch(e){toast(e.message)}});return}
+if(kind==='save')return tabAction(id,btn,()=>api(`/api/servers/${id}/file-write`,{method:'POST',body:JSON.stringify({file:editorPath,content:$('editorText').value})}),null)}
 async function extract(id,index,btn){const f=currentFiles[index];if(!f)return;
 await guard('extract-'+id+'-'+currentDir+'/'+f.name,btn,'Extract...',async()=>{
 try{await api(`/api/servers/${encodeURIComponent(id)}/decompress`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir,directory:currentDir})});
-toast('Extract selesai');loadFiles(id,currentDir)}catch(e){toast(e.message)}})}
+toast('Unarchive selesai');fileMenuIndex=-1;loadFiles(id,currentDir)}catch(e){toast(e.message)}})}
 async function renewServer(id,btn){const s=state.servers.find(x=>x.id===id);const p=state.packages.find(x=>x.id===s?.packageId)||{};
 const bill=$('renewBilling')?.value||'monthly';const price=bill==='monthly'?p.monthly:p.hourly;
 if(Date.now()>renewArmedUntil){renewArmedUntil=Date.now()+5000;const old=btn.innerHTML;btn.innerHTML='Yakin perpanjang '+rp(price)+'? Tekan lagi';
@@ -560,6 +598,14 @@ else if(a==='file-open'){const f=currentFiles[Number(el.dataset.index)];if(f&&id
 else if(a==='file-dir'&&id)loadFiles(id,el.dataset.dir||'/');
 else if(a==='file-up'&&id)loadFiles(id,parentDir(currentDir));
 else if(a==='files-retry'&&id)loadFiles(id,currentDir);
+else if(a==='file-menu'){fileMenuIndex=fileMenuIndex===Number(el.dataset.index)?-1:Number(el.dataset.index);loadFiles(id,currentDir)}
+else if(a==='file-archive'&&id)fileMenuAction(id,Number(el.dataset.index),el,'archive');
+else if(a==='file-delete'&&id)fileMenuAction(id,Number(el.dataset.index),el,'delete');
+else if(a==='file-download'&&id)fileMenuAction(id,Number(el.dataset.index),el,'download');
+else if(a==='file-rename'&&id)fileMenuAction(id,Number(el.dataset.index),el,'rename');
+else if(a==='file-rename-save'&&id)fileMenuAction(id,Number(el.dataset.index),el,'rename-save');
+else if(a==='file-edit'&&id)fileMenuAction(id,Number(el.dataset.index),el,'edit');
+else if(a==='file-save'&&id)fileMenuAction(id,0,el,'save');
 else if(a==='extract'&&id)extract(id,Number(el.dataset.index),el);
 else if(a==='upload'&&id)uploadFile(id,el);
 else if(a==='upload-cancel'&&uploadXhr)uploadXhr.abort();
@@ -567,6 +613,25 @@ else if(a==='renew'&&id)renewServer(id,el);
 else if(a==='delete-ask')$('deleteConfirm')?.classList.remove('hidden');
 else if(a==='delete-cancel')$('deleteConfirm')?.classList.add('hidden');
 else if(a==='delete-confirm'&&id)deleteServer(id,el);
+else if(a==='panel-tab'&&id)showPanelTab(el.dataset.tab,id);
+else if(a==='panel-cred')loadPanelCred(el);
+else if(a==='cred-show'){$('credPass').textContent=el.dataset.pass;el.remove()}
+else if(a==='panel-reset')tabAction(detailState?.id||'x',el,async()=>{await api('/api/panel-credentials/reset',{method:'POST',body:'{}'});await loadPanelCred(el)},null);
+else if(a==='db-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/databases`,{method:'POST',body:JSON.stringify({database:$('dbName').value.trim()})}),'databases');
+else if(a==='db-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/databases/${el.dataset.sub}`,{method:'DELETE'}),'databases');
+else if(a==='sch-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/schedules`,{method:'POST',body:JSON.stringify({name:$('schName').value.trim(),minute:$('schMinute').value,hour:$('schHour').value})}),'schedules');
+else if(a==='sch-run'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/schedules/${el.dataset.sub}`,{method:'POST',body:'{}'}),'schedules');
+else if(a==='sch-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/schedules/${el.dataset.sub}`,{method:'DELETE'}),'schedules');
+else if(a==='sub-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/users`,{method:'POST',body:JSON.stringify({email:$('subEmail').value.trim()})}),'users');
+else if(a==='sub-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/users/${el.dataset.sub}`,{method:'DELETE'}),'users');
+else if(a==='bak-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/backups`,{method:'POST',body:JSON.stringify({name:$('bakName').value.trim()})}),'backups');
+else if(a==='bak-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/backups/${el.dataset.sub}`,{method:'DELETE'}),'backups');
+else if(a==='bak-download'&&id)tabAction(id,el,async()=>{const r=await api(`/api/servers/${id}/backups/${el.dataset.sub}`);if(r.url)window.open(r.url,'_blank')},null);
+else if(a==='net-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/network`,{method:'POST',body:'{}'}),'network');
+else if(a==='net-primary'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/network/${el.dataset.sub}`,{method:'POST',body:JSON.stringify({primary:true})}),'network');
+else if(a==='net-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/network/${el.dataset.sub}`,{method:'DELETE'}),'network');
+else if(a==='set-rename'&&id)tabAction(id,el,async()=>{await api(`/api/servers/${id}/settings/rename`,{method:'POST',body:JSON.stringify({name:$('setName').value.trim()})});await load()},null);
+else if(a==='set-reinstall'&&id){if(el.dataset.armed)tabAction(id,el,()=>api(`/api/servers/${id}/settings/reinstall`,{method:'POST',body:'{}'}),null);else{el.dataset.armed='1';el.textContent='Yakin Reinstall? Tekan Lagi';setTimeout(()=>{el.dataset.armed='';el.textContent='Reinstall Server'},5000)}}
 else if(a==='owner-refresh')loadOwner(true);
 else if(a==='owner-balance')ownerBalance(el);
 else if(a==='owner-pick'){if($('ownerEmail'))$('ownerEmail').value=el.dataset.email;window.scrollTo(0,0);toast('Email user dipilih')}
