@@ -3,10 +3,13 @@ const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const dns = require("dns").promises;
+const net = require("net");
+const { Readable } = require("stream");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.8.1";
+const VERSION = "1.8.2";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
   nano: { id: "nano", name: "Nano", ram: 5120, cpu: 250, disk: 12288, monthly: 6000, hourly: 30 },
@@ -1141,6 +1144,61 @@ async function downloadMedia(platform, input, format) {
   return result;
 }
 
+function isPrivateIp(ip) {
+  if (net.isIPv4(ip)) { const p = ip.split(".").map(Number); return p[0] === 10 || p[0] === 127 || p[0] === 0 || (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || p[0] >= 224; }
+  const v = String(ip).toLowerCase();
+  return v === "::1" || v.startsWith("fe80:") || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168.");
+}
+async function assertPublicMediaUrl(value) {
+  let parsed;
+  try { parsed = new URL(String(value || "")); } catch { throw httpError(404, "Media tidak ditemukan."); }
+  if (!["http:", "https:"].includes(parsed.protocol)) throw httpError(404, "Media tidak ditemukan.");
+  const host = parsed.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) throw httpError(403, "Media tidak bisa diproxy.");
+  if (net.isIP(host)) { if (isPrivateIp(host)) throw httpError(403, "Media tidak bisa diproxy."); return parsed; }
+  let records = [];
+  try { records = await dns.lookup(host, { all: true }); } catch { throw httpError(502, "Media lagi tidak bisa dihubungi, coba lagi yaa."); }
+  if (!records.length || records.some((r) => isPrivateIp(r.address))) throw httpError(403, "Media tidak bisa diproxy.");
+  return parsed;
+}
+async function streamDownloadMedia(req, res, item, kind, index, attachment) {
+  const source = kind === "video" ? item.videoUrl : kind === "audio" ? item.audioUrl : kind === "thumb" ? item.thumbnail : kind === "avatar" ? item.avatar : (item.imageUrls || [])[index];
+  if (!source) return fail(res, 404, "Media tidak ditemukan.");
+  const referers = { tiktok: "https://www.tiktok.com/", instagram: "https://www.instagram.com/", youtube: "https://www.youtube.com/", spotify: "https://open.spotify.com/" };
+  let target = source;
+  for (let hop = 0; hop <= 5; hop++) {
+    const parsed = await assertPublicMediaUrl(target);
+    const headers = { "User-Agent": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36", Accept: kind === "video" ? "video/*,*/*;q=0.8" : kind === "audio" ? "audio/*,*/*;q=0.8" : "image/*,*/*;q=0.8", Referer: referers[item.platform] || "https://cloud.reycode.loc.cc/" };
+    if (req.headers.range) headers.Range = req.headers.range;
+    let upstream;
+    try { upstream = await fetch(parsed, { method: req.method === "HEAD" ? "HEAD" : "GET", headers, redirect: "manual", signal: AbortSignal.timeout(30000) }); }
+    catch { return fail(res, 502, "Preview media lagi gagal dimuat, tap tombol Video yaa."); }
+    if ([301, 302, 303, 307, 308].includes(upstream.status)) {
+      const loc = upstream.headers.get("location");
+      try { await upstream.body?.cancel(); } catch {}
+      if (!loc || hop === 5) return fail(res, 502, "Preview media lagi gagal dimuat, tap tombol Video yaa.");
+      target = new URL(loc, parsed).toString();
+      continue;
+    }
+    if (!upstream.ok && upstream.status !== 206) { try { await upstream.body?.cancel(); } catch {} return fail(res, 502, "Preview media lagi gagal dimuat, tap tombol Video yaa."); }
+    const type = upstream.headers.get("content-type") || (kind === "video" ? "video/mp4" : kind === "audio" ? "audio/mpeg" : "image/jpeg");
+    const ext = type.includes("webm") ? "webm" : type.includes("mpeg") || type.includes("mp3") ? "mp3" : type.includes("png") ? "png" : type.includes("webp") ? "webp" : kind === "video" ? "mp4" : kind === "audio" ? "mp3" : "jpg";
+    const name = ("reycode-" + (item.platform || "media") + "-" + kind + (kind === "image" ? "-" + (index + 1) : "") + "." + ext).replace(/[^A-Za-z0-9._-]/g, "-");
+    res.statusCode = upstream.status;
+    res.setHeader("Content-Type", type);
+    res.setHeader("Accept-Ranges", upstream.headers.get("accept-ranges") || "bytes");
+    for (const h of ["content-length", "content-range", "etag", "last-modified"]) { const v = upstream.headers.get(h); if (v) res.setHeader(h, v); }
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.setHeader("Content-Disposition", (attachment ? "attachment" : "inline") + "; filename=\"" + name + "\"");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (req.method === "HEAD" || !upstream.body) return res.end();
+    const stream = Readable.fromWeb(upstream.body);
+    req.on("close", () => stream.destroy());
+    stream.on("error", () => { if (!res.writableEnded) res.destroy(); });
+    return stream.pipe(res);
+  }
+}
+
 async function handleApi(req, res, url) {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.headers.origin) {
     try {
@@ -1225,6 +1283,15 @@ async function handleApi(req, res, url) {
     if (db.downloads.length > 5000) db.downloads = db.downloads.slice(-5000);
     await saveDb();
     return ok(res, { download: publicDownload(item), downloads: userDownloads(user).slice(0, 50).map(publicDownload), configured: true });
+  }
+
+  const downloadStream = url.pathname.match(/^\/api\/downloader\/([A-Za-z0-9_-]+)\/stream$/);
+  if (downloadStream && ["GET", "HEAD"].includes(req.method)) {
+    const item = (db.downloads || []).find((entry) => entry.userId === user.id && entry.id === downloadStream[1]);
+    if (!item) return fail(res, 404, "Riwayat tidak ditemukan.");
+    const kind = ["video", "audio", "thumb", "avatar", "image"].includes(url.searchParams.get("kind")) ? url.searchParams.get("kind") : "video";
+    const index = Math.max(0, Math.min(19, Number(url.searchParams.get("i")) || 0));
+    return streamDownloadMedia(req, res, item, kind, index, url.searchParams.get("download") === "1");
   }
   const downloadDelete = url.pathname.match(/^\/api\/downloader\/([A-Za-z0-9_-]+)$/);
   if (downloadDelete && req.method === "DELETE") {

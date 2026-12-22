@@ -602,3 +602,16 @@ body.logged #avatarTop{display:none}
 .dlResultText{width:100%}
 .dlStats>span{display:inline-flex;align-items:center;gap:5px}
 @media(max-width:430px){.dlVideoWrap,.dlPhotoWrap{aspect-ratio:9/12}}
+
+.dlResultHead .dlBrand{width:46px;height:46px;flex-basis:46px;border-radius:13px;box-shadow:2px 2px 0 var(--ink)}
+.dlResultHead .dlBrand svg{width:30px;height:30px}
+.dlActionIcon.dlBrandAction{border:0;border-radius:0;overflow:visible}
+.dlActionIcon.dlBrandAction .dlBrand{width:38px;height:38px;flex-basis:38px;border-radius:11px}
+.dlActionIcon.dlBrandAction .dlBrand svg{width:25px;height:25px}
+.dlImageLinks a{display:inline-flex;align-items:center;gap:6px}
+.dlImageLinks .dlBrand{width:24px;height:24px;flex-basis:24px;border-width:2px;border-radius:7px}
+.dlImageLinks .dlBrand svg{width:16px;height:16px}
+.dlPosterImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dlVideoWrap video{position:relative;z-index:1}
+.dlVideoWrap.videoError video{opacity:0}
+.dlVideoToggle{z-index:2}
