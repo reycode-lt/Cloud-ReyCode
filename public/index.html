@@ -98,7 +98,27 @@ button{cursor:pointer}
 label{font-weight:900;display:block;margin-top:10px}
 input,select{width:100%;border:3px solid var(--ink);border-radius:13px;padding:12px;background:#fff;margin:6px 0 4px;font-weight:700;box-shadow:3px 3px 0 rgba(23,19,12,.9)}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 15px) 50%;background-size:7px 7px;background-repeat:no-repeat}
-input[type=file]{padding:10px;background:#fff8dc}
+.bigBtn>svg{width:24px;height:24px;flex:0 0 24px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.uploadBox{border:3px dashed var(--ink);border-radius:16px;background:#fff8dc;padding:12px;margin-top:8px}
+.uploadPick{display:flex;align-items:center;gap:10px;margin:0;cursor:pointer}
+.uploadPickBtn{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;background:var(--blue);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:9px 13px;font-weight:900;box-shadow:3px 3px 0 var(--ink)}
+.uploadPickBtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.uploadPick:active .uploadPickBtn{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.uploadName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;color:#665f4d}
+.uploadInput{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+.uploadRow{display:flex;gap:10px;align-items:stretch;margin-top:12px}
+.uploadRow .bigBtn{flex:1;width:auto;min-height:54px}
+.uploadRow .btn{flex:0 0 auto}
+.versionDrop{position:relative;margin-top:8px}
+.versionBtn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:3px solid var(--ink);border-radius:14px;background:#fff;padding:12px 14px;font-weight:900;box-shadow:3px 3px 0 var(--ink);text-align:left}
+.versionBtn small{display:block;color:#665f4d;font-size:11.5px;word-break:break-all}
+.versionBtn .chev{flex:0 0 auto;width:30px;height:30px;border:2.5px solid var(--ink);border-radius:50%;background:var(--yellow);display:grid;place-items:center;font-weight:900}
+.versionMenu{margin-top:9px;border:3px solid var(--ink);border-radius:15px;background:#fffdf2;box-shadow:4px 4px 0 var(--ink);overflow:hidden}
+.versionMenu button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-bottom:2px dashed #e5d9ae;background:transparent;padding:11px 13px;font-weight:900;text-align:left}
+.versionMenu button:last-child{border-bottom:0}
+.versionMenu button.active{background:#d8ecff}
+.versionMenu small{display:block;color:#665f4d;font-size:11px;word-break:break-all}
+.versionMenu .check{flex:0 0 auto;width:26px;height:26px;border:2.5px solid var(--ink);border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}
 .choiceRow{display:flex;gap:8px;overflow:auto;padding:4px 2px 10px}
 .panelTabs{display:flex;gap:7px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none}.panelTabs::-webkit-scrollbar{display:none}.panelTabs button{white-space:nowrap;border:3px solid var(--ink);border-radius:999px;padding:8px 14px;font-weight:900;background:#fff;box-shadow:3px 3px 0 var(--ink);cursor:pointer;font-family:inherit}.panelTabs button.active{background:var(--blue);color:#fff}.dotsBtn{border:3px solid var(--ink);background:#fff;border-radius:12px;width:42px;height:42px;font-weight:900;font-size:20px;box-shadow:3px 3px 0 var(--ink);cursor:pointer;flex:none}.fileMenu{display:flex;flex-wrap:wrap;gap:7px;padding:10px;border:3px solid var(--ink);border-radius:14px;background:#fff8df;box-shadow:3px 3px 0 var(--ink);margin:0 0 10px}.fileMenu button{border:2.5px solid var(--ink);border-radius:999px;padding:7px 12px;font-weight:900;background:#fff;cursor:pointer;font-family:inherit}.fileMenu button.danger{color:#b42318}.editorBox{width:100%;min-height:260px;border:3px solid var(--ink);border-radius:14px;padding:12px;font-family:monospace;font-size:13px;box-shadow:4px 4px 0 var(--ink);box-sizing:border-box}
 .credBox{background:#fff;border:3px solid var(--ink);border-radius:15px;padding:12px;box-shadow:4px 4px 0 var(--ink);word-break:break-all}
@@ -260,7 +280,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 
 <script>
 let state=null,billing='monthly',authMode='login',selected=null,ws=null;
-let detailState=null,currentDir='/',currentFiles=[],filesServerId=null;
+let detailState=null,currentDir='/',currentFiles=[],filesServerId=null,startupImages=[],startupImage='',startupMenuOpen=false;
 let currentOrder=null,lastOrderSig='',orderPoll=null,orderPollCount=0,orderChecking=false;
 let consoleGen=0,consoleServerId=null,consoleRetry=0,consoleTimer=null,consoleManualClose=false;
 let fileMenuIndex=-1,editorPath='';
@@ -398,8 +418,8 @@ $('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" id="dTitle
 <div class="panelTabs" id="panelTabs" role="tablist">${['console','files','databases','schedules','users','backups','network','startup','settings'].map((t,i)=>`<button role="tab" aria-selected="${i===0}" data-action="panel-tab" data-tab="${t}" class="${i===0?'active':''}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div><div data-tabpanel="console"><h2 class="sectionTitle" style="font-size:23px">Console</h2><p class="small consoleStatus"><span id="consoleDot" class="dot warn"></span><span id="consoleStatus">Menghubungkan...</span> <button class="btn ghost smallBtn hidden" id="consoleReconnect" data-action="console-reconnect">Sambungkan Lagi</button></p><div id="console" class="console">Menghubungkan...</div>
 <label>Command<input id="command" placeholder="Ketik command lalu Enter" autocomplete="off"></label><div style="height:10px"></div><button class="bigBtn blue" data-action="send-command">Kirim Command</button>
 </div><div data-tabpanel="files" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Files</h2><div id="crumb" class="crumb"></div><div id="files">Memuat...</div>
-<label>Upload project/file<input id="upload" type="file"></label><div id="uploadProgress" class="hidden"><div class="progressWrap"><div id="uploadBar" class="progressBar"></div></div><p class="small" style="font-weight:900" id="uploadText">0%</p></div>
-<div style="height:10px"></div><div class="row"><button class="bigBtn yellow" style="flex:1" data-action="upload">${uploadIcon} Upload</button><button class="btn danger hidden" id="uploadCancel" data-action="upload-cancel">Batal</button></div>
+<div class="uploadBox"><label class="uploadPick" for="upload"><span class="uploadPickBtn">${folderIcon} Pilih File</span><span class="uploadName" id="uploadName">Belum ada file dipilih</span></label><input class="uploadInput" id="upload" type="file"><p class="small muted" style="margin:9px 2px 0;font-weight:800">Upload project/file ke folder ini, maksimal 25MB.</p><div id="uploadProgress" class="hidden"><div class="progressWrap"><div id="uploadBar" class="progressBar"></div></div><p class="small" style="font-weight:900" id="uploadText">0%</p></div>
+<div class="uploadRow"><button class="bigBtn yellow" data-action="upload">${uploadIcon} Upload</button><button class="btn danger hidden" id="uploadCancel" data-action="upload-cancel">Batal</button></div></div>
 </div><div data-tabpanel="databases" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Databases</h2><div id="tabDatabases">Memuat...</div><label>Nama database<input id="dbName" placeholder="nama_database"></label><div style="height:8px"></div><button class="bigBtn green" data-action="db-create">Buat Database</button></div>
 <div data-tabpanel="schedules" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Schedules</h2><div id="tabSchedules">Memuat...</div><label>Nama schedule<input id="schName" placeholder="Restart harian"></label><label>Menit<input id="schMinute" value="0"></label><label>Jam<input id="schHour" value="0"></label><label>Aksi<select id="schAction"><option value="restart">Restart server</option><option value="start">Start server</option><option value="stop">Stop server</option><option value="command">Kirim command</option><option value="backup">Buat backup</option></select></label><label id="schPayloadWrap" class="hidden">Command<input id="schPayload" placeholder="Command console"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sch-create">Buat Schedule</button></div>
 <div data-tabpanel="users" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Users</h2><div id="tabUsers">Memuat...</div><label>Email subuser<input id="subEmail" type="email" placeholder="email teman"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sub-create">Tambah User</button></div>
@@ -417,9 +437,16 @@ async function loadResources(id){const seq=++resourceSeq;try{const r=await api(`
 const res=r.resources||{};if(seq!==resourceSeq||detailState?.id!==id||!$('resource'))return r.current_state;
 const stateLabel={running:'Berjalan',offline:'Berhenti',starting:'Menyalakan',stopping:'Mematikan'}[r.current_state]||r.current_state||'-';
 $('resource').textContent=`${stateLabel} • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''}${res.network_rx_bytes!=null?' • Net masuk '+fmtBytes(res.network_rx_bytes)+' keluar '+fmtBytes(res.network_tx_bytes):''}`;return r.current_state}catch(e){if(detailState?.id===id&&$('resource'))$('resource').textContent=e.message;return null}}
+function versionLabel(item){const image=String(item?.image||item||'');const tag=image.split(':').pop()||image;const m=tag.match(/^(nodejs|node|python|golang|go)[_-]?([0-9]+(?:\.[0-9]+)?)$/i);
+if(m)return ({nodejs:'Node.js',node:'Node.js',python:'Python',golang:'Go',go:'Go'})[m[1].toLowerCase()]+' '+m[2];
+const label=String(item?.label||'');return label&&label!==image?label:tag}
+function renderVersionDrop(){const cur=startupImages.find(x=>x.image===startupImage)||{image:startupImage,label:startupImage};
+return `<label>Versi Runtime</label><div class="versionDrop"><button class="versionBtn" data-action="startup-image-toggle" aria-expanded="${startupMenuOpen}"><span>${esc(versionLabel(cur))}<small>${esc(startupImage||'-')}</small></span><span class="chev">${startupMenuOpen?'▲':'▼'}</span></button>${startupMenuOpen?`<div class="versionMenu">${startupImages.map(x=>`<button data-action="startup-image-pick" data-image="${esc(x.image)}" class="${x.image===startupImage?'active':''}"><span>${esc(versionLabel(x))}<small>${esc(x.image)}</small></span>${x.image===startupImage?'<span class="check">✓</span>':''}</button>`).join('')}</div>`:''}</div><div style="height:10px"></div><button class="bigBtn yellow" data-action="startup-image-save">Simpan Versi</button><p class="small muted" style="font-weight:800">Versi berlaku setelah server di-restart.</p>`}
+function loadStartupKeep(id){const w=$('versionDropWrap');if(w)w.innerHTML=renderVersionDrop()}
 async function loadStartup(id){const seq=++startupSeq;try{const r=await api(`/api/servers/${encodeURIComponent(id)}/startup`);
 if(seq!==startupSeq||detailState?.id!==id||!$('startup'))return;
-$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p class="small" style="font-weight:800;word-break:break-all">${esc(r.invocation||'-')}</p>`+(r.variables||[]).map(v=>v.editable&&v.value!=='••••••'?`<label>${esc(v.env)}<input data-startup-var="${esc(v.env)}" value="${esc(v.value??'')}"></label><div style="height:6px"></div><button class="btn ghost smallBtn" data-action="startup-save" data-key="${esc(v.env)}">Simpan ${esc(v.env)}</button>`: `<div class="txRow small"><span>${esc(v.env)}</span><b style="word-break:break-all;text-align:right">${esc(v.value)}</b></div>`).join('')}
+startupImages=r.dockerImages||[];startupImage=r.dockerImage||startupImages[0]?.image||'';startupMenuOpen=false;
+$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><div id="versionDropWrap">${renderVersionDrop()}</div><label>Startup Command</label><p class="small" style="font-weight:800;word-break:break-all">${esc(r.invocation||'-')}</p>`+(r.variables||[]).map(v=>v.editable&&v.value!=='••••••'?`<label>${esc(v.env)}<input data-startup-var="${esc(v.env)}" value="${esc(v.value??'')}"></label><div style="height:6px"></div><button class="btn ghost smallBtn" data-action="startup-save" data-key="${esc(v.env)}">Simpan ${esc(v.env)}</button>`: `<div class="txRow small"><span>${esc(v.env)}</span><b style="word-break:break-all;text-align:right">${esc(v.value)}</b></div>`).join('')}
 catch(e){if(seq===startupSeq&&detailState?.id===id&&$('startup'))$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="startup-retry">Coba Lagi</button>`}} 
 function parentDir(dir){if(dir==='/')return '/';const parts=dir.split('/').filter(Boolean);parts.pop();return '/'+parts.join('/')}
 function renderCrumb(){const el=$('crumb');if(!el)return;const parts=currentDir.split('/').filter(Boolean);let acc='';
@@ -475,7 +502,7 @@ consoleRetry++;const wait=Math.min(15000,1000*Math.pow(2,consoleRetry-1));
 setConsoleStatus(`Terputus, mencoba lagi dalam ${Math.round(wait/1000)} detik (${consoleRetry}/8)...`,'warn');
 consoleTimer=setTimeout(()=>{if(gen===consoleGen&&!consoleManualClose&&detailState?.id===id)connectConsole(id)},wait)}}
 
-function showPanelTab(tab,id){document.querySelectorAll('[data-tabpanel]').forEach(e=>e.classList.toggle('hidden',e.dataset.tabpanel!==tab));
+function showPanelTab(tab,id){if(tab==='files')loadFiles(id,currentDir);document.querySelectorAll('[data-tabpanel]').forEach(e=>e.classList.toggle('hidden',e.dataset.tabpanel!==tab));
 document.querySelectorAll('#panelTabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});
 if(tab==='databases')loadTabList(id,'databases','tabDatabases',r=>(r.databases||[]).map(d=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(d.name)}</b><br><span class="small muted">${esc(d.username)} • ${esc(d.host?.address||'')}:${esc(d.host?.port||'')}</span></span><span><button class="btn ghost" data-action="db-rotate" data-sub="${esc(d.id)}">Rotate Password</button> <button class="btn danger" data-action="db-delete" data-sub="${esc(d.id)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada database.</p>');
 else if(tab==='schedules')loadTabList(id,'schedules','tabSchedules',r=>(r.schedules||[]).map(x=>`<div class="txRow"><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.cron?.minute)} ${esc(x.cron?.hour)} ${esc(x.cron?.day_of_month)} ${esc(x.cron?.month)} ${esc(x.cron?.day_of_week)} • ${x.is_active?'Aktif':'Nonaktif'}</span></span><span><button class="btn ghost" data-action="sch-run" data-sub="${esc(x.id)}">Jalankan</button> <button class="btn ghost" data-action="sch-toggle" data-sub="${esc(x.id)}">${x.is_active?'Nonaktifkan':'Aktifkan'}</button> <button class="btn danger" data-action="sch-delete" data-sub="${esc(x.id)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada schedule.</p>');
@@ -509,7 +536,7 @@ if($('upload'))$('upload').disabled=false;if($('uploadCancel'))$('uploadCancel')
 xhr.upload.onprogress=e=>{if(!e.lengthComputable||!$('uploadBar'))return;const pct=Math.round(e.loaded/e.total*100);
 $('uploadBar').style.width=pct+'%';$('uploadText').textContent=pct>=100?'100% • Mengirim ke panel, tunggu yaa...':pct+'% • '+fmtBytes(e.loaded)+' / '+fmtBytes(e.total)};
 xhr.onload=()=>{let j={};try{j=JSON.parse(xhr.responseText)}catch{}
-done();if(detailState?.id!==id)return;if(xhr.status>=200&&xhr.status<300&&j.status!==false){toast('Upload selesai');if($('upload'))$('upload').value='';
+done();if(detailState?.id!==id)return;if(xhr.status>=200&&xhr.status<300&&j.status!==false){toast('Upload selesai');if($('upload'))$('upload').value='';if($('uploadName'))$('uploadName').textContent='Belum ada file dipilih';
 if($('uploadProgress'))$('uploadProgress').classList.add('hidden');loadFiles(id,uploadDir)}
 else toast(j.message||('Upload gagal (HTTP '+xhr.status+')'))};
 xhr.onerror=()=>{done();toast('Upload gagal, cek koneksi yaa.')};
@@ -518,22 +545,22 @@ xhr.open('POST',`/api/servers/${encodeURIComponent(id)}/upload?directory=${encod
 xhr.send(form)}
 
 function filePathOf(f){return (currentDir==='/'?'':currentDir)+'/'+f.name}
-async function fileMenuAction(id,index,btn,kind){const f=currentFiles[index];if(!f)return;
-if(kind==='archive')return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/archive`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir})}),null).then(()=>loadFiles(id,currentDir));
+async function fileMenuAction(id,index,btn,kind){const f=currentFiles[index];const dir=currentDir;if(!f)return;
+if(kind==='archive')return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/archive`,{method:'POST',body:JSON.stringify({file:f.name,root:dir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,dir)});
 if(kind==='delete'){if(!btn.dataset.armed){btn.dataset.armed='1';btn.textContent='Yakin Delete?';setTimeout(()=>{btn.dataset.armed='';btn.textContent='Delete'},5000);return}
-return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/delete-file`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,uploadDir)})}
+return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/delete-file`,{method:'POST',body:JSON.stringify({file:f.name,root:dir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,dir)})}
 if(kind==='download')return tabAction(id,btn,async()=>{const r=await api(`/api/servers/${encodeURIComponent(id)}/download?file=${encodeURIComponent(filePathOf(f))}`);if(!safeHttps(r.url))throw new Error('Link download tidak tersedia.');window.open(safeHttps(r.url),'_blank','noopener')},null);
 if(kind==='rename'){const box=$('renameBox'+index);if(box)box.innerHTML=`<input id="renameInput" value="${esc(f.name)}" style="margin-top:8px"><button data-action="file-rename-save" data-index="${index}">Simpan Nama</button>`;return}
 if(kind==='rename-save'){const to=$('renameInput')?.value.trim();if(!to)return toast('Nama baru kosong yaa.');
-return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/rename`,{method:'POST',body:JSON.stringify({from:f.name,to,root:currentDir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,uploadDir)})}
+return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/rename`,{method:'POST',body:JSON.stringify({from:f.name,to,root:dir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,dir)})}
 if(kind==='edit'){await guard('edit-'+id,btn,'Membuka...',async()=>{try{const r=await api(`/api/servers/${encodeURIComponent(id)}/file-content?file=${encodeURIComponent(filePathOf(f))}`);
 editorPath=filePathOf(f);$('fileEditor').innerHTML=`<h3 style="font-weight:900">Edit ${esc(f.name)}</h3><textarea id="editorText" class="editorBox">${esc(r.content)}</textarea><div style="height:8px"></div><button class="bigBtn green" data-action="file-save">Simpan File</button>`;
 $('fileEditor').scrollIntoView({behavior:'smooth'})}catch(e){toast(e.message)}});return}
 if(kind==='save')return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/file-write`,{method:'POST',body:JSON.stringify({file:editorPath,content:$('editorText').value})}),null)}
-async function extract(id,index,btn){const f=currentFiles[index];if(!f)return;
-await guard('extract-'+id+'-'+currentDir+'/'+f.name,btn,'Extract...',async()=>{
-try{await api(`/api/servers/${encodeURIComponent(id)}/decompress`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir,directory:currentDir})});
-toast('Unarchive selesai');fileMenuIndex=-1;loadFiles(id,uploadDir)}catch(e){toast(e.message)}})}
+async function extract(id,index,btn){const f=currentFiles[index];const dir=currentDir;if(!f)return;
+await guard('extract-'+id+'-'+dir+'/'+f.name,btn,'Extract...',async()=>{
+try{await api(`/api/servers/${encodeURIComponent(id)}/decompress`,{method:'POST',body:JSON.stringify({file:f.name,root:dir,directory:dir})});
+toast('Unarchive selesai');fileMenuIndex=-1;await loadFiles(id,dir)}catch(e){toast(e.message)}})}
 async function renewServer(id,btn){const s=state.servers.find(x=>x.id===id);const p=state.packages.find(x=>x.id===s?.packageId)||{};
 const bill=$('renewBilling')?.value||'monthly';const price=bill==='monthly'?p.monthly:p.hourly;
 if(Date.now()>renewArmedUntil||renewSnapshot?.billing!==bill){renewArmedUntil=Date.now()+5000;renewSnapshot={billing:bill,price};const old=btn.innerHTML;btn.innerHTML='Yakin perpanjang '+rp(price)+'? Tekan lagi';
@@ -605,7 +632,7 @@ else if(a==='copy-qr'){const input=$('qrStringInput');if(input){input.select();
 if(navigator.clipboard)navigator.clipboard.writeText(input.value).then(()=>toast('Kode QRIS disalin')).catch(()=>toast('Salin manual dari kolomnya yaa.'));
 else toast('Salin manual dari kolomnya yaa.')}}
 else if(a==='power'&&id)power(id,el.dataset.signal,el);
-else if(a==='refresh-resource'&&id){loadResources(id);loadFiles(id,uploadDir)}
+else if(a==='refresh-resource'&&id){loadResources(id);loadFiles(id,currentDir)}
 else if(a==='send-command'&&id)sendCommand(id,el);
 else if(a==='console-reconnect'&&id){consoleRetry=0;connectConsole(id)}
 else if(a==='file-open'){const f=currentFiles[Number(el.dataset.index)];if(f&&id)loadFiles(id,(currentDir==='/'?'':currentDir)+'/'+f.name)}
@@ -613,6 +640,9 @@ else if(a==='file-dir'&&id)loadFiles(id,el.dataset.dir||'/');
 else if(a==='file-up'&&id)loadFiles(id,parentDir(currentDir));
 else if(a==='files-retry'&&id)loadFiles(id,currentDir);
 else if(a==='startup-retry'&&id)loadStartup(id);
+else if(a==='startup-image-toggle'&&id){startupMenuOpen=!startupMenuOpen;loadStartupKeep(id)}
+else if(a==='startup-image-pick'&&id){startupImage=el.dataset.image;startupMenuOpen=false;loadStartupKeep(id)}
+else if(a==='startup-image-save'&&id)tabAction(id,el,async()=>{await api(`/api/servers/${encodeURIComponent(id)}/startup`,{method:'POST',body:JSON.stringify({docker_image:startupImage})});await loadStartup(id)},null);
 else if(a==='file-menu'){fileMenuIndex=fileMenuIndex===Number(el.dataset.index)?-1:Number(el.dataset.index);renderFilesList()}
 else if(a==='file-archive'&&id)fileMenuAction(id,Number(el.dataset.index),el,'archive');
 else if(a==='file-delete'&&id)fileMenuAction(id,Number(el.dataset.index),el,'delete');
@@ -656,7 +686,7 @@ else if(a==='owner-refresh')loadOwner(true);
 else if(a==='owner-balance')ownerBalance(el);
 else if(a==='owner-pick'){if($('ownerEmail'))$('ownerEmail').value=el.dataset.email;$('ownerEmail')?.scrollIntoView({behavior:'smooth',block:'center'});$('ownerEmail')?.focus();toast('Email user dipilih')}
 else if(a==='retry-load')load()});
-document.addEventListener('change',e=>{if(e.target.id==='schAction')$('schPayloadWrap')?.classList.toggle('hidden',e.target.value!=='command')});
+document.addEventListener('change',e=>{if(e.target.id==='schAction')$('schPayloadWrap')?.classList.toggle('hidden',e.target.value!=='command');if(e.target.id==='upload'&&$('uploadName'))$('uploadName').textContent=e.target.files?.[0]?e.target.files[0].name+' • '+fmtBytes(e.target.files[0].size):'Belum ada file dipilih'});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;
 if(['name','email','password'].includes(t.id)){e.preventDefault();submitAuth()}
 else if(t.id==='command'){e.preventDefault();if(detailState?.id)sendCommand(detailState.id,document.querySelector('[data-action="send-command"]'))}

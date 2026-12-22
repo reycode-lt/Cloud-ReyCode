@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.6.1";
+const VERSION = "1.6.3";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -237,7 +237,7 @@ async function createPanelClientKey(username, password) {
         const response = await fetch(base + pathname, {
           ...options,
           redirect: "manual",
-          headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest", Origin: base, Referer: base + "/auth/login", "User-Agent": "ReyCode-Cloud/1.6.1", ...(jar.size ? { Cookie: cookieHeader() } : {}), ...(xsrf() ? { "X-XSRF-TOKEN": xsrf() } : {}), ...(options.headers || {}) },
+          headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest", Origin: base, Referer: base + "/auth/login", "User-Agent": "ReyCode-Cloud/1.6.3", ...(jar.size ? { Cookie: cookieHeader() } : {}), ...(xsrf() ? { "X-XSRF-TOKEN": xsrf() } : {}), ...(options.headers || {}) },
           signal: AbortSignal.timeout(20000)
         });
         storeCookies(response);
@@ -455,6 +455,29 @@ async function clientFetch(record, pathname, options = {}) {
     await response.text().catch(() => "");
   }
   return response;
+}
+async function eggDockerImages(server) {
+  const runtime = RUNTIMES[server.runtime] || RUNTIMES.node;
+  const nestId = Number(process.env.PTERO_NEST_ID || 5);
+  let images = [];
+  try {
+    const egg = await pteroRequest("application", `/api/application/nests/${nestId}/eggs/${runtime.egg()}`);
+    const raw = egg.attributes?.docker_images || {};
+    if (Array.isArray(raw)) images = raw.map((image) => ({ label: String(image), image: String(image) }));
+    else images = Object.entries(raw).map(([label, image]) => ({ label: String(label), image: String(image) }));
+    if (!images.length && egg.attributes?.docker_image) images = [{ label: egg.attributes.docker_image, image: egg.attributes.docker_image }];
+  } catch (error) {
+    console.error("[STARTUP] Egg docker images gagal: " + error.message);
+  }
+  if (!images.length) {
+    const fallback = {
+      node: [14, 16, 18, 20, 21, 22].map((v) => "ghcr.io/parkervcp/yolks:nodejs_" + v),
+      python: ["3.8", "3.9", "3.10", "3.11", "3.12"].map((v) => "ghcr.io/parkervcp/yolks:python_" + v),
+      golang: ["1.19", "1.20", "1.21", "1.22"].map((v) => "ghcr.io/parkervcp/yolks:golang_" + v)
+    };
+    images = (fallback[runtime.id] || fallback.node).map((image) => ({ label: image, image }));
+  }
+  return images.filter((item, index, list) => item.image && list.findIndex((x) => x.image === item.image) === index).slice(0, 30);
 }
 async function createPteroServer(user, pack, runtime, serverName) {
   const eggId = runtime.egg();
@@ -1249,14 +1272,16 @@ async function handleApi(req, res, url) {
       }
       if (action === "startup" && req.method === "POST") {
         const body = await readBody(req);
-        if (body.docker_image) { const image = String(body.docker_image).slice(0, 200); if (!/^ghcr\.io\/parkervcp\/yolks:[a-z0-9_.-]+$/i.test(image)) return fail(res, 400, "Docker image tidak diizinkan."); await clientRequest(server, clientBase + "/startup/docker-image", { method: "PUT", body: { docker_image: image } }); return ok(res, { updated: true }); }
+        if (body.docker_image) { const image = String(body.docker_image).slice(0, 200); const allowed = await eggDockerImages(server); if (!allowed.some((item) => item.image === image)) return fail(res, 400, "Versi ini tidak tersedia di egg server kamu."); await clientRequest(server, clientBase + "/startup/docker-image", { method: "PUT", body: { docker_image: image } }); return ok(res, { updated: true, dockerImage: image }); }
         const data = await clientRequest(server, clientBase + "/startup/variable", { method: "PUT", body: { key: String(body.key || "").slice(0, 80), value: String(body.value ?? "").slice(0, 2000) } });
         return ok(res, { variable: data.attributes });
       }
       if (action === "startup" && req.method === "GET") {
         const data = await clientRequest(server, `/api/client/servers/${server.identifier}`);
         const attr = data.attributes || {};
-        return ok(res, { invocation: attr.invocation, dockerImage: attr.docker_image, limits: attr.limits, variables: (attr.relationships?.variables?.data || []).map((item) => ({ name: item.attributes.name, env: item.attributes.env_variable, editable: Boolean(item.attributes.is_editable), value: /key|token|secret|password|custom_environment|database_url|auth|jwt|webhook|credential/i.test(item.attributes.env_variable) ? "••••••" : item.attributes.server_value })) });
+        const dockerImages = await eggDockerImages(server);
+        if (attr.docker_image && !dockerImages.some((item) => item.image === attr.docker_image)) dockerImages.unshift({ label: attr.docker_image, image: attr.docker_image });
+        return ok(res, { invocation: attr.invocation, dockerImage: attr.docker_image, dockerImages, runtime: server.runtime, limits: attr.limits, variables: (attr.relationships?.variables?.data || []).map((item) => ({ name: item.attributes.name, env: item.attributes.env_variable, editable: Boolean(item.attributes.is_editable), value: /key|token|secret|password|custom_environment|database_url|auth|jwt|webhook|credential/i.test(item.attributes.env_variable) ? "••••••" : item.attributes.server_value })) });
       }
     } catch (error) {
       return fail(res, error.status || 502, error.message);
