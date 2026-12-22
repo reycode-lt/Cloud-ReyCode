@@ -32,6 +32,7 @@ Akun Google dengan email yang sama terhubung ke akun existing. Jika email cocok 
 - `public/saldo/index.html` — `/saldo`
 - `public/profile/index.html` — `/profile`
 - `public/panelowner/index.html` — `/panelowner`, khusus creator
+- `public/downloader/index.html` — `/downloader`, menu hamburger saja
 - `public/assets/app.css` dan `public/assets/app.js` — shared CSS/JS
 
 ## Panel Owner dan Notifikasi
@@ -74,3 +75,17 @@ Panel Bot Jalan Terus, Tanpa Ribet!
 📲 Order: wa.me/6281260512743
 ```
 
+
+## Downloader
+
+- Menu Downloader hanya ada di hamburger, bukan navbar bawah.
+- Platform TikTok, Instagram, YouTube, dan Spotify memakai REST API ReyCode sendiri dari backend Cloud.
+- Owner wajib mengisi env berikut di panel `.env` ReyCode Cloud lalu restart. API key tidak dikirim ke browser dan tidak boleh masuk GitHub.
+
+```env
+REYCODE_API_KEY=
+REYCODE_API_URL=https://restapi.reycode.loc.cc
+```
+
+- Hasil menampilkan thumbnail, judul, author, tombol Video/Foto, MP3, Copy Link, dan riwayat per user.
+- Spotify memakai info Spotify lalu audio Auralys bila upstream menyediakan; bila hanya preview yang tersedia, UI memberi catatan jujur.

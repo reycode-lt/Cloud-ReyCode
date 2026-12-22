@@ -504,3 +504,74 @@ body.logged #avatarTop{display:none}
 .bottom .qrisNav{overflow:visible}
 .drawerClose:after{display:none!important}
 @media(max-width:430px){.bottom a{font-size:9.5px;letter-spacing:-.2px}.bottom .qrisNav{font-size:11px}}
+.drawerIcon.downloader{background:#ffd21f}
+.downloaderPage{padding-top:2px}
+.dlHero{position:relative;text-align:center;padding:22px 8px 4px}
+.dlHero h1{font-family:"Baloo 2";font-size:clamp(46px,13vw,68px);line-height:.95;margin:4px 0 8px;letter-spacing:-1px;text-shadow:3px 3px 0 #fff,6px 6px 0 #1477e6}
+.dlHero p{font-size:17px;line-height:1.35;font-weight:900;margin:0}
+.dlFree{position:absolute;right:2px;top:0;background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:5px 10px;font-family:"Baloo 2";font-weight:800;transform:rotate(5deg);box-shadow:3px 3px 0 var(--ink);z-index:2}
+.dlConfigWarn{display:flex;flex-direction:column;gap:3px;background:#fff1f2;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:12px 14px;margin:16px 0 0;font-weight:800}
+.dlConfigWarn b{font-family:"Baloo 2";font-size:19px;color:#b42318}
+.dlConfigWarn code{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:0 5px}
+.dlPlatforms{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 14px}
+.dlPlatform{min-width:0;background:var(--paper);border:3.5px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:12px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink)}
+.dlPlatform.active{background:var(--yellow)}
+.dlPlatform b{font-family:"Baloo 2";font-size:16px;line-height:1}
+.dlDots{display:flex;gap:4px;height:6px}.dlDots i{width:6px;height:6px;border-radius:50%;background:transparent}.dlPlatform.active .dlDots i{background:var(--ink)}
+.dlBrand{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:14px;color:#fff;overflow:hidden}
+.dlBrand svg{width:34px;height:34px;fill:currentColor;stroke:none}
+.dlBrand.tiktok{background:#111}.dlBrand.instagram{background:linear-gradient(135deg,#7b2ff7,#ff2e88 55%,#ffb020)}.dlBrand.instagram svg{fill:none;stroke:#fff;stroke-width:2.4}.dlBrand.youtube{background:#ff1f1f}.dlBrand.spotify{background:#1db954}.dlBrand.spotify svg{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.dlFormCard{padding:16px}
+.dlFormHead{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.dlFormHead h2{font-family:"Baloo 2";font-size:25px;margin:0;flex:1}
+.dlLinkIcon,.dlResultIcon,.dlHistoryIcon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;background:var(--yellow);border:3px solid var(--ink);border-radius:11px;box-shadow:2px 2px 0 var(--ink)}
+.dlLinkIcon svg,.dlResultIcon svg,.dlHistoryIcon svg{width:25px;height:25px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dlResultIcon{background:var(--pink);color:#fff}.dlResultIcon svg{stroke:#fff}.dlHistoryIcon{background:var(--blue)}.dlHistoryIcon svg{stroke:#fff}
+#dlFormatBox{width:148px;flex:0 0 148px}
+#dlFormatBox .customSelectBtn{background:#2f9bff;color:#fff;border-radius:12px;padding:8px 10px;box-shadow:3px 3px 0 var(--ink);font-weight:900}
+.dlInputRow{display:flex;align-items:stretch;border:3.5px solid var(--ink);border-radius:16px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 2px #fff}
+.dlInputIcon{display:grid;place-items:center;padding:0 4px 0 12px;color:#777}.dlInputIcon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
+#dlUrl{flex:1;min-width:0;border:0;outline:0;padding:15px 8px;font-weight:800;background:transparent;color:var(--ink)}
+.dlPasteBtn{border:0;border-left:3.5px solid var(--ink);background:#2f9bff;color:#fff;font-family:"Baloo 2";font-size:19px;font-weight:800;padding:0 16px;display:flex;align-items:center;gap:7px}
+.dlPasteBtn svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.dlDownloadBtn{width:100%;margin-top:14px;background:linear-gradient(180deg,#ffe14d,#ffc400);border:4px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--pink),5px 9px 0 var(--ink);padding:13px 16px;display:flex;align-items:center;gap:14px;font-family:"Baloo 2";font-size:34px;font-weight:800;color:var(--ink)}
+.dlDownloadBtn:active{transform:translateY(3px);box-shadow:0 3px 0 var(--pink),3px 6px 0 var(--ink)}
+.dlDownloadBtn:disabled{opacity:.55;cursor:not-allowed}
+.dlDownloadIcon{width:54px;height:54px;flex:0 0 54px;border:3.5px solid var(--ink);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.25)}
+.dlDownloadIcon svg{width:32px;height:32px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dlSpark{margin-left:auto;font-size:22px}.dlChevron{font-size:42px;line-height:1}
+.dlHint{font-weight:800;color:#665f4d;margin:12px 2px 0;text-align:center}
+.dlResultCard{margin-top:16px;padding:16px}
+.dlResultHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}.dlResultHead h2{font-family:"Baloo 2";font-size:27px;margin:0;flex:1}
+.dlSuccess{background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:5px 12px;font-weight:900;box-shadow:2px 2px 0 var(--ink)}
+.dlResultMain{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+.dlThumb{position:relative;aspect-ratio:4/3;background:#17130c;border:3.5px solid var(--ink);border-radius:16px;overflow:hidden;display:grid;place-items:center;color:#fff}
+.dlThumb>img{width:100%;height:100%;object-fit:cover;display:block}
+.dlPlay{position:absolute;inset:0;margin:auto;width:58px;height:58px;border:3px solid #fff;border-radius:50%;background:rgba(0,0,0,.38);display:grid;place-items:center}
+.dlPlay svg{width:30px;height:30px;fill:#fff;margin-left:3px}
+.dlDuration{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.78);color:#fff;border-radius:7px;padding:2px 7px;font-weight:900;font-size:13px}
+.dlResultText h3{font-size:19px;line-height:1.35;margin:0 0 12px;overflow-wrap:anywhere}
+.dlAuthor{display:flex;align-items:center;gap:9px}.dlAuthor img,.dlAuthorInitial{width:44px;height:44px;flex:0 0 44px;border:3px solid var(--ink);border-radius:50%;object-fit:cover;background:var(--yellow);display:grid;place-items:center;font-family:"Baloo 2";font-weight:800}
+.dlAuthor span{display:flex;flex-direction:column;min-width:0}.dlAuthor b,.dlAuthor small{overflow-wrap:anywhere}.dlAuthor small{font-weight:800;color:#665f4d}
+.dlStats{font-weight:900;margin:10px 0 0}.dlHeart{color:var(--pink)}.dlNote{font-weight:800;color:#665f4d;margin:10px 0 0}
+.dlActions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px}
+.dlActionBtn{min-width:0;border:3.5px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:11px 8px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink);font:inherit}
+.dlActionBtn.blue{background:#2f9bff;color:#fff}.dlActionBtn.pink{background:var(--pink);color:#fff}.dlActionBtn.white{background:#fff}
+.dlActionBtn:disabled{opacity:.45;cursor:not-allowed}
+.dlActionBtn span:last-child{display:flex;flex-direction:column;text-align:left;line-height:1.1}.dlActionBtn b{font-family:"Baloo 2";font-size:19px}.dlActionBtn small{font-weight:900}
+.dlActionIcon{width:38px;height:38px;flex:0 0 38px;border:3px solid currentColor;border-radius:50%;display:grid;place-items:center}
+.dlActionIcon svg{width:22px;height:22px;fill:currentColor;stroke:none}.dlActionBtn.white .dlActionIcon svg{fill:none;stroke:var(--ink);stroke-width:2.3}
+.dlImageLinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.dlImageLinks a{background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:5px 10px;color:var(--ink);font-weight:900;text-decoration:none;box-shadow:2px 2px 0 var(--ink)}
+.dlHistoryHead{display:flex;align-items:center;gap:10px;margin:22px 2px 12px}.dlHistoryHead h2{font-family:"Baloo 2";font-size:27px;margin:0;flex:1}
+.dlHistoryCard{padding:8px 14px}
+.dlHistoryRow{display:flex;align-items:center;gap:11px;padding:13px 0;border-bottom:2.5px solid #e8dcae}
+.dlHistoryRow:last-child{border-bottom:0}
+.dlHistoryRow .dlBrand{width:48px;height:48px;flex-basis:48px;border-radius:12px}.dlHistoryRow .dlBrand svg{width:30px;height:30px}
+.dlHistoryText{flex:1;min-width:0;display:flex;flex-direction:column}.dlHistoryText b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dlHistoryText small{font-weight:800;color:#665f4d;overflow-wrap:anywhere}
+.dlDone{background:#12b76a;color:#fff;border:2.5px solid var(--ink);border-radius:9px;padding:4px 8px;font-weight:900;white-space:nowrap}
+.dlHistoryBtn,.dlHistoryDelete{width:44px;height:44px;flex:0 0 44px;border:3px solid var(--ink);border-radius:12px;background:#fff;display:grid;place-items:center;color:#1477e6;box-shadow:2px 2px 0 var(--ink);text-decoration:none}
+.dlHistoryBtn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dlHistoryDelete{width:34px;height:34px;flex-basis:34px;color:#b42318;font-size:22px;font-weight:900}
+.dlEmpty{display:flex;flex-direction:column;gap:3px;text-align:center;padding:22px 10px;font-weight:800;color:#665f4d}.dlEmpty b{font-family:"Baloo 2";font-size:20px;color:var(--ink)}
+@media(max-width:430px){.dlPlatforms{gap:7px}.dlPlatform{padding:10px 2px 8px;border-radius:15px}.dlBrand{width:46px;height:46px;flex-basis:46px}.dlPlatform b{font-size:14px}.dlFormHead h2{font-size:22px}#dlFormatBox{width:128px;flex-basis:128px}.dlPasteBtn{padding:0 11px;font-size:17px}.dlDownloadBtn{font-size:29px;gap:9px;padding:11px 12px}.dlDownloadIcon{width:48px;height:48px;flex-basis:48px}.dlSpark{display:none}.dlResultMain{grid-template-columns:1fr 1fr;gap:10px}.dlResultText h3{font-size:16px}.dlActions{gap:7px}.dlActionBtn{padding:9px 4px;gap:5px}.dlActionIcon{width:32px;height:32px;flex-basis:32px}.dlActionBtn b{font-size:16px}.dlActionBtn small{font-size:11px}.dlDone{display:none}.dlHistoryHead h2{font-size:23px}}
+@media(max-width:360px){.dlHero h1{font-size:47px}.dlFree{font-size:13px}.dlPlatform b{font-size:12.5px}.dlBrand{width:40px;height:40px;flex-basis:40px}.dlBrand svg{width:27px;height:27px}.dlLinkIcon{width:36px;height:36px;flex-basis:36px}.dlFormHead h2{font-size:19px}#dlFormatBox{width:112px;flex-basis:112px}#dlFormatBox .customSelectBtn{font-size:13px;padding:7px}.dlInputIcon{display:none}#dlUrl{padding-left:12px}.dlResultMain{grid-template-columns:1fr}.dlThumb{aspect-ratio:16/9}.dlHistoryRow{gap:8px}.dlHistoryBtn{width:40px;height:40px;flex-basis:40px}}

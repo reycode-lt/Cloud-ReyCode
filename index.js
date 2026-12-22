@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.7.9";
+const VERSION = "1.8.0";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
   nano: { id: "nano", name: "Nano", ram: 5120, cpu: 250, disk: 12288, monthly: 6000, hourly: 30 },
@@ -55,7 +55,7 @@ const PORT = Number(process.env.PORT || process.env.SERVER_PORT || appConfig.por
 const BASEURL = String(process.env.BASEURL || appConfig.baseurl || "cloud.reycode.loc.cc");
 
 function emptyDb() {
-  return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [], notifications: [] };
+  return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [], notifications: [], downloads: [] };
 }
 function loadDb() {
   let sawFile = false;
@@ -224,7 +224,8 @@ function configured() {
     pteroClientKey: Boolean(String(process.env.PTERO_CLIENT_KEY || "").trim()),
     meldapay: Boolean(String(process.env.MELDAPAY_APIKEY || "").trim()),
     creator: Boolean(creatorEmail() && String(process.env.CREATOR_PASSWORD || process.env.Password_Creator || "")),
-    google: Boolean(String(process.env.GOOGLE_CLIENT_ID || "").trim() && String(process.env.GOOGLE_CLIENT_SECRET || "").trim())
+    google: Boolean(String(process.env.GOOGLE_CLIENT_ID || "").trim() && String(process.env.GOOGLE_CLIENT_SECRET || "").trim()),
+    downloader: Boolean(String(process.env.REYCODE_API_KEY || "").trim())
   };
 }
 function pteroBase() {
@@ -930,7 +931,7 @@ function googleRedirectUri() {
 }
 function safeNextPath(value) {
   const next = String(value || "");
-  return /^\/(dashboard|beli|topup|panelserver(?:\/[A-Za-z0-9_-]+)?|saldo|profile)$/.test(next) ? next : "/dashboard";
+  return /^\/(dashboard|beli|topup|panelserver(?:\/[A-Za-z0-9_-]+)?|saldo|profile|downloader)$/.test(next) ? next : "/dashboard";
 }
 function redirectHome(res, query, next = "/dashboard") {
   res.writeHead(302, { Location: safeNextPath(next) + "?" + query, "Cache-Control": "no-store" });
@@ -1019,6 +1020,127 @@ function safePanelPath(value, fallback = "/") {
   if (raw.split("/").includes("..") || raw.includes("\0")) throw httpError(400, "Path file tidak valid.");
   return raw.startsWith("/") ? raw : "/" + raw;
 }
+
+function userDownloads(user) {
+  return (db.downloads || []).filter((item) => item.userId === user.id).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+function publicDownload(item) {
+  const { userId, ...rest } = item;
+  return rest;
+}
+function cleanText(value, max = 300) {
+  return String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+function cleanUrl(value) {
+  try {
+    const parsed = new URL(String(value || ""));
+    return ["http:", "https:"].includes(parsed.protocol) ? parsed.toString() : "";
+  } catch { return ""; }
+}
+function durationText(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  if (!total) return "";
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
+  return h ? h + ":" + String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0") : m + ":" + String(sec).padStart(2, "0");
+}
+async function reycodeApi(pathname, params = {}, timeout = 60000) {
+  const key = String(process.env.REYCODE_API_KEY || "").trim();
+  if (!key) throw httpError(503, "Downloader belum aktif. Owner isi REYCODE_API_KEY di panel .env ReyCode Cloud lalu restart yaa.");
+  const configuredBase = String(process.env.REYCODE_API_URL || "").trim().replace(/\/$/, "");
+  const bases = [...new Set([configuredBase, "http://127.0.0.1:2006", "https://restapi.reycode.loc.cc"].filter(Boolean))];
+  const query = new URLSearchParams(params).toString();
+  let lastError = null;
+  for (const base of bases) {
+    let response;
+    try {
+      response = await fetch(base + pathname + (query ? "?" + query : ""), { headers: { "x-api-key": key, Accept: "application/json", "User-Agent": "ReyCodeCloud/1.8" }, signal: AbortSignal.timeout(timeout) });
+    } catch (error) {
+      lastError = error;
+      continue;
+    }
+    const text = await response.text().catch(() => "");
+    let json = null;
+    try { json = JSON.parse(text); } catch {}
+    if (!response.ok || !json || json.status === false) {
+      const message = cleanText(json?.message || json?.error || "", 300);
+      if (response.status === 401 || response.status === 403) throw httpError(503, "API key Downloader belum valid. Owner cek REYCODE_API_KEY di panel .env yaa.");
+      if (response.status === 429) throw httpError(429, message || "Kuota REST API lagi habis, coba lagi nanti yaa.");
+      throw httpError(response.status >= 400 && response.status < 500 ? response.status : 502, message || "REST API ReyCode lagi tidak bisa dihubungi, coba lagi sebentar lagi.");
+    }
+    return json.result ?? json.data ?? json;
+  }
+  console.error("[DOWNLOADER] REST API gagal dihubungi: " + (lastError?.message || "network"));
+  throw httpError(502, "REST API ReyCode lagi tidak bisa dihubungi, coba lagi sebentar lagi.");
+}
+function validateDownloadInput(platform, input) {
+  const value = cleanText(input, 1000);
+  if (!value) throw httpError(400, "Tempel link dulu yaa.");
+  if (platform === "spotify" && !/^https?:\/\//i.test(value)) return value;
+  let parsed;
+  try { parsed = new URL(value); } catch { throw httpError(400, "Link-nya tidak valid yaa."); }
+  if (!["http:", "https:"].includes(parsed.protocol)) throw httpError(400, "Link harus http atau https yaa.");
+  const host = parsed.hostname.toLowerCase();
+  const rules = {
+    tiktok: host === "tiktok.com" || host.endsWith(".tiktok.com"),
+    instagram: host === "instagram.com" || host.endsWith(".instagram.com") || host === "instagr.am",
+    youtube: host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com"),
+    spotify: host === "open.spotify.com"
+  };
+  if (!rules[platform]) throw httpError(400, "Link ini bukan link " + platform + " yaa.");
+  return parsed.toString();
+}
+async function downloadMedia(platform, input, format) {
+  const sourceUrl = validateDownloadInput(platform, input);
+  let result = { platform, title: "", author: "", username: "", avatar: "", thumbnail: "", duration: 0, durationText: "", stats: {}, videoUrl: "", audioUrl: "", imageUrls: [], sourceUrl, note: "" };
+  if (platform === "tiktok") {
+    const data = await reycodeApi("/download/tiktok", { url: sourceUrl }, 60000);
+    result = { ...result, title: cleanText(data.title || data.music?.title || "Video TikTok"), author: cleanText(data.author || data.username), username: cleanText(data.username, 80), avatar: cleanUrl(data.avatar), thumbnail: cleanUrl(data.cover), duration: Number(data.duration) || 0, stats: data.stats || {}, videoUrl: cleanUrl(data.video?.fhd || data.video?.hd || data.video?.sd), audioUrl: cleanUrl(data.audio), imageUrls: (data.images || []).map(cleanUrl).filter(Boolean).slice(0, 20) };
+  } else if (platform === "instagram") {
+    const data = await reycodeApi("/download/instagram", { url: sourceUrl }, 60000);
+    const media = Array.isArray(data.media) ? data.media : [];
+    result = { ...result, title: cleanText(data.caption || "Media Instagram"), author: cleanText(data.author || data.username), username: cleanText(data.username, 80), avatar: cleanUrl(data.avatar), thumbnail: cleanUrl(data.thumbnail || media[0]?.thumbnail || data.images?.[0]), duration: Number(data.duration) || 0, stats: data.stats || {}, videoUrl: cleanUrl(data.video || media.find((item) => item.type === "video")?.url), imageUrls: [...(data.images || []), ...media.filter((item) => item.type === "image").map((item) => item.url)].map(cleanUrl).filter(Boolean).slice(0, 20) };
+    result.imageUrls = [...new Set(result.imageUrls)];
+  } else if (platform === "youtube") {
+    const jobs = [];
+    if (format !== "audio") jobs.push(["video", reycodeApi("/download/ytdownload", { url: sourceUrl, quality: "720" }, 120000)]);
+    if (format !== "video") jobs.push(["audio", reycodeApi("/download/ytmusik", { url: sourceUrl }, 120000)]);
+    const settled = await Promise.allSettled(jobs.map((job) => job[1]));
+    let firstError = null;
+    settled.forEach((item, index) => {
+      if (item.status === "rejected") { firstError = firstError || item.reason; return; }
+      const data = item.value;
+      result.title = result.title || cleanText(data.title || "Video YouTube");
+      result.author = result.author || cleanText(data.channel);
+      result.thumbnail = result.thumbnail || cleanUrl(data.thumbnail);
+      result.duration = result.duration || Number(data.duration) || 0;
+      result.durationText = result.durationText || cleanText(data.durationText, 30);
+      if (jobs[index][0] === "video") result.videoUrl = cleanUrl(data.video || data.downloadUrl);
+      else result.audioUrl = cleanUrl(data.audio || data.downloadUrl);
+      result.size = Number(data.size) || result.size || 0;
+    });
+    if (!result.videoUrl && !result.audioUrl) throw firstError || httpError(502, "Video YouTube tidak bisa diunduh, coba link lain yaa.");
+    if (firstError) result.note = "Satu format gagal dibuat, format yang berhasil tetap bisa diunduh.";
+  } else if (platform === "spotify") {
+    const data = await reycodeApi("/search/spotify", { query: sourceUrl, limit: "1" }, 60000);
+    const track = Array.isArray(data.results) ? data.results[0] : data;
+    if (!track?.title) throw httpError(404, "Lagu Spotify tidak ditemukan.");
+    const artist = cleanText(track.artist || String(track.description || "").split("·")[0].replace(/^Song\s*/i, ""));
+    result = { ...result, title: cleanText(track.title), author: artist, thumbnail: cleanUrl(track.thumbnail), audioUrl: cleanUrl(track.previewAudio), sourceUrl: cleanUrl(track.url || track.spotifySearch || sourceUrl) || sourceUrl };
+    try {
+      const detail = await reycodeApi("/search/auralys", { mode: "detail", query: (artist ? artist + " - " : "") + result.title }, 60000);
+      const audio = detail.audio?.url || detail.formats?.find((item) => item.url)?.url;
+      if (audio) result.audioUrl = cleanUrl(audio);
+      result.duration = Number(detail.durationSeconds) || 0;
+      if (!result.thumbnail) result.thumbnail = cleanUrl(detail.thumbnail);
+    } catch {}
+    if (!result.audioUrl) result.note = "Audio penuh lagi tidak tersedia dari upstream, buka link Spotify-nya yaa.";
+    else if (track.previewAudio && result.audioUrl === cleanUrl(track.previewAudio)) result.note = "Yang tersedia preview audio dari Spotify.";
+  }
+  result.durationText = result.durationText || durationText(result.duration);
+  if (!result.videoUrl && !result.audioUrl && !result.imageUrls.length) throw httpError(502, "Media tidak ditemukan atau akun privat, coba link publik lain yaa.");
+  return result;
+}
+
 async function handleApi(req, res, url) {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.headers.origin) {
     try {
@@ -1076,10 +1198,42 @@ async function handleApi(req, res, url) {
       transactions: db.transactions.filter((item) => item.userId === user.id).slice(-50).reverse(),
       orders: db.orders.filter((item) => item.userId === user.id).slice(-20).reverse(),
       notifications: userNotifications(user).slice(0, 100).map(publicNotification),
-      unreadNotifications: userNotifications(user).filter((item) => !item.readAt).length
+      unreadNotifications: userNotifications(user).filter((item) => !item.readAt).length,
+      downloads: userDownloads(user).slice(0, 50).map(publicDownload)
     });
   }
 
+
+  if (url.pathname === "/api/downloader" && req.method === "GET") {
+    return ok(res, { configured: Boolean(String(process.env.REYCODE_API_KEY || "").trim()), downloads: userDownloads(user).slice(0, 50).map(publicDownload) });
+  }
+  if (url.pathname === "/api/downloader" && req.method === "POST") {
+    rateLimit(req, "downloader:" + user.id, 20, 3600000);
+    const body = await readBody(req, 16384);
+    const platform = String(body.platform || "").toLowerCase();
+    const format = ["all", "video", "audio"].includes(String(body.format || "all")) ? String(body.format || "all") : "all";
+    if (!["tiktok", "instagram", "youtube", "spotify"].includes(platform)) return fail(res, 400, "Pilih platform dulu yaa.");
+    const media = await downloadMedia(platform, body.url, format);
+    const item = { id: id("dl_"), userId: user.id, ...media, format, createdAt: nowIso() };
+    db.downloads = Array.isArray(db.downloads) ? db.downloads : [];
+    db.downloads.push(item);
+    const mine = userDownloads(user);
+    if (mine.length > 100) {
+      const keep = new Set(mine.slice(0, 100).map((entry) => entry.id));
+      db.downloads = db.downloads.filter((entry) => entry.userId !== user.id || keep.has(entry.id));
+    }
+    if (db.downloads.length > 5000) db.downloads = db.downloads.slice(-5000);
+    await saveDb();
+    return ok(res, { download: publicDownload(item), downloads: userDownloads(user).slice(0, 50).map(publicDownload), configured: true });
+  }
+  const downloadDelete = url.pathname.match(/^\/api\/downloader\/([A-Za-z0-9_-]+)$/);
+  if (downloadDelete && req.method === "DELETE") {
+    const before = (db.downloads || []).length;
+    db.downloads = (db.downloads || []).filter((item) => !(item.userId === user.id && item.id === downloadDelete[1]));
+    if (db.downloads.length === before) return fail(res, 404, "Riwayat tidak ditemukan.");
+    await saveDb();
+    return ok(res, { deleted: true, downloads: userDownloads(user).slice(0, 50).map(publicDownload) });
+  }
   if (url.pathname === "/api/notifications" && req.method === "GET") {
     const list = userNotifications(user);
     return ok(res, { notifications: list.slice(0, 100).map(publicNotification), unread: list.filter((item) => !item.readAt).length });
@@ -1575,6 +1729,7 @@ async function handleApi(req, res, url) {
       db.users = db.users.filter((item) => item.id !== target.id);
       db.sessions = db.sessions.filter((item) => item.userId !== target.id);
       db.notifications = (db.notifications || []).filter((item) => item.userId !== target.id);
+      db.downloads = (db.downloads || []).filter((item) => item.userId !== target.id);
       db.transactions = db.transactions.filter((item) => item.userId !== target.id);
       db.orders = db.orders.filter((item) => item.userId !== target.id);
       await saveDb();
@@ -1957,7 +2112,7 @@ const server = http.createServer(async (req, res) => {
     let pathname = "/";
     try { pathname = decodeURIComponent(url.pathname); } catch { return fail(res, 400, "URL tidak valid."); }
     const publicRoot = path.resolve(ROOT, "public");
-    const pageRoutes = { "/": "index.html", "/dashboard": "dashboard/index.html", "/beli": "beli/index.html", "/topup": "topup/index.html", "/panelserver": "panelserver/index.html", "/saldo": "saldo/index.html", "/profile": "profile/index.html", "/panelowner": "panelowner/index.html" };
+    const pageRoutes = { "/": "index.html", "/dashboard": "dashboard/index.html", "/beli": "beli/index.html", "/topup": "topup/index.html", "/panelserver": "panelserver/index.html", "/saldo": "saldo/index.html", "/profile": "profile/index.html", "/panelowner": "panelowner/index.html", "/downloader": "downloader/index.html" };
     const pageFile = pageRoutes[pathname] || (/^\/panelserver\/[A-Za-z0-9_-]+$/.test(pathname) ? "panelserver/index.html" : null);
     const file = pageFile ? path.join(publicRoot, pageFile) : path.resolve(publicRoot, "." + pathname);
     if ((file !== publicRoot && !file.startsWith(publicRoot + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {

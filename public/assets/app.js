@@ -34,7 +34,7 @@ function customSelect(id,options,value){const cur=options.find(o=>o[0]===value)|
 function closeCustomSelects(except){document.querySelectorAll('.customSelect').forEach(w=>{if(w===except)return;w.querySelector('.customSelectMenu')?.classList.add('hidden');w.querySelector('.customSelectBtn')?.setAttribute('aria-expanded','false');w.classList.remove('open')})}
 function comicConfirm({title='Yakin yaa?',message='',confirmText='Ya, Lanjut',cancelText='Batal',danger=false}={}){return new Promise(resolve=>{const prev=document.activeElement;const wrap=document.createElement('div');wrap.className='modalOverlay';wrap.innerHTML=`<div class="modalCard" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="modalIcon ${danger?'danger':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v5M12 18.2v.01"/></svg></div><h2>${esc(title)}</h2>${message?`<p>${esc(message)}</p>`:''}<div class="modalActions"><button type="button" class="btn ghost" data-modal="cancel">${esc(cancelText)}</button><button type="button" class="btn ${danger?'danger':'pink'}" data-modal="ok">${esc(confirmText)}</button></div></div>`;document.body.appendChild(wrap);document.body.classList.add('modalOpen');const done=v=>{wrap.remove();document.body.classList.remove('modalOpen');document.removeEventListener('keydown',onKey,true);if(prev&&document.contains(prev))prev.focus();resolve(v)};const onKey=e=>{if(e.key==='Escape'){e.preventDefault();done(false)}if(e.key==='Enter'&&e.target?.dataset?.modal!=='cancel'){e.preventDefault();done(true)}};document.addEventListener('keydown',onKey,true);wrap.addEventListener('click',e=>{if(e.target===wrap)done(false);const b=e.target.closest('[data-modal]');if(b)done(b.dataset.modal==='ok')});wrap.querySelector('[data-modal="cancel"]').focus()})}
 
-async function api(path,opt={}){const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),90000);
+async function api(path,opt={}){const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),opt.timeout||90000);
 try{const r=await fetch(path,{headers:{'Content-Type':'application/json'},signal:ctrl.signal,...opt});const j=await r.json().catch(()=>({}));
 if(!r.ok||j.status===false){const e=new Error(j.message||('Gagal (HTTP '+r.status+')'));e.status=r.status;throw e}return j.result}
 catch(e){if(e.name==='AbortError')throw new Error('Koneksi timeout, coba lagi yaa.');if(e instanceof TypeError)throw new Error('Tidak bisa terhubung ke server, cek koneksi yaa.');throw e}
@@ -42,7 +42,7 @@ finally{clearTimeout(timer)}}
 async function guard(key,btn,label,fn){if(busyKeys.has(key))return;busyKeys.add(key);let old='';
 if(btn){old=btn.innerHTML;btn.disabled=true;if(label)btn.innerHTML=esc(label)}
 try{return await fn()}finally{busyKeys.delete(key);if(btn&&document.contains(btn)){btn.disabled=false;if(label)btn.innerHTML=old}}}
-function validNext(v){const p=String(v||'');return /^\/(dashboard|beli|topup|panelserver(?:\/[A-Za-z0-9_-]+)?|saldo|profile|panelowner)$/.test(p)?p:'/dashboard'}
+function validNext(v){const p=String(v||'');return /^\/(dashboard|beli|topup|panelserver(?:\/[A-Za-z0-9_-]+)?|saldo|profile|panelowner|downloader)$/.test(p)?p:'/dashboard'}
 async function load(){try{state=await api('/api/me');
 if(routeName==='login'){const next=validNext(new URLSearchParams(location.search).get('next'));location.replace(next);return true}
 $('bootLoad')?.classList.add('hidden');$('loadError')?.classList.add('hidden');
@@ -82,7 +82,7 @@ $('freeBadge')?.classList.toggle('hidden',Boolean(u.trialUsed));
 const initial=(u.name||'R').trim().charAt(0).toUpperCase();const avatarUrl=safeUrl(u.avatar);const avatarHtml=avatarUrl?`<img src="${esc(avatarUrl)}" alt="" onerror="this.parentNode.textContent='${esc(initial)}'">`:esc(initial);
 ['avatarTop','avatarProfile','avatarDrawer'].forEach(id=>{const e=$(id);if(e){e.innerHTML=avatarHtml;e.classList.toggle('hasPhoto',Boolean(avatarUrl))}});if(!pendingAvatar&&$('avatarPreview'))$('avatarPreview').innerHTML=avatarHtml;$('deleteAvatarBtn')?.classList.toggle('hidden',!avatarUrl);
 $('ownerBtn')?.classList.toggle('hidden',u.role!=='creator');
-renderNotifBadge();renderDrawer();renderPackages();renderDashboardExtras();
+renderNotifBadge();renderDrawer();renderPackages();renderDashboardExtras();renderDownloader();
 if($('servers'))$('servers').innerHTML=state.servers.length?state.servers.map(s=>{const st=statusInfo(s);
 return `<article class="card"><div class="row"><h2 class="sectionTitle" style="margin:0;font-size:24px">${esc(s.name)}</h2><span class="badge ${st.cls}">${esc(st.label)}</span></div><p style="font-weight:800">${esc(s.packageName||s.packageId)} • ${runtimeLabel(s.runtime)} • ${billingLabel(s.billing)}${serverAddress(s)?' • '+esc(serverAddress(s)):''}<br><span class="small muted">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}</span></p><button class="bigBtn blue" data-action="open-server" data-id="${esc(s.id)}">Buka Panel${arrowIcon}</button></article>`}).join('')
 :`<article class="card"><b>Belum ada server.</b><p class="muted">Pilih paket di menu Beli yaa${u.trialUsed?'.':' atau coba gratis 3 hari paket Nano.'}</p><button class="bigBtn yellow" data-action="go-beli">Lihat Paket${arrowIcon}</button></article>`;
@@ -367,6 +367,81 @@ const search=$('ownerSearch');if(search){if(document.activeElement?.id==='ownerS
 
 const bellIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg>`;
 function renderNotifBadge(){const b=$('notifBadge');if(!b)return;b.textContent=unreadNotifications>99?'99+':String(unreadNotifications);b.classList.toggle('hidden',!unreadNotifications);document.querySelector('.bellBtn')?.setAttribute('aria-label',unreadNotifications?unreadNotifications+' notifikasi belum dibaca':'Notifikasi')}
+
+let dlPlatform='tiktok',dlFormat='all',dlResult=null,dlShowAll=false;
+const dlPlatformMeta={
+tiktok:{name:'TikTok',hint:'Tempel link video atau foto TikTok publik.',placeholder:'https://vt.tiktok.com/...',icon:'<span class="dlBrand tiktok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 3c.4 2.3 1.8 3.8 4.4 4v3c-1.7 0-3.2-.5-4.4-1.4v6.2A5.8 5.8 0 1 1 10.8 9c.3 0 .7 0 1 .1v3.2a2.7 2.7 0 1 0 1.8 2.5V3h3z"/></svg></span>'},
+instagram:{name:'Instagram',hint:'Tempel link post, reel, atau TV Instagram publik.',placeholder:'https://www.instagram.com/reel/...',icon:'<span class="dlBrand instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2"/></svg></span>'},
+youtube:{name:'YouTube',hint:'Tempel link YouTube publik maksimal 15 menit.',placeholder:'https://youtu.be/...',icon:'<span class="dlBrand youtube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg></span>'},
+spotify:{name:'Spotify',hint:'Tempel link track Spotify atau tulis judul lagunya.',placeholder:'Link track Spotify / judul lagu...',icon:'<span class="dlBrand spotify"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 9.2c3-1 6.7-.7 9.3.8M8 12.2c2.5-.8 5.5-.5 7.7.7M8.5 15c2-.6 4.3-.4 6 .6"/></svg></span>'}
+};
+function dlCompact(n){n=Number(n||0);if(!n)return '';if(n>=1000000)return (n/1000000).toFixed(n>=10000000?0:1).replace('.0','')+'M';if(n>=1000)return (n/1000).toFixed(n>=100000?0:1).replace('.0','')+'K';return String(n)}
+function dlMediaUrl(u){const s=String(u||'').trim();return /^https?:\/\//i.test(s)?s:''}
+function renderDownloader(){
+if(routeName!=='downloader'||!state)return;
+const configured=Boolean(state.configured?.downloader);
+setHtml('downloaderConfig',configured?'':'<div class="dlConfigWarn"><b>Downloader belum aktif</b><span>Owner isi <code>REYCODE_API_KEY</code> di panel <code>.env</code> ReyCode Cloud, lalu restart server. API key tidak ditampilkan di website.</span></div>');
+const submit=$('dlSubmit');if(submit)submit.disabled=!configured;
+setHtml('dlPlatforms',Object.entries(dlPlatformMeta).map(([key,meta])=>`<button type="button" role="tab" aria-selected="${key===dlPlatform}" class="dlPlatform ${key===dlPlatform?'active':''}" data-action="dl-platform" data-platform="${key}">${meta.icon}<b>${meta.name}</b><span class="dlDots"><i></i><i></i><i></i></span></button>`).join(''));
+if(!$('dlFormat'))setHtml('dlFormatBox',customSelect('dlFormat',[['all','Semua format','Video + MP3 bila ada'],['video','Video saja','MP4 / media video'],['audio','MP3 saja','Audio saja']],dlFormat));
+const input=$('dlUrl');if(input)input.placeholder=dlPlatformMeta[dlPlatform].placeholder;
+setText('dlHint',configured?dlPlatformMeta[dlPlatform].hint:'Menunggu owner mengisi REYCODE_API_KEY di panel .env.');
+renderDownloadResult();renderDownloadHistory();
+}
+function dlActionButtons(item){
+const video=dlMediaUrl(item.videoUrl),audio=dlMediaUrl(item.audioUrl),images=(item.imageUrls||[]).map(dlMediaUrl).filter(Boolean);
+return `<div class="dlActions">
+${video?`<a class="dlActionBtn blue" href="${esc(video)}" target="_blank" rel="noopener"><span class="dlActionIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span><b>Video</b><small>MP4 • HD</small></span></a>`:images.length?`<a class="dlActionBtn blue" href="${esc(images[0])}" target="_blank" rel="noopener"><span class="dlActionIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m5 18 5-5 3 3 2-2 4 4"/></svg></span><span><b>Foto</b><small>${images.length} media</small></span></a>`:`<button type="button" class="dlActionBtn blue" disabled><span class="dlActionIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span><b>Video</b><small>Tidak ada</small></span></button>`}
+${audio?`<a class="dlActionBtn pink" href="${esc(audio)}" target="_blank" rel="noopener"><span class="dlActionIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/></svg></span><span><b>MP3</b><small>Audio</small></span></a>`:`<button type="button" class="dlActionBtn pink" disabled><span class="dlActionIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/></svg></span><span><b>MP3</b><small>Tidak ada</small></span></button>`}
+<button type="button" class="dlActionBtn white" data-action="dl-copy" data-url="${esc(video||audio||images[0]||item.sourceUrl||'')}"><span class="dlActionIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><span><b>Copy Link</b><small>Salin</small></span></button>
+</div>${images.length>1?`<div class="dlImageLinks">${images.map((url,index)=>`<a href="${esc(url)}" target="_blank" rel="noopener">Foto ${index+1}</a>`).join('')}</div>`:''}`;
+}
+function renderDownloadResult(){
+const box=$('dlResult');if(!box)return;
+if(!dlResult){box.innerHTML='';return}
+const item=dlResult,thumb=dlMediaUrl(item.thumbnail),avatar=dlMediaUrl(item.avatar),stats=item.stats||{};
+const likes=dlCompact(stats.likes||stats.digg_count),views=dlCompact(stats.views||stats.plays||stats.play_count);
+box.innerHTML=`<article class="card dlResultCard"><div class="dlResultHead"><span class="dlResultIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m5 18 5-5 3 3 2-2 4 4"/></svg></span><h2>Hasil</h2><span class="dlSuccess">Berhasil! ✓</span></div>
+<div class="dlResultMain"><div class="dlThumb">${thumb?`<img src="${esc(thumb)}" alt="Thumbnail hasil download" onerror="this.remove()">`:dlPlatformMeta[item.platform]?.icon||''}<span class="dlPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>${item.durationText?`<span class="dlDuration">${esc(item.durationText)}</span>`:''}</div>
+<div class="dlResultText"><h3>${esc(item.title||'Media berhasil diambil')}</h3><div class="dlAuthor">${avatar?`<img src="${esc(avatar)}" alt="" onerror="this.remove()">`:`<span class="dlAuthorInitial">${esc((item.author||item.username||'R').charAt(0).toUpperCase())}</span>`}<span><b>${esc(item.username?'@'+item.username:item.author||dlPlatformMeta[item.platform]?.name||'ReyCode')}</b>${item.author&&item.username?`<small>${esc(item.author)}</small>`:''}</span></div>
+${likes||views?`<p class="dlStats">${likes?`<span class="dlHeart">♥</span> ${likes}`:''} ${views?`<span>◉</span> ${views}`:''}</p>`:''}
+${item.note?`<p class="dlNote">${esc(item.note)}</p>`:''}</div></div>
+${dlActionButtons(item)}</article>`;
+}
+function renderDownloadHistory(){
+const box=$('dlHistory');if(!box)return;
+const list=Array.isArray(state.downloads)?state.downloads:[];
+const shown=dlShowAll?list:list.slice(0,3);
+setText('dlHistoryToggle',dlShowAll?'Tampilkan Sedikit':'Lihat Semua ›');
+box.innerHTML=shown.length?shown.map(item=>{const meta=dlPlatformMeta[item.platform]||dlPlatformMeta.tiktok,url=dlMediaUrl(item.videoUrl)||dlMediaUrl(item.audioUrl)||dlMediaUrl(item.imageUrls?.[0])||dlMediaUrl(item.sourceUrl);return `<div class="dlHistoryRow">${meta.icon}<div class="dlHistoryText"><b>${esc(item.title||'Media '+meta.name)}</b><small>${meta.name} • ${item.videoUrl?'Video':item.audioUrl?'MP3':'Foto'}${item.size?' • '+fmtBytes(item.size):''} • ${fmtDate(item.createdAt)}</small></div><span class="dlDone">✓ Selesai</span><a class="dlHistoryBtn" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Buka hasil download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg></a><button type="button" class="dlHistoryDelete" data-action="dl-delete" data-id="${esc(item.id)}" aria-label="Hapus riwayat">×</button></div>`}).join(''):'<div class="dlEmpty"><b>Belum ada riwayat</b><span>Hasil download kamu akan muncul di sini.</span></div>';
+}
+async function submitDownloader(btn){
+const input=$('dlUrl'),url=input?.value.trim()||'';
+if(!url)return toast('Tempel link dulu yaa.');
+dlFormat=$('dlFormat')?.value||dlFormat;
+await guard('downloader',btn,'Mengambil media...',async()=>{
+try{
+const result=await api('/api/downloader',{method:'POST',timeout:150000,body:JSON.stringify({platform:dlPlatform,url,format:dlFormat})});
+dlResult=result.download;state.downloads=result.downloads||state.downloads;state.configured={...(state.configured||{}),downloader:true};
+renderDownloader();toast('Berhasil! Pilih Video atau MP3 yaa.');
+$('dlResult')?.scrollIntoView({behavior:'smooth',block:'start'});
+}catch(e){toast(e.message)}
+});
+}
+async function pasteDownloader(){
+try{const text=await navigator.clipboard.readText();if(!text.trim())return toast('Clipboard kosong yaa.');$('dlUrl').value=text.trim();toast('Link ditempel')}
+catch{toast('Browser belum izinkan tempel otomatis, tekan lama kolom link lalu Tempel yaa.');$('dlUrl')?.focus()}
+}
+async function copyDownloadLink(url){
+if(!url)return toast('Link belum tersedia.');
+try{await navigator.clipboard.writeText(url);toast('Link dicopy')}
+catch{const input=document.createElement('textarea');input.value=url;document.body.appendChild(input);input.select();document.execCommand('copy');input.remove();toast('Link dicopy')}
+}
+async function deleteDownloadHistory(id,btn){
+if(!await comicConfirm({title:'Hapus riwayat ini?',confirmText:'Ya, Hapus',danger:true}))return;
+await guard('dl-delete-'+id,btn,'',async()=>{try{const result=await api('/api/downloader/'+encodeURIComponent(id),{method:'DELETE'});state.downloads=result.downloads||[];if(dlResult?.id===id)dlResult=null;renderDownloader();toast('Riwayat dihapus')}catch(e){toast(e.message)}});
+}
+
 function renderDrawer(){const u=state?.user;if(!u)return;setText('drawerName',u.name||'ReyCode');setText('drawerEmail',u.email||'-');setText('drawerRole',u.role||'member');$('drawerOwner')?.classList.toggle('hidden',u.role!=='creator');document.querySelectorAll('[data-drawer-nav]').forEach(a=>a.classList.toggle('active',a.dataset.drawerNav===routeName))}
 function openDrawer(){const d=$('sideDrawer'),o=$('drawerOverlay');if(!d)return;d.classList.add('open');d.setAttribute('aria-hidden','false');o?.classList.remove('hidden');document.body.classList.add('drawerOpen');document.querySelector('.hamburgerBtn')?.setAttribute('aria-expanded','true');d.querySelector('.drawerLink')?.focus()}
 function closeDrawer(){const d=$('sideDrawer'),o=$('drawerOverlay');if(!d)return;d.classList.remove('open');d.setAttribute('aria-hidden','true');o?.classList.add('hidden');document.body.classList.remove('drawerOpen');document.querySelector('.hamburgerBtn')?.setAttribute('aria-expanded','false')}
@@ -499,6 +574,12 @@ else if(a==='net-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURICo
 else if(a==='startup-save'&&id){const input=document.querySelector(`[data-startup-var="${CSS.escape(el.dataset.key)}"]`);tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/startup`,{method:'POST',body:JSON.stringify({key:el.dataset.key,value:input?.value||''})}),null)}
 else if(a==='set-rename'&&id)tabAction(id,el,async()=>{await api(`/api/servers/${encodeURIComponent(id)}/settings/rename`,{method:'POST',body:JSON.stringify({name:$('setName').value.trim()})});await load()},null);
 else if(a==='set-reinstall'&&id){comicConfirm({title:'Reinstall server?',message:'Server dipasang ulang dari awal. File bisa hilang, pastikan sudah backup yaa.',confirmText:'Ya, Reinstall',danger:true}).then(ok=>{if(ok)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/settings/reinstall`,{method:'POST',body:'{}'}),null)})}
+else if(a==='dl-platform'){dlPlatform=el.dataset.platform;dlResult=null;renderDownloader();$('dlUrl')?.focus()}
+else if(a==='dl-paste')pasteDownloader();
+else if(a==='dl-submit')submitDownloader(el);
+else if(a==='dl-copy')copyDownloadLink(el.dataset.url);
+else if(a==='dl-delete')deleteDownloadHistory(el.dataset.id,el);
+else if(a==='dl-history-toggle'){dlShowAll=!dlShowAll;renderDownloadHistory()}
 else if(a==='drawer-open')openDrawer();
 else if(a==='drawer-close')closeDrawer();
 else if(a==='notifications-open')openNotifications();
