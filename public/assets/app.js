@@ -399,15 +399,20 @@ ${audio?`<a class="dlActionBtn pink" href="${esc(audio)}" target="_blank" rel="n
 function renderDownloadResult(){
 const box=$('dlResult');if(!box)return;
 if(!dlResult){box.innerHTML='';return}
-const item=dlResult,thumb=dlMediaUrl(item.thumbnail),avatar=dlMediaUrl(item.avatar),stats=item.stats||{};
+const item=dlResult,thumb=dlMediaUrl(item.thumbnail),avatar=dlMediaUrl(item.avatar),video=dlMediaUrl(item.videoUrl),images=(item.imageUrls||[]).map(dlMediaUrl).filter(Boolean),stats=item.stats||{};
 const likes=dlCompact(stats.likes||stats.digg_count),views=dlCompact(stats.views||stats.plays||stats.play_count);
 box.innerHTML=`<article class="card dlResultCard"><div class="dlResultHead"><span class="dlResultIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m5 18 5-5 3 3 2-2 4 4"/></svg></span><h2>Hasil</h2><span class="dlSuccess">Berhasil! ✓</span></div>
-<div class="dlResultMain"><div class="dlThumb">${thumb?`<img src="${esc(thumb)}" alt="Thumbnail hasil download" onerror="this.remove()">`:dlPlatformMeta[item.platform]?.icon||''}<span class="dlPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>${item.durationText?`<span class="dlDuration">${esc(item.durationText)}</span>`:''}</div>
+<div class="dlResultMain">${video?`<div class="dlThumb dlVideoWrap"><video id="dlVideo" src="${esc(video)}" ${thumb?`poster="${esc(thumb)}"`:''} autoplay muted loop playsinline preload="metadata"></video><button type="button" class="dlVideoToggle" data-action="dl-video-toggle" aria-label="Pause video"><span class="dlVideoIcon pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></button><div class="dlVideoBar"><span class="dlLivePill"><i></i>Autoplay</span><button type="button" class="dlSoundBtn" data-action="dl-video-sound" aria-label="Nyalakan suara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="m16 9 5 6m0-6-5 6"/></svg><span>Suara</span></button></div>${item.durationText?`<span class="dlDuration">${esc(item.durationText)}</span>`:''}</div>`:images.length?`<div class="dlThumb dlPhotoWrap"><img src="${esc(images[0])}" alt="Foto hasil download" onerror="this.remove()">${images.length>1?`<span class="dlPhotoCount">${images.length} foto</span>`:''}</div>`:`<div class="dlThumb">${thumb?`<img src="${esc(thumb)}" alt="Thumbnail hasil download" onerror="this.remove()">`:dlPlatformMeta[item.platform]?.icon||''}${item.durationText?`<span class="dlDuration">${esc(item.durationText)}</span>`:''}</div>`}
 <div class="dlResultText"><h3>${esc(item.title||'Media berhasil diambil')}</h3><div class="dlAuthor">${avatar?`<img src="${esc(avatar)}" alt="" onerror="this.remove()">`:`<span class="dlAuthorInitial">${esc((item.author||item.username||'R').charAt(0).toUpperCase())}</span>`}<span><b>${esc(item.username?'@'+item.username:item.author||dlPlatformMeta[item.platform]?.name||'ReyCode')}</b>${item.author&&item.username?`<small>${esc(item.author)}</small>`:''}</span></div>
 ${likes||views?`<p class="dlStats">${likes?`<span class="dlHeart">♥</span> ${likes}`:''} ${views?`<span>◉</span> ${views}`:''}</p>`:''}
 ${item.note?`<p class="dlNote">${esc(item.note)}</p>`:''}</div></div>
 ${dlActionButtons(item)}</article>`;
+dlInitVideo();
 }
+function dlSyncVideoUi(){const v=$('dlVideo');if(!v)return;const wrap=v.closest('.dlVideoWrap'),toggle=wrap?.querySelector('.dlVideoToggle'),sound=wrap?.querySelector('.dlSoundBtn');wrap?.classList.toggle('playing',!v.paused);wrap?.classList.toggle('muted',v.muted);if(toggle)toggle.setAttribute('aria-label',v.paused?'Play video':'Pause video');if(sound){sound.setAttribute('aria-label',v.muted?'Nyalakan suara':'Matikan suara');sound.querySelector('span').textContent=v.muted?'Suara':'Mute'}}
+function dlInitVideo(){const v=$('dlVideo');if(!v)return;v.muted=true;v.loop=true;v.playsInline=true;['play','pause','volumechange','loadedmetadata'].forEach(ev=>v.addEventListener(ev,dlSyncVideoUi));v.addEventListener('error',()=>{const wrap=v.closest('.dlVideoWrap');wrap?.classList.add('videoError');const pill=wrap?.querySelector('.dlLivePill');if(pill)pill.innerHTML='Preview gagal, tap Video yaa'});dlSyncVideoUi();const p=v.play();if(p?.catch)p.catch(()=>dlSyncVideoUi())}
+async function dlToggleVideo(){const v=$('dlVideo');if(!v)return;if(v.paused){try{await v.play()}catch{toast('Tap sekali lagi untuk play yaa.')}}else v.pause();dlSyncVideoUi()}
+async function dlToggleSound(){const v=$('dlVideo');if(!v)return;v.muted=!v.muted;if(!v.muted&&v.paused){try{await v.play()}catch{}}dlSyncVideoUi();toast(v.muted?'Suara dimatikan':'Suara dinyalakan')}
 function renderDownloadHistory(){
 const box=$('dlHistory');if(!box)return;
 const list=Array.isArray(state.downloads)?state.downloads:[];
@@ -578,6 +583,8 @@ else if(a==='dl-platform'){dlPlatform=el.dataset.platform;dlResult=null;renderDo
 else if(a==='dl-paste')pasteDownloader();
 else if(a==='dl-submit')submitDownloader(el);
 else if(a==='dl-copy')copyDownloadLink(el.dataset.url);
+else if(a==='dl-video-toggle')dlToggleVideo();
+else if(a==='dl-video-sound')dlToggleSound();
 else if(a==='dl-delete')deleteDownloadHistory(el.dataset.id,el);
 else if(a==='dl-history-toggle'){dlShowAll=!dlShowAll;renderDownloadHistory()}
 else if(a==='drawer-open')openDrawer();

@@ -575,3 +575,30 @@ body.logged #avatarTop{display:none}
 .dlEmpty{display:flex;flex-direction:column;gap:3px;text-align:center;padding:22px 10px;font-weight:800;color:#665f4d}.dlEmpty b{font-family:"Baloo 2";font-size:20px;color:var(--ink)}
 @media(max-width:430px){.dlPlatforms{gap:7px}.dlPlatform{padding:10px 2px 8px;border-radius:15px}.dlBrand{width:46px;height:46px;flex-basis:46px}.dlPlatform b{font-size:14px}.dlFormHead h2{font-size:22px}#dlFormatBox{width:128px;flex-basis:128px}.dlPasteBtn{padding:0 11px;font-size:17px}.dlDownloadBtn{font-size:29px;gap:9px;padding:11px 12px}.dlDownloadIcon{width:48px;height:48px;flex-basis:48px}.dlSpark{display:none}.dlResultMain{grid-template-columns:1fr 1fr;gap:10px}.dlResultText h3{font-size:16px}.dlActions{gap:7px}.dlActionBtn{padding:9px 4px;gap:5px}.dlActionIcon{width:32px;height:32px;flex-basis:32px}.dlActionBtn b{font-size:16px}.dlActionBtn small{font-size:11px}.dlDone{display:none}.dlHistoryHead h2{font-size:23px}}
 @media(max-width:360px){.dlHero h1{font-size:47px}.dlFree{font-size:13px}.dlPlatform b{font-size:12.5px}.dlBrand{width:40px;height:40px;flex-basis:40px}.dlBrand svg{width:27px;height:27px}.dlLinkIcon{width:36px;height:36px;flex-basis:36px}.dlFormHead h2{font-size:19px}#dlFormatBox{width:112px;flex-basis:112px}#dlFormatBox .customSelectBtn{font-size:13px;padding:7px}.dlInputIcon{display:none}#dlUrl{padding-left:12px}.dlResultMain{grid-template-columns:1fr}.dlThumb{aspect-ratio:16/9}.dlHistoryRow{gap:8px}.dlHistoryBtn{width:40px;height:40px;flex-basis:40px}}
+
+.dlResultCard{background:linear-gradient(180deg,#fffdf4,#fff6d8);overflow:hidden}
+.dlThumb{box-shadow:4px 4px 0 var(--ink)}
+.dlVideoWrap,.dlPhotoWrap{aspect-ratio:4/5;max-height:520px}
+.dlVideoWrap video{width:100%;height:100%;object-fit:cover;display:block;background:#17130c}
+.dlVideoToggle{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+.dlVideoIcon{width:64px;height:64px;border:3.5px solid #fff;border-radius:50%;background:rgba(0,0,0,.42);display:grid;place-items:center;transition:opacity .18s,transform .18s;box-shadow:0 5px 18px rgba(0,0,0,.35)}
+.dlVideoIcon svg{width:32px;height:32px;fill:#fff;margin-left:3px}
+.dlVideoWrap.playing .dlVideoIcon{opacity:0;transform:scale(.82)}
+.dlVideoWrap.playing .dlVideoToggle:active .dlVideoIcon{opacity:1;transform:scale(1)}
+.dlVideoBar{position:absolute;left:9px;right:9px;top:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;z-index:2}
+.dlLivePill{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.68);color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:999px;padding:4px 9px;font-weight:900;font-size:12px}
+.dlLivePill i{width:8px;height:8px;border-radius:50%;background:#ff5c9e;box-shadow:0 0 0 3px rgba(255,92,158,.28)}
+.dlSoundBtn{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;background:#ffd21f;color:var(--ink);border:2.5px solid var(--ink);border-radius:999px;padding:5px 10px;font-weight:900;box-shadow:2px 2px 0 var(--ink)}
+.dlSoundBtn svg{width:19px;height:19px;fill:none;stroke:var(--ink);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.dlVideoWrap .dlDuration{bottom:10px;right:10px;z-index:2}
+.dlPhotoCount{position:absolute;right:9px;top:9px;background:var(--pink);color:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:4px 10px;font-weight:900;box-shadow:2px 2px 0 var(--ink)}
+.dlResultText{min-width:0;background:rgba(255,255,255,.55);border:2.5px solid #eadf9f;border-radius:15px;padding:12px}
+.dlStats{display:flex;flex-wrap:wrap;gap:7px}
+.dlStats span{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:2px 8px}
+@media(max-width:430px){.dlVideoWrap,.dlPhotoWrap{aspect-ratio:3/4}.dlResultText{padding:10px}.dlVideoIcon{width:56px;height:56px}}
+@media(max-width:360px){.dlVideoWrap,.dlPhotoWrap{aspect-ratio:4/5;max-height:460px}}
+.dlResultMain{grid-template-columns:1fr}
+.dlVideoWrap,.dlPhotoWrap{width:min(100%,380px);margin:0 auto;aspect-ratio:9/12;max-height:560px}
+.dlResultText{width:100%}
+.dlStats>span{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:430px){.dlVideoWrap,.dlPhotoWrap{aspect-ratio:9/12}}
