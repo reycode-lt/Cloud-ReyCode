@@ -1,9 +1,1 @@
-{
-  "name": "cloud-reycode",
-  "version": "1.1.0",
-  "private": true,
-  "main": "index.js",
-  "scripts": {
-    "start": "node index.js"
-  }
-}
+{"author":"ReyCode","description":"ReyCode Cloud panel server","license":"ISC","main":"index.js","name":"reycode-cloud","scripts":{"start":"node index.js"},"version":"1.2.0"}

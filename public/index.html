@@ -119,6 +119,22 @@ input[type=file]{padding:10px;background:#fff8dc}
 .packIcon{width:64px;height:64px;flex-basis:64px}.packName{font-size:28px}.price{font-size:29px}.chip{font-size:12px}
 .stepBox{flex-direction:column;text-align:center;padding:10px 6px}.dash{display:none}.uploadHead h2{font-size:19px}.fast{display:none}
 }
+
+.badge.ok{background:#9be7a8}.badge.warn{background:#ffe58a}.badge.bad{background:#ffb3b3}
+.orderBox{margin-top:14px;border:3px dashed var(--ink);border-radius:16px;padding:14px;background:#fff}
+.crumb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.smallBtn{padding:5px 10px;font-size:13px;border-width:2.5px;border-radius:10px}
+.folderBtn{border:0;background:transparent;padding:2px 0;font:inherit;text-align:left;color:var(--blue)}
+.progressWrap{height:22px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin-top:10px}
+.progressBar{height:100%;width:0;background:repeating-linear-gradient(-45deg,var(--green) 0 12px,#35d07f 12px 24px);transition:width .2s}
+.consoleStatus{display:flex;align-items:center;gap:7px;font-weight:900}
+.dot{width:12px;height:12px;flex:0 0 12px;border-radius:50%;border:2.5px solid var(--ink);background:#ffe58a}
+.dot.ok{background:var(--green)}.dot.bad{background:#ff6b6b}.dot.warn{background:var(--yellow)}
+.dangerZone{margin-top:22px;border:3px dashed #b42318;border-radius:16px;padding:14px;background:#fff5f5}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.statGrid>div{border:2.5px solid var(--ink);border-radius:14px;padding:10px;background:#fff8dc;text-align:center}
+.statGrid b{display:block;font-family:"Baloo 2";font-size:23px;line-height:1.1;word-break:break-all}
+.statGrid span{font-size:12.5px;font-weight:900;color:#665f4d}
 </style>
 </head>
 <body>
@@ -126,7 +142,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 <header class="top">
 <div class="logo"><div class="logoBox"><span>&lt;/&gt;</span></div><small>ReyCode<i>REYCODE CLOUD</i></small></div>
 <div class="title"><span class="a">ReyCode</span><span class="b">Cloud</span></div>
-<div class="freeBadge">Gratis<br>3 Hari<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg></div>
+<div class="freeBadge" id="freeBadge">Gratis<br>3 Hari<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg></div>
 <button class="iconBtn" onclick="toast('Belum ada notifikasi baru')" aria-label="Notifikasi"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg><i></i></button>
 <div class="avatar" id="avatarTop">R</div>
 </header>
@@ -171,7 +187,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 
 <section id="auth" class="card">
 <h2 class="sectionTitle" id="authTitle" style="margin-top:0">Masuk <span>ReyCode Cloud</span></h2>
-<a class="bigBtn googleBtn" href="/auth/google" style="text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4a7.2 7.2 0 0 1 0-4.8L1.3 6.7a12 12 0 0 0 0 10.6l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>Lanjut dengan Google</a>
+<a class="bigBtn googleBtn" id="googleBtn" href="/auth/google" style="text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4a7.2 7.2 0 0 1 0-4.8L1.3 6.7a12 12 0 0 0 0 10.6l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>Lanjut dengan Google</a>
 <div class="authDivider">atau pakai email</div>
 <label id="nameWrap" class="hidden">Nama<input id="name" autocomplete="name" placeholder="Nama kamu"></label>
 <label>Email<input id="email" type="email" autocomplete="email" placeholder="email@gmail.com"></label>
@@ -181,6 +197,8 @@ input[type=file]{padding:10px;background:#fff8dc}
 <div style="height:10px"></div>
 <button id="switchAuth" class="bigBtn white">Daftar Akun Baru</button><p class="authNote">Akun Google dengan email yang sama akan terhubung ke akun ReyCode Cloud yang sudah ada.</p>
 </section>
+
+<section id="loadError" class="card hidden"><h2 class="sectionTitle" style="margin-top:0">Gagal <span>Memuat</span></h2><p id="loadErrorMsg" style="font-weight:800"></p><p class="muted">Ini bukan masalah login, servernya lagi tidak bisa dihubungi.</p><button class="bigBtn yellow" data-action="retry-load">Coba Lagi<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></section>
 
 <section id="app" class="hidden">
 <div data-page="home">
@@ -209,7 +227,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 
 <div data-page="saldo" class="hidden">
 <article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balance2" class="price">Rp0</div></div><span id="role2" class="badge">Member</span></div></article>
-<article class="card"><h2 class="sectionTitle" style="margin-top:0">Isi <span>Saldo</span></h2><p class="muted">Minimal Rp5.000 lewat QRIS.</p><div class="choiceRow" id="topupChoices"></div><label>Nominal<input id="topupAmount" type="number" min="5000" step="1000" value="5000"></label><div style="height:12px"></div><button class="bigBtn pink" onclick="topup()">Buat QRIS<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button><div id="qris"></div></article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0">Isi <span>Saldo</span></h2><p class="muted">Minimal Rp5.000 lewat QRIS.</p><div class="choiceRow" id="topupChoices"></div><label>Nominal<input id="topupAmount" type="number" min="5000" step="1000" value="5000"></label><div style="height:12px"></div><p id="topupNote" class="small hidden" style="font-weight:900;color:#b42318">Pembayaran QRIS belum aktif, hubungi owner yaa.</p><button class="bigBtn pink" id="topupBtn" data-action="topup">Buat QRIS<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button><div id="qris"></div></article>
 <article class="card"><h2 class="sectionTitle" style="margin-top:0">Riwayat <span>Saldo</span></h2><div id="transactions"></div></article>
 </div>
 
@@ -237,55 +255,331 @@ input[type=file]{padding:10px;background:#fff8dc}
 
 <script>
 let state=null,billing='monthly',authMode='login',selected=null,ws=null;
-const giftIcon=`<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg>`,arrowIcon=`<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>`,fileIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h6M9 17h6"/></svg>`,folderIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3z"/></svg>`,uploadIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4m0 0-5 5m5-5 5 5"/><path d="M4 17v3h16v-3"/></svg>`,walletIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg>`;const $=id=>document.getElementById(id),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3500)}
-async function api(path,opt={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opt});const j=await r.json().catch(()=>({}));if(!r.ok||j.status===false)throw new Error(j.message||'Gagal');return j.result}
-async function load(){try{state=await api('/api/me');render()}catch{$('auth').classList.remove('hidden')}}
+let detailState=null,currentDir='/',currentFiles=[],filesServerId=null;
+let currentOrder=null,lastOrderSig='',orderPoll=null,orderPollCount=0,orderChecking=false;
+let consoleGen=0,consoleServerId=null,consoleRetry=0,consoleTimer=null,consoleManualClose=false;
+let ownerLoaded=false,ownerData=null,ownerLoading=false,toastTimer=null,uploadXhr=null,renewArmedUntil=0;
+const busyKeys=new Set();
+const giftIcon=`<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg>`,arrowIcon=`<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>`,fileIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h6M9 17h6"/></svg>`,folderIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3z"/></svg>`,uploadIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4m0 0-5 5m5-5 5 5"/><path d="M4 17v3h16v-3"/></svg>`;
+const $=id=>document.getElementById(id),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function safeUrl(u){const s=String(u||'').trim();return /^https?:\/\//i.test(s)||/^data:image\//i.test(s)?s:''}
+function fmtDate(v){const d=new Date(v);return isNaN(d)?'-':d.toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function fmtBytes(n){n=Number(n||0);if(!n)return '0 B';const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return (i?n.toFixed(n>=100?0:1):n)+' '+u[i]}
+function fmtGB(mb){const v=Number(mb||0)/1024;return (Number.isInteger(v)?v:v.toFixed(1))+'GB'}
+function billingLabel(b){return b==='trial'?'Gratis 3 hari':b==='hourly'?'Per jam':b==='monthly'?'Bulanan':esc(b||'-')}
+function runtimeLabel(r){return r==='node'?'Node.js':r==='python'?'Python':r==='golang'?'Golang':esc(r||'-')}
+function statusInfo(s){const st=String(s?.status||'').toLowerCase();const expired=s?.expiresAt&&Date.parse(s.expiresAt)<=Date.now();
+if(st==='active'&&!expired)return{label:'Aktif',cls:'ok'};
+if(st==='grace'||s?.graceUntil&&Date.parse(s.graceUntil)>Date.now())return{label:'Masa tenggang',cls:'warn'};
+if(st==='expired'||expired)return{label:'Kedaluwarsa',cls:'bad'};
+if(st==='suspended')return{label:'Ditangguhkan',cls:'bad'};
+if(st==='stopped'||st==='offline')return{label:'Berhenti',cls:'warn'};
+return{label:s?.status||'-',cls:'warn'}}
+function serverPort(s){return s?.allocationPort||s?.port||s?.allocation?.port||s?.allocations?.[0]?.port||null}
+function remainingText(s){if(!s?.expiresAt)return '';const ms=Date.parse(s.expiresAt)-Date.now();if(isNaN(ms))return '';
+if(ms<=0){if(s.graceUntil&&Date.parse(s.graceUntil)>Date.now())return 'Masa tenggang sampai '+fmtDate(s.graceUntil);return 'Sudah kedaluwarsa'}
+const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000);
+return 'Sisa '+(d?d+' hari '+h+' jam':h?h+' jam '+m+' menit':Math.max(1,m)+' menit')}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),3800)}
+async function api(path,opt={}){const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),90000);
+try{const r=await fetch(path,{headers:{'Content-Type':'application/json'},signal:ctrl.signal,...opt});const j=await r.json().catch(()=>({}));
+if(!r.ok||j.status===false){const e=new Error(j.message||('Gagal (HTTP '+r.status+')'));e.status=r.status;throw e}return j.result}
+catch(e){if(e.name==='AbortError')throw new Error('Koneksi timeout, coba lagi yaa.');if(e instanceof TypeError)throw new Error('Tidak bisa terhubung ke server, cek koneksi yaa.');throw e}
+finally{clearTimeout(timer)}}
+async function guard(key,btn,label,fn){if(busyKeys.has(key))return;busyKeys.add(key);let old='';
+if(btn){old=btn.innerHTML;btn.disabled=true;if(label)btn.innerHTML=esc(label)}
+try{return await fn()}finally{busyKeys.delete(key);if(btn&&document.contains(btn)){btn.disabled=false;if(label)btn.innerHTML=old}}}
+async function load(){try{state=await api('/api/me');$('loadError').classList.add('hidden');
+if(!currentOrder&&state.orders?.length){const pending=state.orders.find(o=>o.status==='pending');if(pending)currentOrder=pending}
+if(currentOrder&&state.orders?.length){const fresh=state.orders.find(o=>o.id===currentOrder.id);if(fresh)currentOrder=fresh}
+render();if(currentOrder?.status==='pending')startOrderPoll();return true}
+catch(e){if(e.status===401||e.status===403){state=null;$('app').classList.add('hidden');$('bottom').classList.add('hidden');$('loadError').classList.add('hidden');$('auth').classList.remove('hidden');checkGoogle()}
+else if(state){toast(e.message)}
+else{$('auth').classList.add('hidden');$('loadErrorMsg').textContent=e.message;$('loadError').classList.remove('hidden')}return false}}
+async function checkGoogle(){try{const r=await api('/status');if(r.configured&&r.configured.google===false){const b=$('googleBtn');b.removeAttribute('href');b.setAttribute('aria-disabled','true');b.style.opacity='.55';b.style.pointerEvents='none';const n=document.querySelector('.authNote');if(n)n.textContent='Login Google belum aktif, masuk pakai email dulu yaa.'}}catch{}}
 function serverIcon(color){return `<svg width="52" height="52" viewBox="0 0 52 52"><rect x="5" y="7" width="42" height="15" rx="5" fill="#fff" stroke="#17130c" stroke-width="3"/><rect x="5" y="27" width="42" height="15" rx="5" fill="#fff" stroke="#17130c" stroke-width="3"/><circle cx="13" cy="14.5" r="2.6" fill="${color}"/><circle cx="13" cy="34.5" r="2.6" fill="${color}"/><path d="M21 14.5h17M21 34.5h17" stroke="#17130c" stroke-width="3" stroke-linecap="round"/><path d="M40 36l-5 8h4l-3 6 9-9h-5l4-5z" fill="#ffd21f" stroke="#17130c" stroke-width="1.6"/></svg>`}
-function packCard(p,i){
-const colors=[['blue','#1477e6','pink','yellow'],['pink','#ff5c9e','blue','pink'],['yellow','#f5b800','blue','blue'],['green','#12b76a','pink','yellow']];
-const c=colors[i%colors.length],isNano=p.id==='nano';
+function packCard(p,i){const colors=[['blue','#1477e6','pink','yellow'],['pink','#ff5c9e','blue','pink'],['yellow','#f5b800','blue','blue'],['green','#12b76a','pink','yellow']];
+const c=colors[i%colors.length],isNano=p.id==='nano',trialAvail=isNano&&!state.user.trialUsed;
 const price=billing==='monthly'?p.monthly:p.hourly,per=billing==='monthly'?'/bulan':'/jam';
-const btn=isNano?`<button class="bigBtn yellow" onclick="openBuy('${p.id}','trial')">${giftIcon} Coba Gratis<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>`:`<button class="bigBtn ${c[3]}" onclick="openBuy('${p.id}','${billing}')">${giftIcon} Pilih Paket<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>`;
-return `<article class="card pack"><div class="packHead"><div class="packIcon ${c[0]}">${serverIcon(c[1])}</div><div><div class="packName">${esc(p.name)}</div><div class="packRam">RAM ${p.ram/1024}GB</div></div><div class="packPrice">${isNano?'<span class="best">PALING LARIS</span>':''}<div class="price ${c[2]}">${rp(price)}</div><div class="per">${per}</div></div></div><div class="chips"><span class="chip c1"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4M12 7V4M17 7V4M7 20v-3M12 20v-3M17 20v-3"/></svg> RAM ${p.ram/1024}GB</span><span class="chip c2"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg> CPU ${p.cpu}%</span><span class="chip c3"><svg class="svgIcon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg> Disk ${p.disk/1024}GB</span></div>${btn}</article>`}
+const btn=trialAvail?`<button class="bigBtn yellow" data-action="buy" data-package="${esc(p.id)}" data-billing="trial">${giftIcon} Coba Gratis 3 Hari${arrowIcon}</button>`:`<button class="bigBtn ${c[3]}" data-action="buy" data-package="${esc(p.id)}" data-billing="${billing}">${giftIcon} Pilih Paket${arrowIcon}</button>`;
+return `<article class="card pack"><div class="packHead"><div class="packIcon ${c[0]}">${serverIcon(c[1])}</div><div><div class="packName">${esc(p.name)}</div><div class="packRam">RAM ${fmtGB(p.ram)}</div></div><div class="packPrice">${isNano?'<span class="best">PALING LARIS</span>':''}<div class="price ${c[2]}">${rp(price)}</div><div class="per">${per}</div></div></div><div class="chips"><span class="chip c1"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4M12 7V4M17 7V4M7 20v-3M12 20v-3M17 20v-3"/></svg> RAM ${fmtGB(p.ram)}</span><span class="chip c2"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg> CPU ${p.cpu}%</span><span class="chip c3"><svg class="svgIcon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg> Disk ${fmtGB(p.disk)}</span></div>${btn}${isNano&&state.user.trialUsed?'<p class="small muted" style="text-align:center;margin:10px 0 0">Gratis 3 hari sudah dipakai, paket ini bisa dibeli seperti biasa.</p>':''}</article>`}
+function renderPackages(){if(!state)return;const order=['nano','mini','basic','standard','pro','ultra'];
+const packs=[...state.packages].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+$('packagesMain').innerHTML=packs.slice(0,2).map((p,i)=>packCard(p,i)).join('');
+$('packagesRest').innerHTML=packs.slice(2).map((p,i)=>packCard(p,i+2)).join('')}
 function render(){const u=state.user;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottom').classList.remove('hidden');
 $('balance').textContent=rp(u.balance);$('balance2').textContent=rp(u.balance);$('role').textContent=u.role;$('role2').textContent=u.role;$('userLine').textContent=u.name+' • '+u.email;
 $('profileName').textContent=u.name;$('profileEmail').textContent=u.email;
-const initial=(u.name||'R').trim().charAt(0).toUpperCase();const avatarHtml=u.avatar?`<img src="${esc(u.avatar)}" alt="">`:initial;$('avatarTop').innerHTML=avatarHtml;$('avatarProfile').innerHTML=avatarHtml;$('avatarTop').classList.toggle('hasPhoto',Boolean(u.avatar));$('avatarProfile').classList.toggle('hasPhoto',Boolean(u.avatar));
+$('freeBadge').classList.toggle('hidden',Boolean(u.trialUsed));
+const initial=(u.name||'R').trim().charAt(0).toUpperCase();const avatarUrl=safeUrl(u.avatar);const avatarHtml=avatarUrl?`<img src="${esc(avatarUrl)}" alt="">`:esc(initial);
+$('avatarTop').innerHTML=avatarHtml;$('avatarProfile').innerHTML=avatarHtml;$('avatarTop').classList.toggle('hasPhoto',Boolean(avatarUrl));$('avatarProfile').classList.toggle('hasPhoto',Boolean(avatarUrl));
 $('ownerBtn').classList.toggle('hidden',u.role!=='creator');
-const order=['nano','mini','basic','standard','pro','ultra'];
-const packs=[...state.packages].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
-$('packagesMain').innerHTML=packs.slice(0,2).map((p,i)=>packCard(p,i)).join('');
-$('packagesRest').innerHTML=packs.slice(2).map((p,i)=>packCard(p,i+2)).join('');
-$('servers').innerHTML=state.servers.length?state.servers.map(s=>`<article class="card"><div class="row"><h2 class="sectionTitle" style="margin:0;font-size:24px">${esc(s.name)}</h2><span class="badge">${esc(s.status)}</span></div><p style="font-weight:800">${esc(s.packageName)} • ${esc(s.runtime)} • ${esc(s.billing)}<br><span class="small muted">Sampai ${new Date(s.expiresAt).toLocaleString('id-ID')}</span></p><button class="bigBtn blue" onclick="openServer('${s.id}')">Buka Panel<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></article>`).join(''):'<article class="card"><b>Belum ada server.</b><p class="muted">Pilih paket di Beranda yaa, atau coba gratis 3 hari paket Nano.</p><button class="bigBtn yellow" onclick="showPage(\'home\')">Lihat Paket<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></article>';
-$('transactions').innerHTML=state.transactions.length?state.transactions.map(t=>`<div class="txRow"><span><b>${esc(t.note)}</b><br><span class="small muted">${new Date(t.createdAt).toLocaleString('id-ID')}</span></span><b>${t.amount>0?'+':''}${rp(t.amount)}</b></div>`).join(''):'<p class="muted">Belum ada riwayat.</p>';
-$('topupChoices').innerHTML=[5000,10000,25000,50000].map(n=>`<button class="btn ghost" onclick="document.getElementById('topupAmount').value=${n}">${rp(n)}</button>`).join('');
-if(u.role==='creator')loadOwner()}
-function setBilling(v){billing=v;$('tabMonthly').classList.toggle('active',v==='monthly');$('tabHourly').classList.toggle('active',v==='hourly');render()}
-function showPage(p){document.querySelectorAll('[data-page]').forEach(e=>e.classList.toggle('hidden',e.dataset.page!==p));document.querySelectorAll('[data-nav]').forEach(e=>e.classList.toggle('active',e.dataset.nav===p||(p==='owner'&&e.dataset.nav==='profil')));window.scrollTo(0,0)}
-function openBuy(packageId,bill){const p=state.packages.find(x=>x.id===packageId);selected={packageId,billing:bill};showPage('panel');
-$('detail').innerHTML=`<article class="card saldoCard"><h2 class="sectionTitle" style="margin-top:0">Buat Server ${esc(p.name)}</h2><p style="font-weight:900">${bill==='trial'?'Gratis 3 hari':bill==='monthly'?rp(p.monthly)+'/bulan':rp(p.hourly)+'/jam pertama'} • RAM ${p.ram/1024}GB • CPU ${p.cpu}% • Disk ${p.disk/1024}GB</p><label>Nama server<input id="serverName" value="${esc(state.user.name)} Server"></label><label>Runtime<select id="runtime"><option value="node">Node.js</option><option value="python">Python</option><option value="golang">Golang</option></select></label><div style="height:14px"></div><button class="bigBtn pink" onclick="buy()">Buat Server<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></article>`}
-async function buy(){try{await api('/api/servers/buy',{method:'POST',body:JSON.stringify({...selected,name:$('serverName').value,runtime:$('runtime').value})});toast('Server dibuat');await load();showPage('panel')}catch(e){toast(e.message)}}
-async function topup(){try{const r=await api('/api/topup',{method:'POST',body:JSON.stringify({amount:Number($('topupAmount').value)})});const o=r.order;
-$('qris').innerHTML=`<p style="font-weight:900">Total bayar <b>${rp(o.total)}</b></p>${o.qrisImage?`<img class="qr" src="${esc(o.qrisImage)}" alt="QRIS">`:''}<button class="bigBtn green" onclick="checkOrder('${o.id}')">Cek Pembayaran</button>`}catch(e){toast(e.message)}}
-async function checkOrder(id){try{const r=await api('/api/topup/'+id);toast(r.order.status==='paid'?'Saldo masuk':'Belum dibayar');await load()}catch(e){toast(e.message)}}
-async function openServer(id){const s=state.servers.find(x=>x.id===id);$('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" style="margin-top:0">${esc(s.name)}</h2><p id="resource" class="small muted">Memuat resource...</p><div class="choiceRow"><button class="btn green" onclick="power('${id}','start')">Start</button><button class="btn danger" onclick="power('${id}','stop')">Stop</button><button class="btn" onclick="power('${id}','restart')">Restart</button><button class="btn ghost" onclick="power('${id}','kill')">Kill</button></div><h2 class="sectionTitle" style="font-size:23px">Console</h2><div id="console" class="console">Menghubungkan...</div><label>Command<input id="command" placeholder="Ketik command"></label><div style="height:10px"></div><button class="bigBtn blue" onclick="sendCommand('${id}')">Kirim Command</button><h2 class="sectionTitle" style="font-size:23px">File</h2><div id="files">Memuat...</div><label>Upload ZIP/project<input id="upload" type="file"></label><div style="height:10px"></div><button class="bigBtn yellow" onclick="uploadFile('${id}')">${uploadIcon} Upload</button><div id="startup"></div></article>`;
-try{const r=await api(`/api/servers/${id}/resources`);$('resource').textContent=`${r.current_state} • CPU ${r.resources.cpu_absolute}% • RAM ${Math.round(r.resources.memory_bytes/1048576)}MB • Disk ${Math.round(r.resources.disk_bytes/1048576)}MB`}catch(e){$('resource').textContent=e.message}
-try{const r=await api(`/api/servers/${id}/files`);$('files').innerHTML=r.files.map(f=>`<div class="txRow"><span><span class="fileName">${f.is_file?fileIcon:folderIcon} <b>${esc(f.name)}</b></span></span>${/\.(zip|tar|tgz)$/i.test(f.name)?`<button class="btn ghost" onclick="extract('${id}','${esc(f.name)}')">Extract</button>`:''}</div>`).join('')||'Kosong'}catch(e){$('files').textContent=e.message}
-try{const r=await api(`/api/servers/${id}/startup`);$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p class="small" style="font-weight:800">${esc(r.invocation)}</p>`+r.variables.map(v=>`<div class="txRow small"><span>${esc(v.env)}</span><b>${esc(v.value)}</b></div>`).join('')}catch(e){}
-connectConsole(id)}
-async function connectConsole(id){try{const r=await api(`/api/servers/${id}/console`);if(ws)ws.close();ws=new WebSocket(r.socket);ws.onopen=()=>ws.send(JSON.stringify({event:'auth',args:[r.token]}));ws.onmessage=e=>{const j=JSON.parse(e.data);if(j.event==='console output'){$('console').textContent+=(j.args?.[0]||'')+'\n';$('console').scrollTop=999999}if(j.event==='auth success')ws.send(JSON.stringify({event:'send logs',args:[null]}))};ws.onerror=()=>$('console').textContent='Console tidak terhubung.'}catch(e){$('console').textContent=e.message}}
-async function power(id,signal){try{await api(`/api/servers/${id}/power`,{method:'POST',body:JSON.stringify({signal})});toast(signal+' terkirim')}catch(e){toast(e.message)}}
-async function sendCommand(id){try{await api(`/api/servers/${id}/command`,{method:'POST',body:JSON.stringify({command:$('command').value})});$('command').value=''}catch(e){toast(e.message)}}
-async function uploadFile(id){const f=$('upload').files[0];if(!f)return toast('Pilih file dulu');const form=new FormData();form.append('file',f);try{const r=await fetch(`/api/servers/${id}/upload`,{method:'POST',body:form});const j=await r.json();if(!r.ok)throw new Error(j.message);toast('Upload selesai');openServer(id)}catch(e){toast(e.message)}}
-async function extract(id,file){try{await api(`/api/servers/${id}/decompress`,{method:'POST',body:JSON.stringify({file})});toast('Extract selesai');openServer(id)}catch(e){toast(e.message)}}
-async function loadOwner(){try{const r=await api('/api/owner');$('ownerBox').innerHTML=`<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">User</h2>${r.users.map(u=>`<div class="txRow"><span><b>${esc(u.name)}</b><br><span class="small muted">${esc(u.email)}</span></span><b>${rp(u.balance)}</b></div>`).join('')}</article><article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Tambah Saldo</h2><label>Email<input id="ownerEmail"></label><label>Nominal<input id="ownerAmount" type="number" value="5000"></label><div style="height:12px"></div><button class="bigBtn yellow" onclick="ownerBalance()">Tambah Saldo</button></article><article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Server</h2>${r.servers.map(s=>`<div class="txRow"><span><b>${esc(s.name)}</b></span><b>${esc(s.status)}</b></div>`).join('')||'Belum ada'}</article>`}catch(e){$('ownerBox').textContent=e.message}}
-async function ownerBalance(){try{await api('/api/owner/balance',{method:'POST',body:JSON.stringify({email:$('ownerEmail').value,amount:Number($('ownerAmount').value)})});toast('Saldo ditambah');load()}catch(e){toast(e.message)}}
-$('switchAuth').onclick=()=>{authMode=authMode==='login'?'register':'login';$('authTitle').innerHTML=authMode==='login'?'Masuk <span>ReyCode Cloud</span>':'Daftar <span>ReyCode Cloud</span>';$('authBtn').innerHTML=(authMode==='login'?'Masuk':'Daftar')+'<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>';$('switchAuth').textContent=authMode==='login'?'Daftar Akun Baru':'Sudah Punya Akun';$('nameWrap').classList.toggle('hidden',authMode==='login')};
-$('authBtn').onclick=async()=>{const btn=$('authBtn');btn.disabled=true;btn.innerHTML='Memproses...';try{await api('/api/auth/'+authMode,{method:'POST',body:JSON.stringify({name:$('name').value,email:$('email').value,password:$('password').value})});await load()}catch(e){toast(e.message)}finally{btn.disabled=false;btn.innerHTML=(authMode==='login'?'Masuk':'Daftar')+arrowIcon}};
-$('logout').onclick=async()=>{await api('/api/auth/logout',{method:'POST',body:'{}'});location.reload()};
+renderPackages();
+$('servers').innerHTML=state.servers.length?state.servers.map(s=>{const st=statusInfo(s),port=serverPort(s);
+return `<article class="card"><div class="row"><h2 class="sectionTitle" style="margin:0;font-size:24px">${esc(s.name)}</h2><span class="badge ${st.cls}">${esc(st.label)}</span></div><p style="font-weight:800">${esc(s.packageName||s.packageId)} • ${runtimeLabel(s.runtime)} • ${billingLabel(s.billing)}${port?' • Port '+esc(port):''}<br><span class="small muted">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}</span></p><button class="bigBtn blue" data-action="open-server" data-id="${esc(s.id)}">Buka Panel${arrowIcon}</button></article>`}).join('')
+:`<article class="card"><b>Belum ada server.</b><p class="muted">Pilih paket di Beranda yaa${u.trialUsed?'.':' atau coba gratis 3 hari paket Nano.'}</p><button class="bigBtn yellow" data-action="go-home">Lihat Paket${arrowIcon}</button></article>`;
+$('transactions').innerHTML=state.transactions.length?state.transactions.map(t=>`<div class="txRow"><span><b>${esc(t.note)}</b><br><span class="small muted">${fmtDate(t.createdAt)}</span></span><b>${t.amount>0?'+':''}${rp(t.amount)}</b></div>`).join(''):'<p class="muted">Belum ada riwayat.</p>';
+const amountEl=$('topupAmount'),amountVal=amountEl.value;
+$('topupChoices').innerHTML=[5000,10000,25000,50000].map(n=>`<button class="btn ${Number(amountVal)===n?'':'ghost'}" data-action="topup-choice" data-amount="${n}">${rp(n)}</button>`).join('');
+const meldapayOff=state.configured&&state.configured.meldapay===false;
+$('topupBtn').disabled=Boolean(meldapayOff);
+$('topupNote').classList.toggle('hidden',!meldapayOff);
+renderOrder();updateDetailMeta();
+const ownerPage=document.querySelector('[data-page="owner"]');
+if(u.role==='creator'&&ownerPage&&!ownerPage.classList.contains('hidden')&&!ownerLoaded)loadOwner()}
+function setBilling(v){billing=v;$('tabMonthly').classList.toggle('active',v==='monthly');$('tabHourly').classList.toggle('active',v==='hourly');renderPackages()}
+function showPage(p){document.querySelectorAll('[data-page]').forEach(e=>e.classList.toggle('hidden',e.dataset.page!==p));document.querySelectorAll('[data-nav]').forEach(e=>e.classList.toggle('active',e.dataset.nav===p||(p==='owner'&&e.dataset.nav==='profil')));window.scrollTo(0,0);
+if(p==='owner'&&state?.user.role==='creator'&&!ownerLoaded)loadOwner()}
+function openBuy(packageId,bill){const p=state.packages.find(x=>x.id===packageId);if(!p)return toast('Paket tidak ditemukan.');
+if(bill==='trial'&&state.user.trialUsed){toast('Gratis 3 hari sudah dipakai yaa.');bill=billing}
+closeConsole();selected={packageId,billing:bill};detailState={type:'buy',packageId,billing:bill};showPage('panel');
+const price=bill==='trial'?0:bill==='monthly'?p.monthly:p.hourly;const kurang=price>state.user.balance;
+$('detail').innerHTML=`<article class="card saldoCard"><h2 class="sectionTitle" style="margin-top:0">Buat Server ${esc(p.name)}</h2><p style="font-weight:900">${bill==='trial'?'Gratis 3 hari':bill==='monthly'?rp(p.monthly)+'/bulan':rp(p.hourly)+'/jam pertama'} • RAM ${fmtGB(p.ram)} • CPU ${p.cpu}% • Disk ${fmtGB(p.disk)}</p><p class="small" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}${price?' • harga '+rp(price):''}</p>${kurang?`<p class="small" style="font-weight:900;color:#b42318">Saldo kurang ${rp(price-state.user.balance)}. Isi saldo dulu yaa.</p><button class="bigBtn pink" data-action="go-saldo">Isi Saldo QRIS${arrowIcon}</button><div style="height:10px"></div>`:''}<label>Nama server<input id="serverName" maxlength="60" value="${esc(state.user.name)} Server"></label><label>Runtime<select id="runtime"><option value="node">Node.js</option><option value="python">Python</option><option value="golang">Golang</option></select></label><div style="height:14px"></div><button class="bigBtn pink" data-action="confirm-buy" ${kurang?'disabled':''}>Buat Server${arrowIcon}</button></article>`;
+$('detail').scrollIntoView({behavior:'smooth',block:'start'})}
+async function buy(btn){if(!selected)return;const name=$('serverName')?.value.trim();if(!name)return toast('Nama server wajib diisi yaa.');
+await guard('buy',btn,'Membuat server...',async()=>{try{const r=await api('/api/servers/buy',{method:'POST',body:JSON.stringify({...selected,name,runtime:$('runtime').value})});
+toast('Server dibuat');selected=null;detailState=null;$('detail').innerHTML='';await load();showPage('panel');
+if(r?.server?.id)openServer(r.server.id)}catch(e){toast(e.message)}})}
+async function topup(btn){const amount=Number($('topupAmount').value);
+if(!Number.isInteger(amount)||amount<5000||amount>1000000)return toast('Nominal Rp5.000 sampai Rp1.000.000 yaa.');
+await guard('topup',btn,'Membuat QRIS...',async()=>{try{const r=await api('/api/topup',{method:'POST',body:JSON.stringify({amount})});
+currentOrder=r.order;lastOrderSig='';renderOrder(true);startOrderPoll()}catch(e){toast(e.message)}})}
+function orderStatusInfo(o){if(o.status==='paid')return{label:'Lunas',cls:'ok'};if(o.status==='expired')return{label:'Kedaluwarsa',cls:'bad'};
+if(o.status==='failed'||o.status==='cancelled')return{label:'Gagal',cls:'bad'};return{label:'Menunggu pembayaran',cls:'warn'}}
+function renderOrder(force){const box=$('qris');if(!box)return;if(!currentOrder){box.innerHTML='';lastOrderSig='';return}
+const o=currentOrder,sig=[o.id,o.status,o.total,o.qrisImage,o.qrString,o.paymentLink].join('|');
+if(!force&&sig===lastOrderSig&&box.innerHTML)return;lastOrderSig=sig;
+const st=orderStatusInfo(o),img=safeUrl(o.qrisImage),link=safeUrl(o.paymentLink),pending=o.status==='pending';
+box.innerHTML=`<div class="orderBox"><div class="row"><p style="font-weight:900;margin:0">Total bayar <b>${rp(o.total)}</b>${o.fee?`<br><span class="small muted">Saldo masuk ${rp(o.amount)} • fee ${rp(o.fee)}</span>`:''}</p><span class="badge ${st.cls}">${st.label}</span></div>
+${o.expiredAt&&pending?`<p class="small muted" style="font-weight:800">QRIS berlaku sampai ${fmtDate(o.expiredAt)}</p>`:''}
+${pending&&img?`<img class="qr" src="${esc(img)}" alt="QRIS" onerror="this.classList.add('hidden');document.getElementById('qrFallback').classList.remove('hidden')">`:''}
+<div id="qrFallback" class="${pending&&img?'hidden':''}">
+${pending&&link?`<div style="height:12px"></div><a class="bigBtn green" style="text-decoration:none" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Buka Halaman Pembayaran${arrowIcon}</a>`:''}
+${pending&&o.qrString?`<label>Kode QRIS (salin kalau gambar tidak muncul)<input id="qrStringInput" readonly value="${esc(o.qrString)}"></label><div style="height:8px"></div><button class="btn ghost" data-action="copy-qr">Salin Kode QRIS</button>`:''}
+${pending&&!img&&!link&&!o.qrString?'<p class="small" style="font-weight:900;color:#b42318">QRIS tidak tersedia dari pembayaran, buat QRIS baru yaa.</p>':''}
+</div>
+${o.status==='paid'?'<p style="font-weight:900;color:#067647">Pembayaran lunas, saldo sudah masuk.</p>':''}
+${pending?`<div style="height:12px"></div><button class="bigBtn green" data-action="check-order" data-id="${esc(o.id)}">Cek Pembayaran</button><p class="small muted" style="text-align:center;font-weight:800">Status dicek otomatis, QRIS ini tetap tampil sampai lunas/kedaluwarsa.</p>`:''}
+</div>`}
+function stopOrderPoll(){if(orderPoll)clearInterval(orderPoll);orderPoll=null;orderPollCount=0}
+function startOrderPoll(){stopOrderPoll();if(!currentOrder||currentOrder.status!=='pending')return;
+orderPoll=setInterval(()=>{orderPollCount++;if(orderPollCount>100||!currentOrder||currentOrder.status!=='pending')return stopOrderPoll();
+if(!document.hidden)checkOrder(currentOrder.id,null,true)},6000)}
+async function checkOrder(id,btn,quiet){if(orderChecking)return;orderChecking=true;
+const run=async()=>{try{const r=await api('/api/topup/'+encodeURIComponent(id));currentOrder=r.order;
+if(r.order.status==='paid'){stopOrderPoll();toast('Saldo masuk');await load()}
+else{renderOrder(true);if(!quiet)toast(r.order.status==='pending'?'Belum dibayar':orderStatusInfo(r.order).label);
+if(r.order.status!=='pending')stopOrderPoll()}}catch(e){if(!quiet)toast(e.message)}};
+try{if(btn)await guard('check-order',btn,'Mengecek...',run);else await run()}finally{orderChecking=false}}
+function detailMetaHtml(s){const st=statusInfo(s),port=serverPort(s);
+return `<span class="badge ${st.cls}" id="dStatus">${esc(st.label)}</span> <span class="badge">${esc(s.packageName||s.packageId)}</span> <span class="badge">${runtimeLabel(s.runtime)}</span> <span class="badge">${billingLabel(s.billing)}</span>${port?` <span class="badge">Port ${esc(port)}</span>`:''}
+<p class="small" style="font-weight:800" id="dExpiry">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}${s.nextChargeAt&&s.billing==='hourly'?'<br>Potongan berikutnya '+fmtDate(s.nextChargeAt):''}</p>`}
+function updateDetailMeta(){if(!detailState||detailState.type!=='server'||!state)return;
+const s=state.servers.find(x=>x.id===detailState.id);
+if(!s){closeConsole();detailState=null;$('detail').innerHTML='';return}
+const meta=$('dMeta');if(meta)meta.innerHTML=detailMetaHtml(s)}
+function openServer(id){const s=state.servers.find(x=>x.id===id);if(!s)return toast('Server tidak ditemukan, muat ulang yaa.');
+if(consoleServerId!==id)closeConsole();
+detailState={type:'server',id};currentDir='/';filesServerId=id;renewArmedUntil=0;
+const p=state.packages.find(x=>x.id===s.packageId)||{};
+const renewDefault=s.billing==='hourly'?'hourly':'monthly';
+$('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" style="margin-top:0">${esc(s.name)}</h2><div id="dMeta">${detailMetaHtml(s)}</div><p id="resource" class="small muted">Memuat resource...</p>
+<div class="choiceRow"><button class="btn green" data-action="power" data-signal="start">Start</button><button class="btn danger" data-action="power" data-signal="stop">Stop</button><button class="btn" data-action="power" data-signal="restart">Restart</button><button class="btn ghost" data-action="power" data-signal="kill">Kill</button><button class="btn ghost" data-action="refresh-resource">Refresh</button></div>
+<h2 class="sectionTitle" style="font-size:23px">Console</h2><p class="small consoleStatus"><span id="consoleDot" class="dot warn"></span><span id="consoleStatus">Menghubungkan...</span> <button class="btn ghost smallBtn hidden" id="consoleReconnect" data-action="console-reconnect">Sambungkan Lagi</button></p><div id="console" class="console">Menghubungkan...</div>
+<label>Command<input id="command" placeholder="Ketik command lalu Enter" autocomplete="off"></label><div style="height:10px"></div><button class="bigBtn blue" data-action="send-command">Kirim Command</button>
+<h2 class="sectionTitle" style="font-size:23px">File</h2><div id="crumb" class="crumb"></div><div id="files">Memuat...</div>
+<label>Upload project/file<input id="upload" type="file"></label><div id="uploadProgress" class="hidden"><div class="progressWrap"><div id="uploadBar" class="progressBar"></div></div><p class="small" style="font-weight:900" id="uploadText">0%</p></div>
+<div style="height:10px"></div><div class="row"><button class="bigBtn yellow" style="flex:1" data-action="upload">${uploadIcon} Upload</button><button class="btn danger hidden" id="uploadCancel" data-action="upload-cancel">Batal</button></div>
+<div id="startup"></div>
+<h2 class="sectionTitle" style="font-size:23px">Perpanjang Server</h2><label>Pilihan perpanjangan<select id="renewBilling"><option value="monthly" ${renewDefault==='monthly'?'selected':''}>1 bulan • ${rp(p.monthly)}</option><option value="hourly" ${renewDefault==='hourly'?'selected':''}>1 jam • ${rp(p.hourly)}</option></select></label>
+<p class="small muted" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}. Perpanjangan dipotong dari saldo.</p><div style="height:8px"></div><button class="bigBtn green" data-action="renew">Perpanjang${arrowIcon}</button>
+<div class="dangerZone"><h2 class="sectionTitle" style="font-size:23px;margin-top:0;color:#b42318">Hapus Server</h2><p class="small" style="font-weight:800">Server dan semua file di dalamnya dihapus permanen, tidak bisa dikembalikan.</p><button class="bigBtn white" data-action="delete-ask" style="color:#b42318">Hapus Server</button>
+<div id="deleteConfirm" class="hidden"><p style="font-weight:900;color:#b42318">Yakin hapus ${esc(s.name)}?</p><div class="choiceRow"><button class="btn danger" data-action="delete-confirm">Ya, Hapus Permanen</button><button class="btn ghost" data-action="delete-cancel">Batal</button></div></div></div>
+</article>`;
+$('detail').scrollIntoView({behavior:'smooth',block:'start'});
+loadResources(id);loadFiles(id,'/');loadStartup(id);connectConsole(id)}
+async function loadResources(id){try{const r=await api(`/api/servers/${encodeURIComponent(id)}/resources`);
+if(detailState?.id!==id||!$('resource'))return;const res=r.resources||{};
+const stateLabel={running:'Berjalan',offline:'Berhenti',starting:'Menyalakan',stopping:'Mematikan'}[r.current_state]||r.current_state||'-';
+$('resource').textContent=`${stateLabel} • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''}${res.network_rx_bytes!=null?' • Net masuk '+fmtBytes(res.network_rx_bytes)+' keluar '+fmtBytes(res.network_tx_bytes):''}`}
+catch(e){if(detailState?.id===id&&$('resource'))$('resource').textContent=e.message}}
+async function loadStartup(id){try{const r=await api(`/api/servers/${encodeURIComponent(id)}/startup`);
+if(detailState?.id!==id||!$('startup'))return;
+$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p class="small" style="font-weight:800;word-break:break-all">${esc(r.invocation||'-')}</p>`+(r.variables||[]).map(v=>`<div class="txRow small"><span>${esc(v.env)}</span><b style="word-break:break-all;text-align:right">${esc(v.value)}</b></div>`).join('')}
+catch{if(detailState?.id===id&&$('startup'))$('startup').innerHTML=''}} 
+function parentDir(dir){if(dir==='/')return '/';const parts=dir.split('/').filter(Boolean);parts.pop();return '/'+parts.join('/')}
+function renderCrumb(){const el=$('crumb');if(!el)return;const parts=currentDir.split('/').filter(Boolean);let acc='';
+el.innerHTML=`<button class="btn ghost smallBtn" data-action="file-dir" data-dir="/">/</button>`+parts.map(part=>{acc+='/'+part;return `<span class="muted">/</span><button class="btn ghost smallBtn" data-action="file-dir" data-dir="${esc(acc)}">${esc(part)}</button>`}).join('')
++(currentDir!=='/'?` <button class="btn smallBtn" data-action="file-up">Naik</button>`:'')}
+async function loadFiles(id,dir){filesServerId=id;currentDir=dir||'/';renderCrumb();
+const box=$('files');if(box)box.innerHTML='<p class="muted" style="font-weight:800">Memuat file...</p>';
+try{const r=await api(`/api/servers/${encodeURIComponent(id)}/files?directory=${encodeURIComponent(currentDir)}`);
+if(detailState?.id!==id||filesServerId!==id)return;
+currentFiles=[...(r.files||[])].sort((a,b)=>(a.is_file===b.is_file?String(a.name).localeCompare(String(b.name)):a.is_file?1:-1));
+if(!currentFiles.length){$('files').innerHTML='<p class="muted" style="font-weight:800">Folder kosong.</p>';return}
+$('files').innerHTML=currentFiles.map((f,i)=>{const archive=f.is_file&&/\.(zip|tar\.gz|tgz|tar)$/i.test(f.name);
+const nameHtml=f.is_file?`<span class="fileName">${fileIcon} <b>${esc(f.name)}</b></span>`:`<button class="folderBtn" data-action="file-open" data-index="${i}"><span class="fileName">${folderIcon} <b>${esc(f.name)}</b></span></button>`;
+return `<div class="txRow"><span style="min-width:0;word-break:break-all">${nameHtml}${f.is_file&&f.size!=null?`<br><span class="small muted">${fmtBytes(f.size)}${f.modified_at?' • '+fmtDate(f.modified_at):''}</span>`:''}</span>${archive?`<button class="btn ghost" data-action="extract" data-index="${i}">Extract</button>`:''}</div>`}).join('')}
+catch(e){if(detailState?.id===id&&$('files'))$('files').innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="files-retry">Coba Lagi</button>`}}
+function setConsoleStatus(text,cls){const s=$('consoleStatus'),d=$('consoleDot');if(s)s.textContent=text;if(d)d.className='dot '+(cls||'warn');
+const rb=$('consoleReconnect');if(rb)rb.classList.toggle('hidden',cls!=='bad')}
+function appendConsole(text){const el=$('console');if(!el)return;const clean=String(text??'').replace(/\x1b\[[0-9;]*m/g,'');
+const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<80;
+if(el.textContent==='Menghubungkan...')el.textContent='';
+el.textContent=(el.textContent+clean+'\n').slice(-30000);if(nearBottom)el.scrollTop=el.scrollHeight}
+function closeConsole(){consoleManualClose=true;consoleGen++;clearTimeout(consoleTimer);consoleTimer=null;consoleRetry=0;
+if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch{}ws=null}consoleServerId=null}
+async function connectConsole(id){const gen=++consoleGen;consoleServerId=id;consoleManualClose=false;clearTimeout(consoleTimer);
+if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch{}ws=null}
+if(!$('console'))return;setConsoleStatus('Menghubungkan...','warn');
+try{const r=await api(`/api/servers/${encodeURIComponent(id)}/console`);
+if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;
+if(!r.socket||!r.token)throw new Error('Console tidak tersedia.');
+const sock=new WebSocket(r.socket);ws=sock;
+sock.onopen=()=>{if(gen!==consoleGen)return;setConsoleStatus('Menghubungkan...','warn');sock.send(JSON.stringify({event:'auth',args:[r.token]}))};
+sock.onmessage=e=>{if(gen!==consoleGen)return;let j;try{j=JSON.parse(e.data)}catch{return}
+if(j.event==='auth success'){consoleRetry=0;setConsoleStatus('Terhubung','ok');sock.send(JSON.stringify({event:'send logs',args:[null]}));sock.send(JSON.stringify({event:'send stats',args:[null]}))}
+else if(j.event==='console output'||j.event==='install output'||j.event==='daemon message')appendConsole(j.args?.[0]||'');
+else if(j.event==='status'){setConsoleStatus('Terhubung • server '+(j.args?.[0]||''),'ok');loadResources(id)}
+else if(j.event==='token expiring'||j.event==='token expired'){setConsoleStatus('Token console kedaluwarsa, menyambung ulang...','warn');try{sock.close()}catch{}}
+else if(j.event==='jwt error'||j.event==='daemon error'){appendConsole(j.args?.[0]||'Console error');setConsoleStatus('Console error, menyambung ulang...','warn');try{sock.close()}catch{}}};
+sock.onerror=()=>{if(gen===consoleGen)setConsoleStatus('Koneksi console bermasalah...','warn')};
+sock.onclose=()=>{if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;if(ws===sock)ws=null;
+if(consoleRetry>=8){setConsoleStatus('Console terputus.','bad');appendConsole('[Console terputus, tekan Sambungkan Lagi]');return}
+consoleRetry++;const wait=Math.min(30000,1000*Math.pow(2,consoleRetry-1));
+setConsoleStatus(`Terputus, mencoba lagi dalam ${Math.round(wait/1000)} detik (${consoleRetry}/8)...`,'warn');
+consoleTimer=setTimeout(()=>{if(gen===consoleGen&&!consoleManualClose&&detailState?.id===id)connectConsole(id)},wait)}}
+catch(e){if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;
+appendConsole(e.message);if(consoleRetry>=8){setConsoleStatus('Console gagal terhubung.','bad');return}
+consoleRetry++;const wait=Math.min(30000,1000*Math.pow(2,consoleRetry-1));
+setConsoleStatus(`Gagal terhubung, mencoba lagi dalam ${Math.round(wait/1000)} detik (${consoleRetry}/8)...`,'warn');
+consoleTimer=setTimeout(()=>{if(gen===consoleGen&&!consoleManualClose&&detailState?.id===id)connectConsole(id)},wait)}}
+async function power(id,signal,btn){const buttons=[...document.querySelectorAll('[data-action="power"]')];
+await guard('power-'+id,btn,'...',async()=>{buttons.forEach(b=>b.disabled=true);
+try{await api(`/api/servers/${encodeURIComponent(id)}/power`,{method:'POST',body:JSON.stringify({signal})});
+toast({start:'Start terkirim',stop:'Stop terkirim',restart:'Restart terkirim',kill:'Kill terkirim'}[signal]||signal);
+setTimeout(()=>loadResources(id),1800)}catch(e){toast(e.message)}finally{buttons.forEach(b=>{if(document.contains(b))b.disabled=false})}})}
+async function sendCommand(id,btn){const input=$('command');const command=input?.value.trim();if(!command)return toast('Command kosong yaa.');
+await guard('command-'+id,btn,'Mengirim...',async()=>{try{await api(`/api/servers/${encodeURIComponent(id)}/command`,{method:'POST',body:JSON.stringify({command})});input.value=''}catch(e){toast(e.message)}})}
+function uploadFile(id,btn){const f=$('upload')?.files[0];if(!f)return toast('Pilih file dulu yaa.');
+if(busyKeys.has('upload-'+id))return;busyKeys.add('upload-'+id);
+const form=new FormData();form.append('file',f);
+const xhr=new XMLHttpRequest();uploadXhr=xhr;
+const old=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Mengupload...'}
+$('upload').disabled=true;$('uploadProgress').classList.remove('hidden');$('uploadCancel').classList.remove('hidden');
+$('uploadBar').style.width='0%';$('uploadText').textContent='0% • '+fmtBytes(f.size);
+const done=()=>{busyKeys.delete('upload-'+id);uploadXhr=null;
+if(btn&&document.contains(btn)){btn.disabled=false;btn.innerHTML=old}
+if($('upload'))$('upload').disabled=false;if($('uploadCancel'))$('uploadCancel').classList.add('hidden')};
+xhr.upload.onprogress=e=>{if(!e.lengthComputable||!$('uploadBar'))return;const pct=Math.round(e.loaded/e.total*100);
+$('uploadBar').style.width=pct+'%';$('uploadText').textContent=pct>=100?'100% • Mengirim ke panel, tunggu yaa...':pct+'% • '+fmtBytes(e.loaded)+' / '+fmtBytes(e.total)};
+xhr.onload=()=>{let j={};try{j=JSON.parse(xhr.responseText)}catch{}
+done();if(xhr.status>=200&&xhr.status<300&&j.status!==false){toast('Upload selesai');if($('upload'))$('upload').value='';
+if($('uploadProgress'))$('uploadProgress').classList.add('hidden');loadFiles(id,currentDir)}
+else toast(j.message||('Upload gagal (HTTP '+xhr.status+')'))};
+xhr.onerror=()=>{done();toast('Upload gagal, cek koneksi yaa.')};
+xhr.onabort=()=>{done();toast('Upload dibatalkan');if($('uploadProgress'))$('uploadProgress').classList.add('hidden')};
+xhr.open('POST',`/api/servers/${encodeURIComponent(id)}/upload?directory=${encodeURIComponent(currentDir)}`);
+xhr.send(form)}
+async function extract(id,index,btn){const f=currentFiles[index];if(!f)return;
+await guard('extract-'+id+'-'+currentDir+'/'+f.name,btn,'Extract...',async()=>{
+try{await api(`/api/servers/${encodeURIComponent(id)}/decompress`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir,directory:currentDir})});
+toast('Extract selesai');loadFiles(id,currentDir)}catch(e){toast(e.message)}})}
+async function renewServer(id,btn){const s=state.servers.find(x=>x.id===id);const p=state.packages.find(x=>x.id===s?.packageId)||{};
+const bill=$('renewBilling')?.value||'monthly';const price=bill==='monthly'?p.monthly:p.hourly;
+if(Date.now()>renewArmedUntil){renewArmedUntil=Date.now()+5000;const old=btn.innerHTML;btn.innerHTML='Yakin perpanjang '+rp(price)+'? Tekan lagi';
+setTimeout(()=>{if(document.contains(btn)&&Date.now()>renewArmedUntil)btn.innerHTML=old},5100);return}
+renewArmedUntil=0;
+await guard('renew-'+id,btn,'Memperpanjang...',async()=>{try{await api(`/api/servers/${encodeURIComponent(id)}/renew`,{method:'POST',body:JSON.stringify({billing:bill})});
+toast('Server diperpanjang');await load();loadResources(id)}catch(e){toast(e.status===404?'Fitur perpanjang belum tersedia di server.':e.message)}})}
+async function deleteServer(id,btn){await guard('delete-'+id,btn,'Menghapus...',async()=>{
+try{await api(`/api/servers/${encodeURIComponent(id)}`,{method:'DELETE'});
+closeConsole();detailState=null;$('detail').innerHTML='';toast('Server dihapus');await load();showPage('panel')}
+catch(e){toast(e.status===404?'Fitur hapus belum tersedia di server.':e.message)}})}
+async function loadOwner(force){if(ownerLoading||(ownerLoaded&&!force))return;ownerLoading=true;
+const emailVal=$('ownerEmail')?.value||'',amountVal=$('ownerAmount')?.value||'5000',searchVal=$('ownerSearch')?.value||'';
+if(!ownerData)$('ownerBox').innerHTML='<article class="card"><b>Memuat data owner...</b></article>';
+try{ownerData=await api('/api/owner');ownerLoaded=true;renderOwner(emailVal,amountVal,searchVal)}
+catch(e){$('ownerBox').innerHTML=`<article class="card"><b style="color:#b42318">${esc(e.message)}</b><div style="height:12px"></div><button class="bigBtn yellow" data-action="owner-refresh">Coba Lagi</button></article>`}
+finally{ownerLoading=false}}
+function renderOwner(emailVal,amountVal,searchVal){const r=ownerData;if(!r)return;
+const q=String(searchVal||'').toLowerCase();
+const users=(r.users||[]).filter(u=>!q||(u.name+' '+u.email).toLowerCase().includes(q));
+const emailById={};(r.users||[]).forEach(u=>emailById[u.id]=u.email);
+const active=(r.servers||[]).filter(s=>statusInfo(s).label==='Aktif').length;
+const totalSaldo=(r.users||[]).reduce((a,u)=>a+Number(u.balance||0),0);
+$('ownerBox').innerHTML=`
+<article class="card"><div class="row"><h2 class="sectionTitle" style="margin:0;font-size:24px">Ringkasan</h2><button class="btn ghost" data-action="owner-refresh">Refresh</button></div>
+<div class="statGrid"><div><b>${(r.users||[]).length}</b><span>User</span></div><div><b>${(r.servers||[]).length}</b><span>Server</span></div><div><b>${active}</b><span>Server aktif</span></div><div><b>${rp(totalSaldo)}</b><span>Total saldo user</span></div></div>
+${r.configured?`<p class="small muted" style="font-weight:800">Pterodactyl ${r.configured.pteroUrl&&r.configured.pteroClientKey?'terhubung':'belum lengkap'} • MeldaPay ${r.configured.meldapay?'aktif':'belum aktif'}${'google' in r.configured?' • Google '+(r.configured.google?'aktif':'belum aktif'):''}</p>`:''}</article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Tambah / Kurangi Saldo</h2><label>Email<input id="ownerEmail" type="email" value="${esc(emailVal||'')}" placeholder="email user"></label><label>Nominal (minus untuk mengurangi)<input id="ownerAmount" type="number" step="1000" value="${esc(amountVal||'5000')}"></label><div style="height:12px"></div><button class="bigBtn yellow" data-action="owner-balance">Simpan Saldo</button></article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">User</h2><label>Cari user<input id="ownerSearch" value="${esc(searchVal||'')}" placeholder="Nama atau email"></label>
+${users.length?users.map(u=>`<div class="txRow"><span style="min-width:0;word-break:break-all"><b>${esc(u.name)}</b> <span class="badge">${esc(u.role)}</span>${u.trialUsed?' <span class="badge warn">Trial dipakai</span>':''}<br><span class="small muted">${esc(u.email)}</span></span><span style="text-align:right"><b>${rp(u.balance)}</b><br><button class="btn ghost smallBtn" data-action="owner-pick" data-email="${esc(u.email)}">Pilih</button></span></div>`).join(''):'<p class="muted" style="font-weight:800">User tidak ditemukan.</p>'}</article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Server</h2>
+${(r.servers||[]).length?r.servers.map(s=>{const st=statusInfo(s),port=serverPort(s);
+return `<div class="txRow"><span style="min-width:0;word-break:break-all"><b>${esc(s.name)}</b><br><span class="small muted">${esc(emailById[s.userId]||s.userId||'')} • ${esc(s.packageName||s.packageId)} • ${billingLabel(s.billing)}${port?' • Port '+esc(port):''}<br>Sampai ${fmtDate(s.expiresAt)}</span></span><span class="badge ${st.cls}">${esc(st.label)}</span></div>`}).join(''):'<p class="muted" style="font-weight:800">Belum ada server.</p>'}</article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Transaksi Terakhir</h2>
+${(r.transactions||[]).length?r.transactions.slice(0,20).map(t=>`<div class="txRow"><span><b>${esc(t.note)}</b><br><span class="small muted">${esc(emailById[t.userId]||'')} • ${fmtDate(t.createdAt)}</span></span><b>${t.amount>0?'+':''}${rp(t.amount)}</b></div>`).join(''):'<p class="muted" style="font-weight:800">Belum ada transaksi.</p>'}</article>`;
+const search=$('ownerSearch');if(search)search.oninput=()=>renderOwner($('ownerEmail')?.value||'', $('ownerAmount')?.value||'5000', search.value)}
+async function ownerBalance(btn){const email=$('ownerEmail')?.value.trim().toLowerCase();const amount=Number($('ownerAmount')?.value);
+if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Email user tidak valid yaa.');
+if(!Number.isInteger(amount)||amount===0)return toast('Nominal wajib angka bukan nol yaa.');
+await guard('owner-balance',btn,'Menyimpan...',async()=>{try{await api('/api/owner/balance',{method:'POST',body:JSON.stringify({email,amount})});
+toast('Saldo disimpan');ownerLoaded=false;await load();loadOwner(true)}catch(e){toast(e.message)}})}
+function setAuthMode(mode){authMode=mode;$('authTitle').innerHTML=mode==='login'?'Masuk <span>ReyCode Cloud</span>':'Daftar <span>ReyCode Cloud</span>';
+$('authBtn').innerHTML=(mode==='login'?'Masuk':'Daftar')+arrowIcon;$('switchAuth').textContent=mode==='login'?'Daftar Akun Baru':'Sudah Punya Akun';
+$('nameWrap').classList.toggle('hidden',mode==='login');$('password').autocomplete=mode==='login'?'current-password':'new-password'}
+$('switchAuth').onclick=()=>setAuthMode(authMode==='login'?'register':'login');
+async function submitAuth(){const email=$('email').value.trim(),password=$('password').value,name=$('name').value.trim();
+if(authMode==='register'&&!name)return toast('Nama wajib diisi yaa.');
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Email tidak valid yaa.');
+if(password.length<6)return toast('Password minimal 6 karakter yaa.');
+await guard('auth',$('authBtn'),'Memproses...',async()=>{try{await api('/api/auth/'+authMode,{method:'POST',body:JSON.stringify({name,email,password})});
+if(!await load())toast('Sudah masuk, tapi data gagal dimuat. Tekan coba lagi yaa.')}catch(e){toast(e.message)}})}
+$('authBtn').onclick=submitAuth;
+$('logout').onclick=async e=>{await guard('logout',e.currentTarget,'Keluar...',async()=>{
+try{closeConsole();stopOrderPoll();await api('/api/auth/logout',{method:'POST',body:'{}'});location.reload()}
+catch(err){toast(err.message)}})};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-action]');if(!el||el.disabled)return;const a=el.dataset.action,id=detailState?.id;
+if(a==='buy')openBuy(el.dataset.package,el.dataset.billing);
+else if(a==='confirm-buy')buy(el);
+else if(a==='open-server')openServer(el.dataset.id);
+else if(a==='go-home')showPage('home');
+else if(a==='go-saldo')showPage('saldo');
+else if(a==='topup')topup(el);
+else if(a==='topup-choice'){$('topupAmount').value=el.dataset.amount;render()}
+else if(a==='check-order')checkOrder(el.dataset.id,el,false);
+else if(a==='copy-qr'){const input=$('qrStringInput');if(input){input.select();
+if(navigator.clipboard)navigator.clipboard.writeText(input.value).then(()=>toast('Kode QRIS disalin')).catch(()=>toast('Salin manual dari kolomnya yaa.'));
+else toast('Salin manual dari kolomnya yaa.')}}
+else if(a==='power'&&id)power(id,el.dataset.signal,el);
+else if(a==='refresh-resource'&&id){loadResources(id);loadFiles(id,currentDir)}
+else if(a==='send-command'&&id)sendCommand(id,el);
+else if(a==='console-reconnect'&&id){consoleRetry=0;connectConsole(id)}
+else if(a==='file-open'){const f=currentFiles[Number(el.dataset.index)];if(f&&id)loadFiles(id,(currentDir==='/'?'':currentDir)+'/'+f.name)}
+else if(a==='file-dir'&&id)loadFiles(id,el.dataset.dir||'/');
+else if(a==='file-up'&&id)loadFiles(id,parentDir(currentDir));
+else if(a==='files-retry'&&id)loadFiles(id,currentDir);
+else if(a==='extract'&&id)extract(id,Number(el.dataset.index),el);
+else if(a==='upload'&&id)uploadFile(id,el);
+else if(a==='upload-cancel'&&uploadXhr)uploadXhr.abort();
+else if(a==='renew'&&id)renewServer(id,el);
+else if(a==='delete-ask')$('deleteConfirm')?.classList.remove('hidden');
+else if(a==='delete-cancel')$('deleteConfirm')?.classList.add('hidden');
+else if(a==='delete-confirm'&&id)deleteServer(id,el);
+else if(a==='owner-refresh')loadOwner(true);
+else if(a==='owner-balance')ownerBalance(el);
+else if(a==='owner-pick'){if($('ownerEmail'))$('ownerEmail').value=el.dataset.email;window.scrollTo(0,0);toast('Email user dipilih')}
+else if(a==='retry-load')load()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;
+if(['name','email','password'].includes(t.id)){e.preventDefault();submitAuth()}
+else if(t.id==='command'){e.preventDefault();if(detailState?.id)sendCommand(detailState.id,document.querySelector('[data-action="send-command"]'))}
+else if(t.id==='serverName'){e.preventDefault();buy(document.querySelector('[data-action="confirm-buy"]'))}
+else if(t.id==='topupAmount'){e.preventDefault();topup($('topupBtn'))}
+else if(t.id==='ownerEmail'||t.id==='ownerAmount'){e.preventDefault();ownerBalance(document.querySelector('[data-action="owner-balance"]'))}});
 const authParams=new URLSearchParams(location.search);if(authParams.get('authError'))toast(authParams.get('authError'));if(authParams.get('login')==='google')toast('Berhasil masuk dengan Google');if(authParams.has('authError')||authParams.has('login'))history.replaceState({},'',location.pathname);
 load();
+
 </script>
 </body>
 </html>
