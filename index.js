@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.6.0";
+const VERSION = "1.6.1";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -138,6 +138,7 @@ function ensureCreator() {
 }
 ensureCreator();
 
+const panelKeyMigration = { state: "pending", ready: 0, failed: 0, total: 0, finishedAt: null };
 function configured() {
   return {
     pteroUrl: Boolean(String(process.env.PTERO_URL || "").trim()),
@@ -172,7 +173,9 @@ async function pteroRequest(kind, pathname, options = {}) {
   try { json = text ? JSON.parse(text) : {}; } catch {}
   if (!response.ok) {
     const detail = json.errors?.[0]?.detail || json.errors?.[0]?.code || json.message || ("HTTP " + response.status);
-    throw new Error("Pterodactyl: " + detail);
+    const error = new Error("Pterodactyl: " + detail);
+    error.status = response.status;
+    throw error;
   }
   return json;
 }
@@ -214,36 +217,90 @@ function panelPassword() {
 }
 async function createPanelClientKey(username, password) {
   const base = pteroBase();
-  const jar = new Map();
-  const storeCookies = (response) => {
-    for (const line of response.headers.getSetCookie ? response.headers.getSetCookie() : []) {
-      const pair = line.split(";")[0];
-      const index = pair.indexOf("=");
-      if (index > 0) jar.set(pair.slice(0, index), pair.slice(index + 1));
+  if (!base || !username || !password) throw new Error("Kredensial panel user belum lengkap.");
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const jar = new Map();
+      const storeCookies = (response) => {
+        for (const line of response.headers.getSetCookie ? response.headers.getSetCookie() : []) {
+          const pair = line.split(";")[0];
+          const index = pair.indexOf("=");
+          if (index > 0) jar.set(pair.slice(0, index), pair.slice(index + 1));
+        }
+      };
+      const cookieHeader = () => [...jar.entries()].map(([k, v]) => k + "=" + v).join("; ");
+      const xsrf = () => {
+        try { return decodeURIComponent(jar.get("XSRF-TOKEN") || ""); } catch { return jar.get("XSRF-TOKEN") || ""; }
+      };
+      const panelFetch = async (pathname, options = {}) => {
+        const response = await fetch(base + pathname, {
+          ...options,
+          redirect: "manual",
+          headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest", Origin: base, Referer: base + "/auth/login", "User-Agent": "ReyCode-Cloud/1.6.1", ...(jar.size ? { Cookie: cookieHeader() } : {}), ...(xsrf() ? { "X-XSRF-TOKEN": xsrf() } : {}), ...(options.headers || {}) },
+          signal: AbortSignal.timeout(20000)
+        });
+        storeCookies(response);
+        return response;
+      };
+      const readJson = async (response) => {
+        const text = await response.text();
+        try { return text ? JSON.parse(text) : {}; } catch { return {}; }
+      };
+      const detailOf = (json, response) => json.errors?.[0]?.detail || json.errors?.[0]?.code || json.message || ("HTTP " + response.status);
+      let response = await panelFetch("/auth/login", { headers: { Accept: "text/html" } });
+      await response.text().catch(() => "");
+      if (!jar.has("XSRF-TOKEN")) throw new Error("Panel tidak memberi token CSRF login.");
+      response = await panelFetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: username, password })
+      });
+      let json = await readJson(response);
+      if (!response.ok) {
+        const error = new Error("Login panel user gagal: " + detailOf(json, response));
+        error.status = response.status;
+        throw error;
+      }
+      if (json.data?.complete === false || json.data?.confirmation_token) throw new Error("Login panel user butuh verifikasi dua langkah.");
+      response = await panelFetch("/api/client/account");
+      json = await readJson(response);
+      if (!response.ok) throw new Error("Sesi panel user tidak valid: " + detailOf(json, response));
+      response = await panelFetch("/api/client/account/api-keys");
+      json = await readJson(response);
+      if (response.ok) {
+        for (const item of json.data || []) {
+          const attr = item.attributes || {};
+          if (attr.description === "ReyCode Cloud" && attr.identifier) {
+            const removed = await panelFetch("/api/client/account/api-keys/" + encodeURIComponent(attr.identifier), { method: "DELETE" });
+            await removed.text().catch(() => "");
+          }
+        }
+      }
+      response = await panelFetch("/api/client/account/api-keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: "ReyCode Cloud", allowed_ips: [] })
+      });
+      json = await readJson(response);
+      const attr = json.attributes || {};
+      const rawSecret = String(json.meta?.secret_token || attr.secret_token || "");
+      if (!response.ok || !rawSecret) throw new Error("Buat client key panel gagal: " + detailOf(json, response));
+      const identifier = String(attr.identifier || "");
+      const secret = rawSecret.startsWith("ptlc_") || !identifier || rawSecret.startsWith(identifier) ? rawSecret : identifier + rawSecret;
+      const check = await fetch(base + "/api/client/account", { headers: { Authorization: "Bearer " + secret, Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+      await check.text().catch(() => "");
+      if (!check.ok) throw new Error("Client key panel baru ditolak panel HTTP " + check.status + ".");
+      console.log("[PANEL] Client key user " + username + " berhasil dibuat.");
+      return { identifier, secret };
+    } catch (error) {
+      lastError = error;
+      console.error("[PANEL] Buat client key " + username + " percobaan " + attempt + " gagal: " + error.message);
+      if (error.status === 401 || error.status === 403 || /dua langkah|CSRF/.test(error.message)) break;
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 750));
     }
-  };
-  const cookieHeader = () => [...jar.entries()].map(([k, v]) => k + "=" + v).join("; ");
-  const xsrf = () => decodeURIComponent(jar.get("XSRF-TOKEN") || "");
-  let response = await fetch(base + "/auth/login", { headers: { Accept: "text/html" }, signal: AbortSignal.timeout(20000) });
-  storeCookies(response);
-  response = await fetch(base + "/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-XSRF-TOKEN": xsrf(), Cookie: cookieHeader() },
-    body: JSON.stringify({ user: username, password }),
-    signal: AbortSignal.timeout(20000)
-  });
-  storeCookies(response);
-  if (!response.ok) throw new Error("Login panel user gagal.");
-  response = await fetch(base + "/api/client/account/api-keys", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-XSRF-TOKEN": xsrf(), Cookie: cookieHeader() },
-    body: JSON.stringify({ description: "ReyCode Cloud", allowed_ips: [] }),
-    signal: AbortSignal.timeout(20000)
-  });
-  const json = await response.json().catch(() => ({}));
-  const attr = json.attributes || {};
-  if (!response.ok || !attr.secret_token) throw new Error("Buat client key panel gagal.");
-  return { identifier: attr.identifier || "", secret: attr.identifier + attr.secret_token };
+  }
+  throw lastError || new Error("Buat client key panel gagal.");
 }
 const ensureLocks = new Map();
 async function migrateServers(user) {
@@ -270,13 +327,25 @@ async function ensurePteroUserOnce(user) {
     return user.pteroUserId;
   }
   if (user.pteroUserId && user.pteroUsername && user.pteroPasswordEnc) {
-    if (!user.pteroClientKeyEnc) {
+    if (!clientKeyFor(user)) {
+      let password = decryptSecret(user.pteroPasswordEnc, user.id);
+      if (!password) {
+        password = panelPassword();
+        const names = String(user.name || user.pteroUsername).trim().split(/\s+/);
+        await pteroRequest("application", "/api/application/users/" + user.pteroUserId, { method: "PATCH", body: { email: user.email, username: user.pteroUsername, first_name: names[0] || user.pteroUsername, last_name: names.slice(1).join(" ") || "ReyCode", password, root_admin: false, language: "en" } });
+        user.pteroPasswordEnc = encryptSecret(password, user.id);
+        await saveDb();
+      }
       try {
-        const made = await createPanelClientKey(user.pteroUsername, decryptSecret(user.pteroPasswordEnc, user.id));
+        const made = await createPanelClientKey(user.pteroUsername, password);
         user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
         user.pteroClientKeyId = made.identifier;
-        await saveDb();
-      } catch {}
+      } catch (error) {
+        user.pteroClientKeyEnc = "";
+        user.pteroClientKeyId = "";
+        console.error("[PANEL] Client key " + user.pteroUsername + " belum bisa dibuat otomatis: " + error.message);
+      }
+      await saveDb();
     }
     await migrateServers(user);
     return user.pteroUserId;
@@ -302,11 +371,16 @@ async function ensurePteroUserOnce(user) {
   }
   user.pteroUserId = created.id;
   user.pteroPasswordEnc = encryptSecret(password, user.id);
+  user.pteroClientKeyEnc = "";
+  user.pteroClientKeyId = "";
+  await saveDb();
   try {
     const made = await createPanelClientKey(user.pteroUsername, password);
     user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
     user.pteroClientKeyId = made.identifier;
-  } catch { user.pteroClientKeyEnc = ""; }
+  } catch (error) {
+    console.error("[PANEL] Client key " + user.pteroUsername + " belum bisa dibuat otomatis: " + error.message);
+  }
   await saveDb();
   await migrateServers(user);
   return user.pteroUserId;
@@ -319,15 +393,69 @@ function clientKeyFor(owner) {
 function serverOwner(record) {
   return db.users.find((item) => item.id === record.userId) || null;
 }
+function isPanelAuthError(error) {
+  return error && (error.status === 401 || error.status === 403 || /unauthenticated|unauthorized|forbidden/i.test(error.message || ""));
+}
+async function forceRegenerateClientKey(owner) {
+  if (!owner || owner.role === "creator") return "";
+  owner.pteroClientKeyEnc = "";
+  owner.pteroClientKeyId = "";
+  await saveDb();
+  await ensurePteroUser(owner);
+  return clientKeyFor(owner);
+}
 async function clientRequest(record, pathname, options = {}) {
   const owner = serverOwner(record);
-  if (owner && owner.role !== "creator" && !clientKeyFor(owner)) await ensurePteroUser(owner);
-  else if (owner) await migrateServers(owner);
-  const key = options.key || clientKeyFor(owner);
-  if (!key) throw new Error("Client key panel user belum tersedia, buka Profil lalu Lihat Kredensial Panel yaa.");
-  return pteroRequest("client", pathname, { ...options, key });
+  if (options.key) return pteroRequest("client", pathname, options);
+  if (owner && owner.role !== "creator" && !clientKeyFor(owner)) {
+    try { await ensurePteroUser(owner); } catch (error) { console.error("[PANEL] Client key owner " + record.identifier + " belum siap: " + error.message); }
+  } else if (owner) await migrateServers(owner);
+  const attempts = [];
+  const memberKey = clientKeyFor(owner);
+  if (memberKey) attempts.push({ source: owner.role === "creator" ? "creator" : "user", key: memberKey });
+  const adminKey = String(process.env.PTERO_CLIENT_KEY || "");
+  if (adminKey && adminKey !== memberKey) attempts.push({ source: "fallback-owner", key: adminKey });
+  if (!attempts.length) throw new Error("Client key panel belum tersedia.");
+  let lastError = null;
+  for (let index = 0; index < attempts.length; index++) {
+    try {
+      return await pteroRequest("client", pathname, { ...options, key: attempts[index].key });
+    } catch (error) {
+      lastError = error;
+      if (attempts[index].source === "user" && isPanelAuthError(error)) {
+        try {
+          const fresh = await forceRegenerateClientKey(owner);
+          if (fresh) return await pteroRequest("client", pathname, { ...options, key: fresh });
+        } catch (regenError) {
+          console.error("[PANEL] Regenerasi client key owner " + record.identifier + " gagal: " + regenError.message);
+          lastError = regenError;
+        }
+      }
+      if (index + 1 < attempts.length) console.error("[PANEL] Client request " + record.identifier + " key " + attempts[index].source + " gagal, pakai fallback: " + error.message);
+    }
+  }
+  throw lastError || new Error("Client key panel belum tersedia.");
 }
-
+async function clientFetch(record, pathname, options = {}) {
+  const owner = serverOwner(record);
+  if (owner && owner.role !== "creator" && !clientKeyFor(owner)) {
+    try { await ensurePteroUser(owner); } catch (error) { console.error("[PANEL] Client key owner " + record.identifier + " belum siap: " + error.message); }
+  }
+  const attempts = [];
+  const memberKey = clientKeyFor(owner);
+  if (memberKey) attempts.push(memberKey);
+  const adminKey = String(process.env.PTERO_CLIENT_KEY || "");
+  if (adminKey && adminKey !== memberKey) attempts.push(adminKey);
+  if (!attempts.length) throw new Error("Client key panel belum tersedia.");
+  let response = null;
+  for (let index = 0; index < attempts.length; index++) {
+    response = await fetch(pteroBase() + pathname, { ...options, headers: { ...(options.headers || {}), Authorization: "Bearer " + attempts[index] }, signal: AbortSignal.timeout(30000) }).catch(() => { throw new Error("Pterodactyl tidak merespons, coba lagi yaa."); });
+    if (response.ok || index + 1 >= attempts.length) return response;
+    if (response.status !== 401 && response.status !== 403) return response;
+    await response.text().catch(() => "");
+  }
+  return response;
+}
 async function createPteroServer(user, pack, runtime, serverName) {
   const eggId = runtime.egg();
   const nestId = Number(process.env.PTERO_NEST_ID || 5);
@@ -724,7 +852,7 @@ async function handleApi(req, res, url) {
     } catch { return fail(res, 403, "Origin tidak valid."); }
   }
   if (url.pathname === "/status" && req.method === "GET") {
-    return ok(res, { name: "ReyCode Cloud", version: VERSION, baseurl: BASEURL, configured: configured(), packages: Object.values(PACKAGES), runtimes: Object.values(RUNTIMES).map(({ id, name }) => ({ id, name })), time: nowIso() });
+    return ok(res, { name: "ReyCode Cloud", version: VERSION, baseurl: BASEURL, configured: configured(), panelClientKeys: { ...panelKeyMigration }, packages: Object.values(PACKAGES), runtimes: Object.values(RUNTIMES).map(({ id, name }) => ({ id, name })), time: nowIso() });
   }
   if (url.pathname === "/api/auth/register" && req.method === "POST") {
     rateLimit(req, "register", 10, 3600000);
@@ -778,7 +906,24 @@ async function handleApi(req, res, url) {
     rateLimit(req, "panel-cred:" + user.id, 20, 3600000);
     try {
       await ensurePteroUser(user);
-      return ok(res, { url: pteroBase(), username: user.pteroUsername || "", email: user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc, user.id), creator: user.role === "creator" });
+      return ok(res, { url: pteroBase(), username: user.pteroUsername || "", email: user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc, user.id), creator: user.role === "creator", clientKeyReady: Boolean(clientKeyFor(user)) });
+    } catch (error) { return fail(res, 502, error.message); }
+  }
+  if (url.pathname === "/api/panel-client-key" && req.method === "POST") {
+    rateLimit(req, "panel-key:" + user.id, 10, 3600000);
+    if (user.role === "creator") return fail(res, 400, "Owner sudah memakai client key utama.");
+    const body = await readBody(req);
+    const key = String(body.key || "").trim();
+    if (!/^ptlc_[A-Za-z0-9_-]{16,}$/.test(key)) return fail(res, 400, "Client key harus diawali ptlc_ yaa.");
+    try {
+      await ensurePteroUser(user);
+      const account = await pteroRequest("client", "/api/client/account", { key });
+      const attr = account.attributes || {};
+      if (Number(attr.id) !== Number(user.pteroUserId) && String(attr.username || "") !== String(user.pteroUsername || "") && String(attr.email || "").toLowerCase() !== user.email) return fail(res, 403, "Client key itu bukan milik akun panel kamu.");
+      user.pteroClientKeyEnc = encryptSecret(key, user.id);
+      user.pteroClientKeyId = key.slice(0, 21);
+      await saveDb();
+      return ok(res, { clientKeyReady: true });
     } catch (error) { return fail(res, 502, error.message); }
   }
   if (url.pathname === "/api/panel-credentials/reset" && req.method === "POST") {
@@ -798,9 +943,14 @@ async function handleApi(req, res, url) {
         if (oldKeyId && oldKeyId !== made.identifier) {
           await pteroRequest("client", "/api/client/account/api-keys/" + encodeURIComponent(oldKeyId), { method: "DELETE", key: made.secret }).catch(() => {});
         }
-      } catch {}
+      } catch (error) {
+        user.pteroClientKeyEnc = "";
+        user.pteroClientKeyId = "";
+        await saveDb();
+        console.error("[PANEL] Reset client key " + user.pteroUsername + " gagal: " + error.message);
+      }
       await saveDb();
-      return ok(res, { url: pteroBase(), username: user.pteroUsername, email: user.email, password });
+      return ok(res, { url: pteroBase(), username: user.pteroUsername, email: user.email, password, clientKeyReady: Boolean(clientKeyFor(user)) });
     } catch (error) { return fail(res, 502, error.message); }
   }
   if (url.pathname === "/api/topup" && req.method === "POST") {
@@ -1013,11 +1163,7 @@ async function handleApi(req, res, url) {
       if (action === "file-content" && req.method === "GET") {
         const file = safePanelPath(url.searchParams.get("file") || "");
         if (!file || file === "/") return fail(res, 400, "File kosong.");
-        const owner = serverOwner(server);
-        if (owner && owner.role !== "creator" && !clientKeyFor(owner)) await ensurePteroUser(owner);
-        const key = clientKeyFor(owner);
-        if (!key) throw new Error("Client key panel user belum tersedia.");
-        const response = await fetch(pteroBase() + clientBase + "/files/contents?file=" + encodeURIComponent(file), { headers: { Authorization: "Bearer " + key, Accept: "text/plain" }, signal: AbortSignal.timeout(30000) }).catch(() => { throw new Error("Pterodactyl tidak merespons, coba lagi yaa."); });
+        const response = await clientFetch(server, clientBase + "/files/contents?file=" + encodeURIComponent(file), { headers: { Accept: "text/plain" } });
         if (!response.ok) throw new Error("Baca file gagal HTTP " + response.status);
         const reader = response.body.getReader();
         const chunks = [];
@@ -1038,11 +1184,7 @@ async function handleApi(req, res, url) {
         const content = String(body.content ?? "");
         if (!file || file === "/") return fail(res, 400, "File kosong.");
         if (content.length > 512000) return fail(res, 413, "Isi file terlalu besar, maksimal 512KB.");
-        const owner = serverOwner(server);
-        if (owner && owner.role !== "creator" && !clientKeyFor(owner)) await ensurePteroUser(owner);
-        const key = clientKeyFor(owner);
-        if (!key) throw new Error("Client key panel user belum tersedia.");
-        const response = await fetch(pteroBase() + clientBase + "/files/write?file=" + encodeURIComponent(file), { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "text/plain" }, body: content, signal: AbortSignal.timeout(30000) }).catch(() => { throw new Error("Pterodactyl tidak merespons, coba lagi yaa."); });
+        const response = await clientFetch(server, clientBase + "/files/write?file=" + encodeURIComponent(file), { method: "POST", headers: { "Content-Type": "text/plain" }, body: content });
         if (!response.ok) throw new Error("Simpan file gagal HTTP " + response.status);
         return ok(res, { saved: file });
       }
@@ -1333,11 +1475,14 @@ async function handleConsoleUpgrade(req, socket) {
         console.error("[CONSOLE] Migrasi owner " + record.identifier + " gagal: " + error.message);
       }
     }
-    const ownerKey = owner && owner.pteroClientKeyEnc ? decryptSecret(owner.pteroClientKeyEnc, owner.id) : "";
+    if (owner && owner.role !== "creator" && !clientKeyFor(owner)) {
+      try { await ensurePteroUser(owner); } catch (error) { console.error("[CONSOLE] Client key owner " + record.identifier + " belum siap: " + error.message); }
+    }
+    const ownerKey = clientKeyFor(owner);
     const adminKey = String(process.env.PTERO_CLIENT_KEY || "");
     const attempts = [];
-    if (ownerKey) attempts.push({ source: "user", key: ownerKey });
-    if (adminKey && adminKey !== ownerKey && owner && owner.role === "creator") attempts.push({ source: "creator", key: adminKey });
+    if (ownerKey) attempts.push({ source: owner.role === "creator" ? "creator" : "user", key: ownerKey });
+    if (adminKey && adminKey !== ownerKey) attempts.push({ source: "fallback-owner", key: adminKey });
     if (!attempts.length) throw new Error("Client key panel belum tersedia.");
     let lastError = null;
     for (const attempt of attempts) {
@@ -1350,6 +1495,19 @@ async function handleConsoleUpgrade(req, socket) {
       } catch (error) {
         lastError = error;
         console.error("[CONSOLE] Token " + record.identifier + " key " + attempt.source + " gagal: " + error.message);
+        if (attempt.source === "user" && isPanelAuthError(error)) {
+          try {
+            const fresh = await forceRegenerateClientKey(owner);
+            if (fresh) {
+              const data = await pteroRequest("client", `/api/client/servers/${record.identifier}/websocket`, { key: fresh });
+              const wings = data.data || {};
+              if (wings.socket && wings.token) return wings;
+            }
+          } catch (regenError) {
+            lastError = regenError;
+            console.error("[CONSOLE] Regenerasi client key " + record.identifier + " gagal: " + regenError.message);
+          }
+        }
       }
     }
     throw lastError || new Error("Console gagal terhubung.");
@@ -1467,7 +1625,34 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.on("upgrade", (req, socket) => { handleConsoleUpgrade(req, socket).catch(() => { try { socket.destroy(); } catch {} }); });
+async function migratePanelClientKeys() {
+  const targets = db.users.filter((user) => user.role !== "creator" && (user.emailVerified || user.googleSub) && (user.pteroUserId || db.servers.some((server) => server.userId === user.id)));
+  panelKeyMigration.state = "running";
+  panelKeyMigration.total = targets.length;
+  panelKeyMigration.ready = 0;
+  panelKeyMigration.failed = 0;
+  for (const user of targets) {
+    try {
+      await ensurePteroUser(user);
+      if (clientKeyFor(user)) panelKeyMigration.ready++;
+      else {
+        panelKeyMigration.failed++;
+        panelKeyMigration.lastError = "Client key pribadi belum bisa dibuat otomatis, kemungkinan login panel memakai reCAPTCHA. Fallback owner aktif.";
+      }
+    } catch (error) {
+      panelKeyMigration.failed++;
+      panelKeyMigration.lastError = String(error.message || "gagal").slice(0, 300);
+      console.error("[PANEL] Migrasi client key " + (user.pteroUsername || user.email) + " gagal: " + error.message);
+    }
+  }
+  panelKeyMigration.state = panelKeyMigration.failed ? "partial" : "done";
+  panelKeyMigration.finishedAt = nowIso();
+  console.log("[PANEL] Migrasi client key selesai: " + panelKeyMigration.ready + "/" + panelKeyMigration.total + " siap, " + panelKeyMigration.failed + " gagal.");
+}
 if (require.main === module) {
-  server.listen(PORT, HOST, () => console.log("ReyCode Cloud jalan di " + HOST + ":" + PORT + " " + BASEURL));
+  server.listen(PORT, HOST, () => {
+    console.log("ReyCode Cloud jalan di " + HOST + ":" + PORT + " " + BASEURL);
+    setTimeout(() => migratePanelClientKeys().catch((error) => { panelKeyMigration.state = "failed"; panelKeyMigration.finishedAt = nowIso(); console.error("[PANEL] Migrasi client key gagal: " + error.message); }), 1500);
+  });
 }
 module.exports = { server, PACKAGES, RUNTIMES, configured, runBilling, getDb: () => db };
