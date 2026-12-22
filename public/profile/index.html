@@ -14,7 +14,7 @@
 <div class="cloudLogo"><svg viewBox="0 0 80 60" aria-hidden="true"><path d="M22 50h38a14 14 0 0 0 2-27.8A20 20 0 0 0 24 16 15 15 0 0 0 22 50z" fill="#fff" stroke="#17130c" stroke-width="4"/><text x="24" y="43" font-family="Baloo 2,Arial" font-size="27" font-weight="800" fill="#1477e6">R</text><text x="42" y="43" font-family="Baloo 2,Arial" font-size="24" font-weight="800" fill="#ff5c9e">/&gt;</text></svg></div>
 <div class="title"><span class="a">ReyCode</span> <span class="b">Cloud</span><small>PANEL BOT PREMIUM</small></div>
 <div class="freeBadge" id="freeBadge">Gratis<br>3 Hari<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg></div>
-<button class="iconBtn" onclick="toast('Belum ada notifikasi baru')" aria-label="Notifikasi"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg></button>
+<button class="iconBtn bellBtn" data-action="notifications-open" aria-label="Notifikasi"><span class="notifBadge hidden" id="notifBadge">0</span><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg></button>
 <button class="saldoPill" id="saldoPill" onclick="showPage('saldo')" aria-label="Saldo saya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg><span id="balanceHeader">Rp0</span></button>
 <div class="avatar" id="avatarTop">R</div>
 </header>
@@ -37,10 +37,9 @@
 </article>
 <article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balance" class="price">Rp0</div></div><button class="btn pink" onclick="showPage('topup')">Isi Saldo QRIS</button></div><p id="userLine" class="small" style="font-weight:800"></p></article>
 <article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Panel Pterodactyl Saya</h2><p class="small muted" style="font-weight:800">Akun panel kamu sendiri, server kamu dibuat atas akun ini.</p><div id="panelCred"></div><button class="bigBtn blue" data-action="panel-cred">Lihat Kredensial Panel</button></article>
-<button id="ownerBtn" class="bigBtn blue hidden" onclick="showPage('owner')">Panel Owner<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+<button id="ownerBtn" class="bigBtn blue hidden" onclick="showPage('panelowner')">Panel Owner<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
 <div style="height:12px"></div>
 <button id="logout" class="bigBtn white">Keluar</button>
-<div data-page="owner" class="hidden"><h2 class="sectionTitle">Panel <span>Owner</span></h2><div id="ownerBox"></div></div>
 </div>
 </section>
 </main>

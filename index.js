@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.7.5";
+const VERSION = "1.7.6";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
   nano: { id: "nano", name: "Nano", ram: 5120, cpu: 250, disk: 12288, monthly: 6000, hourly: 30 },
@@ -55,7 +55,7 @@ const PORT = Number(process.env.PORT || process.env.SERVER_PORT || appConfig.por
 const BASEURL = String(process.env.BASEURL || appConfig.baseurl || "cloud.reycode.loc.cc");
 
 function emptyDb() {
-  return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [] };
+  return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [], notifications: [] };
 }
 function loadDb() {
   let sawFile = false;
@@ -150,6 +150,24 @@ function addTransaction(user, amount, type, note, ref = "") {
   db.transactions.push(item);
   if (db.transactions.length > 20000) db.transactions = db.transactions.slice(-20000);
   return item;
+}
+function publicNotification(item) {
+  return { id: item.id, announcementId: item.announcementId, title: item.title, body: item.body, target: item.target, read: Boolean(item.readAt), readAt: item.readAt || null, createdAt: item.createdAt };
+}
+function userNotifications(user) {
+  return (db.notifications || []).filter((item) => item.userId === user.id).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+function ownerNotifications() {
+  const groups = new Map();
+  for (const item of db.notifications || []) {
+    const key = item.announcementId || item.id;
+    if (!groups.has(key)) groups.set(key, { id: key, announcementId: key, title: item.title, body: item.body, target: item.target, targetLabel: item.targetLabel || "", createdAt: item.createdAt, recipients: 0, readCount: 0 });
+    const group = groups.get(key);
+    group.recipients++;
+    if (item.readAt) group.readCount++;
+    if (String(item.createdAt) > String(group.createdAt)) group.createdAt = item.createdAt;
+  }
+  return [...groups.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 100);
 }
 function creatorEmail() {
   return String(process.env.CREATOR_EMAIL || process.env.Email_Creator || "").trim().toLowerCase();
@@ -1032,10 +1050,38 @@ async function handleApi(req, res, url) {
       runtimes: Object.values(RUNTIMES).map(({ id, name }) => ({ id, name })),
       servers: db.servers.filter((item) => item.userId === user.id).map(publicServer),
       transactions: db.transactions.filter((item) => item.userId === user.id).slice(-50).reverse(),
-      orders: db.orders.filter((item) => item.userId === user.id).slice(-20).reverse()
+      orders: db.orders.filter((item) => item.userId === user.id).slice(-20).reverse(),
+      notifications: userNotifications(user).slice(0, 100).map(publicNotification),
+      unreadNotifications: userNotifications(user).filter((item) => !item.readAt).length
     });
   }
 
+  if (url.pathname === "/api/notifications" && req.method === "GET") {
+    const list = userNotifications(user);
+    return ok(res, { notifications: list.slice(0, 100).map(publicNotification), unread: list.filter((item) => !item.readAt).length });
+  }
+  if (url.pathname === "/api/notifications/read" && req.method === "POST") {
+    rateLimit(req, "notif-read:" + user.id, 120, 3600000);
+    const body = await readBody(req);
+    const wanted = String(body.id || "");
+    let changed = 0;
+    for (const item of db.notifications || []) {
+      if (item.userId !== user.id || item.readAt) continue;
+      if (body.all || item.id === wanted || item.announcementId === wanted) { item.readAt = nowIso(); changed++; }
+    }
+    if (changed) await saveDb();
+    const list = userNotifications(user);
+    return ok(res, { changed, notifications: list.slice(0, 100).map(publicNotification), unread: list.filter((item) => !item.readAt).length });
+  }
+  const notifDelete = url.pathname.match(/^\/api\/notifications\/([A-Za-z0-9_-]+)$/);
+  if (notifDelete && req.method === "DELETE") {
+    const before = (db.notifications || []).length;
+    db.notifications = (db.notifications || []).filter((item) => !(item.userId === user.id && (item.id === notifDelete[1] || item.announcementId === notifDelete[1])));
+    if (db.notifications.length === before) return fail(res, 404, "Notifikasi tidak ditemukan.");
+    await saveDb();
+    const list = userNotifications(user);
+    return ok(res, { deleted: true, notifications: list.slice(0, 100).map(publicNotification), unread: list.filter((item) => !item.readAt).length });
+  }
   if (url.pathname === "/api/profile" && req.method === "POST") {
     rateLimit(req, "profile:" + user.id, 30, 3600000);
     const body = await readBody(req);
@@ -1447,7 +1493,102 @@ async function handleApi(req, res, url) {
   if (url.pathname === "/api/owner" || url.pathname.startsWith("/api/owner/")) {
     if (user.role !== "creator") return fail(res, 403, "Khusus owner.");
     if (url.pathname === "/api/owner" && req.method === "GET") {
-      return ok(res, { users: db.users.map(publicUser), servers: db.servers.map(publicServer), transactions: db.transactions.slice(-100).reverse(), orders: db.orders.slice(-50).reverse(), configured: configured() });
+      return ok(res, { users: db.users.map(publicUser), servers: db.servers.map(publicServer), transactions: db.transactions.slice(-100).reverse(), orders: db.orders.slice(-50).reverse(), notifications: ownerNotifications(), configured: configured() });
+    }
+    const ownerUserMatch = url.pathname.match(/^\/api\/owner\/users\/([A-Za-z0-9_-]+)$/);
+    if (ownerUserMatch && req.method === "GET") {
+      const target = db.users.find((item) => item.id === ownerUserMatch[1]);
+      if (!target) return fail(res, 404, "User tidak ditemukan.");
+      const transactions = db.transactions.filter((item) => item.userId === target.id).slice().reverse();
+      const orders = db.orders.filter((item) => item.userId === target.id).slice().reverse();
+      const servers = db.servers.filter((item) => item.userId === target.id);
+      const notifications = (db.notifications || []).filter((item) => item.userId === target.id).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      const saldoMasuk = transactions.filter((item) => Number(item.amount) > 0).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const saldoKeluar = Math.abs(transactions.filter((item) => Number(item.amount) < 0).reduce((sum, item) => sum + Number(item.amount || 0), 0));
+      return ok(res, {
+        user: publicUser(target),
+        stats: { saldoMasuk, saldoKeluar, transactionCount: transactions.length, orderCount: orders.length, topupPaid: orders.filter((item) => ["paid", "success", "settlement", "completed"].includes(String(item.status || "").toLowerCase())).reduce((sum, item) => sum + Number(item.amount || 0), 0), serverCount: servers.length, activeServers: servers.filter((item) => item.status === "active").length, notificationCount: notifications.length, unreadNotifications: notifications.filter((item) => !item.readAt).length },
+        transactions: transactions.slice(0, 100),
+        orders: orders.slice(0, 100),
+        servers: servers.map(publicServer),
+        notifications: notifications.slice(0, 50).map(publicNotification)
+      });
+    }
+    if (ownerUserMatch && req.method === "PATCH") {
+      rateLimit(req, "owner-user-edit:" + user.id, 120, 3600000);
+      const target = db.users.find((item) => item.id === ownerUserMatch[1]);
+      if (!target) return fail(res, 404, "User tidak ditemukan.");
+      const body = await readBody(req);
+      const name = String(body.name ?? target.name).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim();
+      const email = String(body.email ?? target.email).trim().toLowerCase();
+      const role = String(body.role ?? target.role).trim().toLowerCase();
+      const balance = body.balance === undefined ? target.balance : Number(body.balance);
+      if (name.length < 2 || name.length > 60) return fail(res, 400, "Nama user wajib 2-60 karakter yaa.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(res, 400, "Email user tidak valid yaa.");
+      if (!["member", "creator"].includes(role)) return fail(res, 400, "Role hanya member atau creator yaa.");
+      if (!Number.isInteger(balance) || balance < 0 || balance > 100000000) return fail(res, 400, "Saldo wajib angka 0 sampai Rp100.000.000 yaa.");
+      if (db.users.some((item) => item.id !== target.id && String(item.email || "").toLowerCase() === email)) return fail(res, 409, "Email itu sudah dipakai user lain.");
+      if (target.id === user.id && (role !== "creator" || email !== creatorEmail())) return fail(res, 400, "Creator tidak bisa menurunkan role atau mengganti email creator sendiri.");
+      if (role === "creator" && email !== creatorEmail()) return fail(res, 400, "Role creator hanya untuk email creator yang terdaftar di env.");
+      if (target.role === "creator" && role !== "creator") return fail(res, 400, "Role creator tidak bisa diturunkan dari panel owner.");
+      const oldBalance = Number(target.balance || 0);
+      target.name = name;
+      target.email = email;
+      target.role = role;
+      target.balance = balance;
+      if (balance !== oldBalance) addTransaction(target, balance - oldBalance, "owner-edit", "Saldo diedit owner", "");
+      await saveDb();
+      return ok(res, { user: publicUser(target) });
+    }
+    if (ownerUserMatch && req.method === "DELETE") {
+      rateLimit(req, "owner-user-delete:" + user.id, 60, 3600000);
+      const target = db.users.find((item) => item.id === ownerUserMatch[1]);
+      if (!target) return fail(res, 404, "User tidak ditemukan.");
+      if (target.id === user.id) return fail(res, 400, "Creator tidak bisa menghapus diri sendiri.");
+      if (target.role === "creator") return fail(res, 400, "Akun creator tidak bisa dihapus.");
+      const ownedServers = db.servers.filter((item) => item.userId === target.id);
+      if (ownedServers.length) return fail(res, 409, "User masih punya " + ownedServers.length + " server. Hapus servernya dulu yaa.");
+      db.users = db.users.filter((item) => item.id !== target.id);
+      db.sessions = db.sessions.filter((item) => item.userId !== target.id);
+      db.notifications = (db.notifications || []).filter((item) => item.userId !== target.id);
+      db.transactions = db.transactions.filter((item) => item.userId !== target.id);
+      db.orders = db.orders.filter((item) => item.userId !== target.id);
+      await saveDb();
+      return ok(res, { deleted: true, userId: target.id });
+    }
+    if (url.pathname === "/api/owner/notifications" && req.method === "POST") {
+      rateLimit(req, "owner-notif:" + user.id, 60, 3600000);
+      const body = await readBody(req);
+      const title = String(body.title || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim();
+      const message = String(body.body || body.message || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f<>]/g, "").trim();
+      if (title.length < 3 || title.length > 100) return fail(res, 400, "Judul notifikasi wajib 3-100 karakter yaa.");
+      if (message.length < 3 || message.length > 1000) return fail(res, 400, "Isi notifikasi wajib 3-1000 karakter yaa.");
+      const target = String(body.target || "all").trim();
+      let recipients = [];
+      let targetLabel = "Semua user";
+      if (target === "all") recipients = db.users.filter((item) => item.role !== "creator");
+      else {
+        const wanted = target.toLowerCase();
+        const found = db.users.find((item) => item.id === target || String(item.email || "").toLowerCase() === wanted);
+        if (!found) return fail(res, 404, "User tujuan tidak ditemukan.");
+        recipients = [found];
+        targetLabel = found.name + " • " + found.email;
+      }
+      if (!recipients.length) return fail(res, 400, "Belum ada user tujuan.");
+      const announcementId = id("ann_");
+      const createdAt = nowIso();
+      for (const recipient of recipients) db.notifications.push({ id: id("ntf_"), announcementId, userId: recipient.id, title, body: message, target: target === "all" ? "all" : "user", targetLabel, createdBy: user.id, readAt: null, createdAt });
+      if (db.notifications.length > 20000) db.notifications = db.notifications.slice(-20000);
+      await saveDb();
+      return ok(res, { notification: ownerNotifications().find((item) => item.announcementId === announcementId), recipients: recipients.length, notifications: ownerNotifications() });
+    }
+    const ownerNotifDelete = url.pathname.match(/^\/api\/owner\/notifications\/([A-Za-z0-9_-]+)$/);
+    if (ownerNotifDelete && req.method === "DELETE") {
+      const before = (db.notifications || []).length;
+      db.notifications = (db.notifications || []).filter((item) => item.announcementId !== ownerNotifDelete[1] && item.id !== ownerNotifDelete[1]);
+      if (db.notifications.length === before) return fail(res, 404, "Notifikasi tidak ditemukan.");
+      await saveDb();
+      return ok(res, { deleted: true, notifications: ownerNotifications() });
     }
     if (url.pathname === "/api/owner/balance" && req.method === "POST") {
       const body = await readBody(req);
@@ -1792,7 +1933,7 @@ const server = http.createServer(async (req, res) => {
     let pathname = "/";
     try { pathname = decodeURIComponent(url.pathname); } catch { return fail(res, 400, "URL tidak valid."); }
     const publicRoot = path.resolve(ROOT, "public");
-    const pageRoutes = { "/": "index.html", "/dashboard": "dashboard/index.html", "/beli": "beli/index.html", "/topup": "topup/index.html", "/panelserver": "panelserver/index.html", "/saldo": "saldo/index.html", "/profile": "profile/index.html" };
+    const pageRoutes = { "/": "index.html", "/dashboard": "dashboard/index.html", "/beli": "beli/index.html", "/topup": "topup/index.html", "/panelserver": "panelserver/index.html", "/saldo": "saldo/index.html", "/profile": "profile/index.html", "/panelowner": "panelowner/index.html" };
     const pageFile = pageRoutes[pathname] || (/^\/panelserver\/[A-Za-z0-9_-]+$/.test(pathname) ? "panelserver/index.html" : null);
     const file = pageFile ? path.join(publicRoot, pageFile) : path.resolve(publicRoot, "." + pathname);
     if ((file !== publicRoot && !file.startsWith(publicRoot + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {

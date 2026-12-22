@@ -31,7 +31,16 @@ Akun Google dengan email yang sama terhubung ke akun existing. Jika email cocok 
 - `public/panelserver/index.html` — `/panelserver` dan detail `/panelserver/:id`
 - `public/saldo/index.html` — `/saldo`
 - `public/profile/index.html` — `/profile`
+- `public/panelowner/index.html` — `/panelowner`, khusus creator
 - `public/assets/app.css` dan `public/assets/app.js` — shared CSS/JS
+
+## Panel Owner dan Notifikasi
+
+- `/panelowner` hanya untuk creator; menu Owner hanya tampil untuk creator.
+- Owner bisa melihat detail user, edit nama/email/role/saldo, menghapus user dengan konfirmasi modal, melihat total saldo masuk/keluar, riwayat beli/topup/saldo, order QRIS, serta jumlah dan daftar server user.
+- Creator tidak bisa menghapus diri sendiri, dan user yang masih punya server tidak bisa dihapus.
+- Owner bisa membuat notifikasi judul + isi untuk semua user atau user tertentu, melihat jumlah penerima/dibaca, dan menghapus notifikasi.
+- User melihat badge unread di lonceng, membuka modal notifikasi, menandai satu/semua dibaca, dan menghapus notifikasi miliknya.
 
 ## Paket
 
