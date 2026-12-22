@@ -302,6 +302,15 @@ body.logged .saldoPill{display:inline-flex}
 <article class="card">
 <div class="profileHead"><div class="avatar" id="avatarProfile">R</div><div><div class="packName" id="profileName" style="font-size:27px">ReyCode</div><div class="muted" id="profileEmail"></div><span id="role" class="badge" style="margin-top:6px">Member</span></div></div>
 </article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Edit <span>Profil</span></h2>
+<label>Nama<input id="editName" maxlength="60" placeholder="Nama kamu"></label>
+<button class="bigBtn blue" id="saveNameBtn" onclick="saveProfileName()">Simpan Nama</button>
+<div style="height:14px"></div>
+<div class="row" style="align-items:center"><div class="avatar" id="avatarPreview" style="width:84px;height:84px;flex-basis:84px;border-radius:18px;overflow:hidden">R</div><div style="flex:1"><p class="small muted" style="font-weight:800;margin:0 0 8px">Foto profil dipotong kotak otomatis, maksimal 5MB.</p><label class="btn yellow" style="display:inline-block;cursor:pointer">Ganti Foto Profil<input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="pickAvatar(this)"></label></div></div>
+<div style="height:12px"></div>
+<button class="bigBtn yellow hidden" id="saveAvatarBtn" onclick="saveAvatar()">Simpan Foto Profil</button>
+<button class="bigBtn white" id="deleteAvatarBtn" onclick="deleteAvatar()">Hapus Foto Profil</button>
+</article>
 <article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balance" class="price">Rp0</div></div><button class="btn pink" onclick="showPage('saldo')">Isi Saldo QRIS</button></div><p id="userLine" class="small" style="font-weight:800"></p></article>
 <article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Panel Pterodactyl Saya</h2><p class="small muted" style="font-weight:800">Akun panel kamu sendiri, server kamu dibuat atas akun ini.</p><div id="panelCred"></div><button class="bigBtn blue" data-action="panel-cred">Lihat Kredensial Panel</button></article>
 <button id="ownerBtn" class="bigBtn blue hidden" onclick="showPage('owner')">Panel Owner<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
@@ -388,10 +397,10 @@ const activeCount=state.servers.filter(s=>statusInfo(s).label==='Aktif').length;
 $('homeServerInfo').textContent=state.servers.length?state.servers.length+' server • '+activeCount+' aktif. Buka Panel untuk console dan files.':'Belum ada server. Beli paket atau coba gratis Nano 3 hari di menu Beli.';
 const lowHtml=u.balance<5000?'<div class="lowBanner">Saldo kamu '+rp(u.balance)+', masih kurang untuk topup/paket bulanan. Isi saldo QRIS minimal Rp5.000 yaa. <button class="btn pink smallBtn" onclick="showPage(\'saldo\')">Isi Saldo</button></div>':'';
 ['lowBannerHome','lowBannerBuy','lowBannerSaldo'].forEach(id=>{if($(id))$(id).innerHTML=lowHtml});$('role').textContent=u.role;$('role2').textContent=u.role;$('userLine').textContent=u.name+' • '+u.email;
-$('profileName').textContent=u.name;$('profileEmail').textContent=u.email;
+$('profileName').textContent=u.name;$('profileEmail').textContent=u.email;if(document.activeElement!==$('editName'))$('editName').value=u.name||'';
 $('freeBadge').classList.toggle('hidden',Boolean(u.trialUsed));
 const initial=(u.name||'R').trim().charAt(0).toUpperCase();const avatarUrl=safeUrl(u.avatar);const avatarHtml=avatarUrl?`<img src="${esc(avatarUrl)}" alt="" onerror="this.parentNode.textContent='${esc(initial)}'">`:esc(initial);
-$('avatarTop').innerHTML=avatarHtml;$('avatarProfile').innerHTML=avatarHtml;$('avatarTop').classList.toggle('hasPhoto',Boolean(avatarUrl));$('avatarProfile').classList.toggle('hasPhoto',Boolean(avatarUrl));
+$('avatarTop').innerHTML=avatarHtml;$('avatarProfile').innerHTML=avatarHtml;if(!pendingAvatar)$('avatarPreview').innerHTML=avatarHtml;$('deleteAvatarBtn').classList.toggle('hidden',!avatarUrl);$('avatarTop').classList.toggle('hasPhoto',Boolean(avatarUrl));$('avatarProfile').classList.toggle('hasPhoto',Boolean(avatarUrl));
 $('ownerBtn').classList.toggle('hidden',u.role!=='creator');
 renderPackages();
 $('servers').innerHTML=state.servers.length?state.servers.map(s=>{const st=statusInfo(s),port=serverPort(s);
@@ -750,6 +759,12 @@ else if(t.id==='ownerEmail'||t.id==='ownerAmount'){e.preventDefault();ownerBalan
 const authParams=new URLSearchParams(location.search);if(authParams.get('authError'))toast(authParams.get('authError'));if(authParams.get('login')==='google')toast('Berhasil masuk dengan Google');if(authParams.has('authError')||authParams.has('login'))history.replaceState({},'',location.pathname);
 load();
 
+
+let pendingAvatar='';
+async function saveProfileName(){const btn=$('saveNameBtn');const name=$('editName').value.trim();if(name.length<2)return toast('Nama minimal 2 karakter yaa.');btn.disabled=true;try{const r=await api('/api/profile',{method:'POST',body:JSON.stringify({name})});state.user=r.user;render();toast('Nama berhasil diganti.')}catch(e){toast(e.message)}finally{btn.disabled=false}}
+function pickAvatar(input){const file=input.files&&input.files[0];input.value='';if(!file)return;if(!/^image\/(jpeg|png|webp)$/.test(file.type))return toast('Foto harus JPG, PNG, atau WebP yaa.');if(file.size>5*1024*1024)return toast('Foto maksimal 5MB yaa.');const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{const side=Math.min(img.naturalWidth,img.naturalHeight);const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;canvas.getContext('2d').drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,512,512);URL.revokeObjectURL(url);pendingAvatar=canvas.toDataURL('image/jpeg',0.85);$('avatarPreview').innerHTML=`<img src="${pendingAvatar}" alt="">`;$('saveAvatarBtn').classList.remove('hidden');toast('Preview siap, tekan Simpan Foto Profil yaa.')};img.onerror=()=>{URL.revokeObjectURL(url);toast('Foto tidak bisa dibaca yaa.')};img.src=url}
+async function saveAvatar(){if(!pendingAvatar)return;const btn=$('saveAvatarBtn');btn.disabled=true;try{const r=await api('/api/profile/avatar',{method:'POST',body:JSON.stringify({image:pendingAvatar})});pendingAvatar='';btn.classList.add('hidden');state.user=r.user;render();toast('Foto profil berhasil diganti.')}catch(e){toast(e.message)}finally{btn.disabled=false}}
+async function deleteAvatar(){if(!confirm('Hapus foto profil?'))return;pendingAvatar='';$('saveAvatarBtn').classList.add('hidden');try{const r=await api('/api/profile/avatar',{method:'DELETE'});state.user=r.user;render();toast('Foto profil dihapus.')}catch(e){toast(e.message)}}
 </script>
 </body>
 </html>

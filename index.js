@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.6.7";
+const VERSION = "1.6.8";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -106,6 +106,10 @@ function tokenHash(token) {
 function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, avatar: user.avatar || "", googleLinked: Boolean(user.googleSub), role: user.role, balance: user.balance, trialUsed: Boolean(user.trialUsed), emailVerified: Boolean(user.emailVerified || user.googleSub || user.role === "creator"), createdAt: user.createdAt };
 }
+function ensureCreatorRole(user) {
+  if (user && creatorEmail() && String(user.email || "").toLowerCase() === creatorEmail() && user.role !== "creator") { user.role = "creator"; user.emailVerified = true; return true; }
+  return false;
+}
 function addTransaction(user, amount, type, note, ref = "") {
   const item = { id: id("trx_"), userId: user.id, amount, type, note, ref, balanceAfter: user.balance, createdAt: nowIso() };
   db.transactions.push(item);
@@ -119,6 +123,7 @@ function ensureCreator() {
   const email = creatorEmail();
   const password = String(process.env.CREATOR_PASSWORD || process.env.Password_Creator || "");
   if (!email) return;
+  for (const other of db.users) if (other.email !== email && other.role === "creator") { other.role = "member"; saveDb(); }
   let user = db.users.find((item) => item.email === email);
   if (!user) {
     user = { id: id("usr_"), name: "ReyCode", email, passwordHash: password ? hashPassword(password) : "", role: "creator", balance: 0, trialUsed: true, createdAt: nowIso() };
@@ -126,15 +131,11 @@ function ensureCreator() {
     saveDb();
     return;
   }
-  const changed = user.role !== "creator";
+  const changed = user.role !== "creator" || !user.emailVerified || (!user.passwordHash && password);
   user.role = "creator";
-  if (password && !verifyPassword(password, user.passwordHash)) {
-    user.passwordHash = hashPassword(password);
-    db.sessions = db.sessions.filter((item) => item.userId !== user.id);
-    saveDb();
-  } else if (changed) {
-    saveDb();
-  }
+  user.emailVerified = true;
+  if (!user.passwordHash && password) user.passwordHash = hashPassword(password);
+  if (changed) saveDb();
 }
 ensureCreator();
 
@@ -763,6 +764,7 @@ function createSession(req, res, user) {
 }
 function requireUser(req, res) {
   const user = sessionUser(req);
+  if (user && ensureCreatorRole(user)) saveDb().catch(() => {});
   if (!user) fail(res, 401, "Login dulu yaa.");
   return user;
 }
@@ -890,7 +892,7 @@ async function handleGoogleAuth(req, res, url) {
         if (user.googleSub && user.googleSub !== googleSub) throw new Error("Akun ini sudah terhubung ke Google lain.");
         user.googleSub = googleSub;
         user.emailVerified = true;
-        user.avatar = /^https:\/\//.test(String(profile.picture || "")) ? String(profile.picture) : (user.avatar || "");
+        user.googleAvatar = /^https:\/\//.test(String(profile.picture || "")) ? String(profile.picture) : (user.googleAvatar || ""); if (!String(user.avatar || "").startsWith("data:image/")) user.avatar = user.googleAvatar || user.avatar || "";
         const currentSession = sessionUser(req);
         if (currentSession && currentSession.id === user.id) {
           const keep = cookies(req).rc_session;
@@ -978,6 +980,39 @@ async function handleApi(req, res, url) {
     });
   }
 
+  if (url.pathname === "/api/profile" && req.method === "POST") {
+    rateLimit(req, "profile:" + user.id, 30, 3600000);
+    const body = await readBody(req);
+    const name = String(body.name || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().replace(/\s+/g, " ");
+    if (name.length < 2 || name.length > 60) return fail(res, 400, "Nama harus 2-60 karakter yaa.");
+    user.name = name;
+    ensureCreatorRole(user);
+    await saveDb();
+    return ok(res, { user: publicUser(user) });
+  }
+  if (url.pathname === "/api/profile/avatar" && req.method === "POST") {
+    rateLimit(req, "avatar:" + user.id, 20, 3600000);
+    const body = await readBody(req, 1024 * 1024);
+    const image = String(body.image || "");
+    const match = image.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return fail(res, 400, "Foto harus JPG, PNG, atau WebP yaa.");
+    const buffer = Buffer.from(match[2], "base64");
+    if (!buffer.length || buffer.length > 600 * 1024) return fail(res, 413, "Foto terlalu besar, maksimal 600KB setelah crop yaa.");
+    const jpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    const png = buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+    const webp = buffer.subarray(0, 4).toString() === "RIFF" && buffer.subarray(8, 12).toString() === "WEBP";
+    if ((match[1] === "jpeg" && !jpeg) || (match[1] === "png" && !png) || (match[1] === "webp" && !webp)) return fail(res, 400, "File foto tidak valid yaa.");
+    if (/^https:\/\//.test(String(user.avatar || "")) && !user.googleAvatar) user.googleAvatar = user.avatar;
+    user.avatar = image;
+    ensureCreatorRole(user);
+    await saveDb();
+    return ok(res, { user: publicUser(user) });
+  }
+  if (url.pathname === "/api/profile/avatar" && req.method === "DELETE") {
+    user.avatar = user.googleAvatar || "";
+    await saveDb();
+    return ok(res, { user: publicUser(user) });
+  }
   if (url.pathname === "/api/panel-credentials" && req.method === "GET") {
     rateLimit(req, "panel-cred:" + user.id, 20, 3600000);
     try {
