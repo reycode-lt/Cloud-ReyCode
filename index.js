@@ -9,7 +9,7 @@ const { Readable } = require("stream");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.9.0";
+const VERSION = "1.9.1";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
   nano: { id: "nano", name: "Nano", ram: 5120, cpu: 250, disk: 12288, monthly: 6000, hourly: 30 },
@@ -58,7 +58,7 @@ const PORT = Number(process.env.PORT || process.env.SERVER_PORT || appConfig.por
 const BASEURL = String(process.env.BASEURL || appConfig.baseurl || "cloud.reycode.loc.cc");
 
 function emptyDb() {
-  return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [], notifications: [], downloads: [] };
+  return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [], notifications: [], downloads: [], adminPanel: null };
 }
 function loadDb() {
   let sawFile = false;
@@ -228,7 +228,8 @@ function configured() {
     meldapay: Boolean(String(process.env.MELDAPAY_APIKEY || "").trim()),
     creator: Boolean(creatorEmail() && String(process.env.CREATOR_PASSWORD || process.env.Password_Creator || "")),
     google: Boolean(String(process.env.GOOGLE_CLIENT_ID || "").trim() && String(process.env.GOOGLE_CLIENT_SECRET || "").trim()),
-    downloader: Boolean(String(process.env.REYCODE_API_KEY || "").trim())
+    downloader: Boolean(String(process.env.REYCODE_API_KEY || "").trim()),
+    adminPanel: Boolean(db.adminPanel?.passwordEnc)
   };
 }
 function pteroBase() {
@@ -296,6 +297,87 @@ function panelUsername(user) {
 }
 function panelPassword() {
   return crypto.randomBytes(12).toString("base64url") + "Aa1!";
+}
+function adminPanelPassword() {
+  return crypto.randomBytes(24).toString("base64url") + "Aa1!";
+}
+function adminPanelEmail() {
+  const email = creatorEmail();
+  const parts = email.split("@");
+  if (parts.length === 2 && parts[0] && parts[1]) return parts[0].replace(/\+.*$/, "") + "+admin@" + parts[1];
+  return "reycodeadmin@reycode.web.id";
+}
+async function findAdminPanelUser() {
+  const email = adminPanelEmail();
+  let byEmail = null;
+  for (let page = 1; page <= 20; page++) {
+    const result = await pteroRequest("application", "/api/application/users?per_page=100&page=" + page);
+    const users = (result.data || []).map((item) => item.attributes || {});
+    const byUsername = users.find((item) => String(item.username || "").toLowerCase() === "reycodeadmin");
+    if (byUsername) return byUsername;
+    if (!byEmail) byEmail = users.find((item) => String(item.email || "").toLowerCase() === email) || null;
+    const totalPages = Number(result.meta?.pagination?.total_pages || 1);
+    if (page >= totalPages || !users.length) break;
+  }
+  return byEmail;
+}
+function adminPanelPublic(attr) {
+  const saved = db.adminPanel && String(db.adminPanel.username || "").toLowerCase() === "reycodeadmin" ? db.adminPanel : null;
+  const password = saved ? decryptSecret(saved.passwordEnc, "admin-panel-reycodeadmin") : "";
+  return { id: Number(attr?.id || saved?.userId || 0) || null, username: attr?.username || saved?.username || "reycodeadmin", email: attr?.email || saved?.email || adminPanelEmail(), password, ready: Boolean(password), updatedAt: saved?.updatedAt || null };
+}
+async function verifyPanelLogin(username, password) {
+  const base = pteroBase();
+  const jar = new Map();
+  const storeCookies = (response) => { for (const line of response.headers.getSetCookie ? response.headers.getSetCookie() : []) { const pair = line.split(";")[0]; const index = pair.indexOf("="); if (index > 0) jar.set(pair.slice(0, index), pair.slice(index + 1)); } };
+  const cookieHeader = () => [...jar.entries()].map(([k, v]) => k + "=" + v).join("; ");
+  const xsrf = () => { try { return decodeURIComponent(jar.get("XSRF-TOKEN") || ""); } catch { return jar.get("XSRF-TOKEN") || ""; } };
+  const panelFetch = async (pathname, options = {}) => { const response = await fetch(base + pathname, { ...options, redirect: "manual", headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest", Origin: base, Referer: base + "/auth/login", "User-Agent": "ReyCode-Cloud/" + VERSION, ...(jar.size ? { Cookie: cookieHeader() } : {}), ...(xsrf() ? { "X-XSRF-TOKEN": xsrf() } : {}), ...(options.headers || {}) }, signal: AbortSignal.timeout(20000) }); storeCookies(response); return response; };
+  let response = await panelFetch("/auth/login", { headers: { Accept: "text/html" } });
+  const html = await response.text().catch(() => "");
+  if (/"recaptcha"\s*:\s*\{[^}]*"enabled"\s*:\s*true/.test(html)) return { verified: false, reason: "recaptcha" };
+  if (!jar.has("XSRF-TOKEN")) return { verified: false, reason: "csrf" };
+  response = await panelFetch("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user: username, password }) });
+  const text = await response.text().catch(() => "");
+  let json = {}; try { json = text ? JSON.parse(text) : {}; } catch {}
+  if (!response.ok) return { verified: false, reason: /captcha/i.test(JSON.stringify(json)) ? "recaptcha" : "login-http-" + response.status };
+  if (json.data?.complete === false || json.data?.confirmation_token) return { verified: false, reason: "two-factor" };
+  response = await panelFetch("/api/client/account");
+  const accountText = await response.text().catch(() => "");
+  let account = {}; try { account = accountText ? JSON.parse(accountText) : {}; } catch {}
+  const attr = account.attributes || {};
+  return { verified: response.ok && String(attr.username || "").toLowerCase() === String(username).toLowerCase() && Boolean(attr.admin), reason: response.ok ? "" : "account-http-" + response.status };
+}
+let adminPanelLock = null;
+async function resetAdminPanelPassword(creator) {
+  if (adminPanelLock) return adminPanelLock;
+  adminPanelLock = (async () => {
+    const existing = await findAdminPanelUser();
+    const password = adminPanelPassword();
+    const email = existing?.email || adminPanelEmail();
+    const payload = { email, username: "reycodeadmin", first_name: existing?.first_name || "ReyCode", last_name: existing?.last_name || "Admin", password, root_admin: true, language: existing?.language || "en" };
+    let attr;
+    if (existing) {
+      const result = await pteroRequest("application", "/api/application/users/" + existing.id, { method: "PATCH", body: payload });
+      attr = result.attributes || { ...existing, ...payload };
+    } else {
+      const result = await pteroRequest("application", "/api/application/users", { method: "POST", body: payload });
+      attr = result.attributes || {};
+    }
+    if (!attr.id || String(attr.username || "").toLowerCase() !== "reycodeadmin" || !attr.root_admin) throw new Error("Akun admin reycodeadmin gagal dibuat.");
+    db.adminPanel = { userId: Number(attr.id), username: attr.username, email: attr.email || email, passwordEnc: encryptSecret(password, "admin-panel-reycodeadmin"), updatedAt: nowIso(), updatedBy: creator?.id || "startup" };
+    await saveDb();
+    let verification = { verified: false, reason: "not-run" };
+    try { verification = await verifyPanelLogin(attr.username, password); } catch { verification = { verified: false, reason: "network" }; }
+    console.log("[PANEL] Akun admin reycodeadmin " + (existing ? "direset" : "dibuat") + ", verifikasi login " + (verification.verified ? "berhasil" : "belum terverifikasi (" + verification.reason + ")") + ".");
+    return { admin: adminPanelPublic(attr), verification, created: !existing };
+  })().finally(() => { adminPanelLock = null; });
+  return adminPanelLock;
+}
+async function ensureAdminPanelAccount() {
+  if (adminPanelPublic(null).ready) return;
+  const creator = db.users.find((user) => user.role === "creator") || null;
+  await resetAdminPanelPassword(creator);
 }
 async function createPanelClientKey(username, password) {
   const base = pteroBase();
@@ -1372,7 +1454,9 @@ async function handleApi(req, res, url) {
     rateLimit(req, "panel-cred:" + user.id, 20, 3600000);
     try {
       await ensurePteroUser(user);
-      return ok(res, { url: pteroBase(), username: user.pteroUsername || "", email: user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc, user.id), creator: user.role === "creator", clientKeyReady: Boolean(clientKeyFor(user)), clientKey: clientKeyStatus(user) });
+      let admin = null;
+      if (user.role === "creator") { try { admin = adminPanelPublic(await findAdminPanelUser()); } catch { admin = adminPanelPublic(null); } }
+      return ok(res, { url: pteroBase(), username: user.role === "creator" ? (admin?.username || "reycodeadmin") : (user.pteroUsername || ""), email: user.role === "creator" ? (admin?.email || user.email) : user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc, user.id), creator: user.role === "creator", admin, clientKeyReady: Boolean(clientKeyFor(user)), clientKey: clientKeyStatus(user) });
     } catch (error) { return fail(res, 502, error.message); }
   }
   if (url.pathname === "/api/panel-client-key/auto" && req.method === "POST") {
@@ -1398,6 +1482,12 @@ async function handleApi(req, res, url) {
       await saveDb();
       return ok(res, { clientKeyReady: true, clientKey: clientKeyStatus(user) });
     } catch (error) { return fail(res, 502, error.message); }
+  }
+  if (url.pathname === "/api/panel-admin/reset" && req.method === "POST") {
+    rateLimit(req, "panel-admin-reset:" + user.id, 5, 3600000);
+    if (user.role !== "creator") return fail(res, 403, "Khusus creator.");
+    try { const result = await resetAdminPanelPassword(user); return ok(res, { url: pteroBase(), admin: result.admin, verification: result.verification }); }
+    catch (error) { return fail(res, 502, error.message); }
   }
   if (url.pathname === "/api/panel-credentials/reset" && req.method === "POST") {
     rateLimit(req, "panel-reset:" + user.id, 5, 3600000);
@@ -2238,6 +2328,7 @@ async function migratePanelClientKeys() {
 if (require.main === module) {
   server.listen(PORT, HOST, () => {
     console.log("ReyCode Cloud jalan di " + HOST + ":" + PORT + " " + BASEURL);
+    setTimeout(() => ensureAdminPanelAccount().catch((error) => console.error("[PANEL] Buat akun admin reycodeadmin gagal: " + error.message)), 1000);
     setTimeout(() => migratePanelClientKeys().catch((error) => { panelKeyMigration.state = "failed"; panelKeyMigration.finishedAt = nowIso(); console.error("[PANEL] Migrasi client key gagal: " + error.message); }), 1500);
   });
 }
