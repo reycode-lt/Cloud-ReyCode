@@ -30,7 +30,7 @@
 <label>Nama<input id="editName" maxlength="60" placeholder="Nama kamu"></label>
 <button class="bigBtn blue" id="saveNameBtn" onclick="saveProfileName()">Simpan Nama</button>
 <div style="height:14px"></div>
-<div class="row" style="align-items:center"><div class="avatar" id="avatarPreview" style="width:84px;height:84px;flex-basis:84px;border-radius:18px;overflow:hidden">R</div><div style="flex:1"><p class="small muted" style="font-weight:800;margin:0 0 8px">Foto JPG, PNG, WebP, HEIC, atau AVIF. Dipotong kotak otomatis, maksimal 12MB.</p><label class="btn yellow" style="display:inline-block;cursor:pointer">Ganti Foto Profil<input id="avatarFile" type="file" accept="image/*,.heic,.heif,.avif" class="hidden" onchange="pickAvatar(this)"></label></div></div>
+<div class="row" style="align-items:center"><div class="avatar" id="avatarPreview" style="width:84px;height:84px;flex-basis:84px;border-radius:18px;overflow:hidden">R</div><div style="flex:1"><p class="small muted" style="font-weight:800;margin:0 0 8px">Foto JPG, PNG, WebP, HEIC, atau AVIF. Dipotong kotak otomatis, maksimal 12MB.</p><label class="btn yellow filePickLabel">Ganti Foto Profil<input id="avatarFile" type="file" accept="image/*,.heic,.heif,.avif" class="fileInputHidden" onchange="pickAvatar(this)"></label></div></div>
 <div style="height:12px"></div>
 <button class="bigBtn yellow hidden" id="saveAvatarBtn" onclick="saveAvatar()">Simpan Foto Profil</button>
 <button class="bigBtn white" id="deleteAvatarBtn" onclick="deleteAvatar()">Hapus Foto Profil</button>
