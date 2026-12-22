@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.7.7";
+const VERSION = "1.7.8";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
   nano: { id: "nano", name: "Nano", ram: 5120, cpu: 250, disk: 12288, monthly: 6000, hourly: 30 },
@@ -191,6 +191,30 @@ function ensureCreator() {
   if (changed) saveDb();
 }
 ensureCreator();
+function migrateBroadcastNotifications() {
+  if (!db.meta || Array.isArray(db.meta) || typeof db.meta !== "object") db.meta = {};
+  if (db.meta.broadcastAllUsersV178) return;
+  const groups = new Map();
+  for (const item of db.notifications || []) {
+    if (item.target !== "all" || !item.announcementId) continue;
+    if (!groups.has(item.announcementId)) groups.set(item.announcementId, { template: item, userIds: new Set() });
+    groups.get(item.announcementId).userIds.add(item.userId);
+  }
+  let added = 0;
+  for (const group of groups.values()) {
+    for (const recipient of db.users) {
+      if (group.userIds.has(recipient.id)) continue;
+      const item = group.template;
+      db.notifications.push({ id: id("ntf_"), announcementId: item.announcementId, userId: recipient.id, title: item.title, body: item.body, target: "all", targetLabel: item.targetLabel || "Semua user", createdBy: item.createdBy, readAt: null, createdAt: item.createdAt });
+      added++;
+    }
+  }
+  if (db.notifications.length > 20000) db.notifications = db.notifications.slice(-20000);
+  db.meta.broadcastAllUsersV178 = true;
+  saveDb();
+  if (added) console.log("[Notifications] Migrasi broadcast semua user: " + added + " penerima ditambahkan.");
+}
+migrateBroadcastNotifications();
 
 const panelKeyMigration = { state: "pending", ready: 0, failed: 0, total: 0, finishedAt: null };
 function configured() {
@@ -1566,7 +1590,7 @@ async function handleApi(req, res, url) {
       const target = String(body.target || "all").trim();
       let recipients = [];
       let targetLabel = "Semua user";
-      if (target === "all") recipients = db.users.filter((item) => item.role !== "creator");
+      if (target === "all") recipients = db.users.slice();
       else {
         const wanted = target.toLowerCase();
         const found = db.users.find((item) => item.id === target || String(item.email || "").toLowerCase() === wanted);

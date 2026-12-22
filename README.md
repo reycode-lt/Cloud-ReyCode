@@ -39,7 +39,7 @@ Akun Google dengan email yang sama terhubung ke akun existing. Jika email cocok 
 - `/panelowner` hanya untuk creator; menu Owner hanya tampil untuk creator.
 - Owner bisa melihat detail user, edit nama/email/role/saldo, menghapus user dengan konfirmasi modal, melihat total saldo masuk/keluar, riwayat beli/topup/saldo, order QRIS, serta jumlah dan daftar server user.
 - Creator tidak bisa menghapus diri sendiri, dan user yang masih punya server tidak bisa dihapus.
-- Owner bisa membuat notifikasi judul + isi untuk semua user atau user tertentu, melihat jumlah penerima/dibaca, dan menghapus notifikasi.
+- Owner bisa membuat notifikasi judul + isi untuk semua user termasuk creator atau user tertentu, melihat jumlah penerima/dibaca, dan menghapus notifikasi.
 - User melihat badge unread di lonceng, membuka modal notifikasi, menandai satu/semua dibaca, dan menghapus notifikasi miliknya.
 
 ## Paket
