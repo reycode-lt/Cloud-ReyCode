@@ -6,8 +6,16 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.7.4";
+const VERSION = "1.7.5";
 const PACKAGES = {
+  mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
+  nano: { id: "nano", name: "Nano", ram: 5120, cpu: 250, disk: 12288, monthly: 6000, hourly: 30 },
+  basic: { id: "basic", name: "Basic", ram: 6144, cpu: 300, disk: 15360, monthly: 7000, hourly: 35 },
+  standard: { id: "standard", name: "Standard", ram: 7168, cpu: 350, disk: 18432, monthly: 8000, hourly: 40 },
+  pro: { id: "pro", name: "Pro", ram: 8192, cpu: 400, disk: 20480, monthly: 9000, hourly: 45 },
+  ultra: { id: "ultra", name: "Ultra", ram: 10240, cpu: 500, disk: 25600, monthly: 11000, hourly: 55 }
+};
+const LEGACY_PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
   basic: { id: "basic", name: "Basic", ram: 3072, cpu: 200, disk: 8192, monthly: 6500, hourly: 20 },
@@ -15,6 +23,9 @@ const PACKAGES = {
   pro: { id: "pro", name: "Pro", ram: 5120, cpu: 300, disk: 12288, monthly: 11500, hourly: 35 },
   ultra: { id: "ultra", name: "Ultra", ram: 6144, cpu: 350, disk: 15360, monthly: 14500, hourly: 45 }
 };
+function serverPackage(server) {
+  return server?.packageSnapshot || LEGACY_PACKAGES[server?.packageId] || PACKAGES[server?.packageId] || {};
+}
 const RUNTIMES = {
   node: { id: "node", name: "Node.js", egg: () => Number(process.env.EGG_NODE || 16) },
   python: { id: "python", name: "Python", egg: () => Number(process.env.EGG_PYTHON || 17) },
@@ -674,7 +685,7 @@ async function runBillingOnce() {
     if (!user) continue;
     if (server.billing === "hourly") {
       while (server.nextChargeAt && Date.parse(server.nextChargeAt) <= now && server.status === "active") {
-        const price = PACKAGES[server.packageId]?.hourly || 0;
+        const price = serverPackage(server).hourly || 0;
         if (user.balance < price) {
           server.expiresAt = nowIso();
           server.graceUntil = new Date(now + 86400000).toISOString();
@@ -808,8 +819,8 @@ function requireUser(req, res) {
   return user;
 }
 function publicServer(server) {
-  const pack = PACKAGES[server.packageId] || {};
-  return { id: server.id, userId: server.userId, name: server.name, packageId: server.packageId, packageName: pack.name || server.packageId, runtime: server.runtime, billing: server.billing, identifier: server.identifier, allocationPort: server.allocationPort || null, allocationAddress: server.allocationAddress || allocationAddress({ port: server.allocationPort }), status: server.status, createdAt: server.createdAt, expiresAt: server.expiresAt, nextChargeAt: server.nextChargeAt, graceUntil: server.graceUntil, ram: pack.ram, cpu: pack.cpu, disk: pack.disk };
+  const pack = serverPackage(server);
+  return { id: server.id, userId: server.userId, name: server.name, packageId: server.packageId, packageName: pack.name || server.packageId, runtime: server.runtime, billing: server.billing, identifier: server.identifier, allocationPort: server.allocationPort || null, allocationAddress: server.allocationAddress || allocationAddress({ port: server.allocationPort }), status: server.status, createdAt: server.createdAt, expiresAt: server.expiresAt, nextChargeAt: server.nextChargeAt, graceUntil: server.graceUntil, ram: pack.ram, cpu: pack.cpu, disk: pack.disk, monthly: pack.monthly, hourly: pack.hourly };
 }
 function ownServer(user, serverId) {
   return db.servers.find((item) => item.id === serverId && (item.userId === user.id || user.role === "creator"));
@@ -1172,7 +1183,7 @@ async function handleApi(req, res, url) {
       const allocAttr = created.relationships?.allocations?.data?.find((item) => item.attributes?.is_default)?.attributes || created.relationships?.allocations?.data?.[0]?.attributes || null;
       const alloc = { port: created.allocationPort || allocAttr?.port || null, address: created.allocationAddress || allocationAddress(allocAttr) };
       const server = {
-        id: id("srv_"), userId: user.id, name: serverName, packageId: pack.id, runtime: runtime.id, billing,
+        id: id("srv_"), userId: user.id, name: serverName, packageId: pack.id, packageSnapshot: { ...pack }, runtime: runtime.id, billing,
         pteroId: created.id, identifier: created.identifier, allocationPort: alloc.port || null, allocationAddress: alloc.address || allocationAddress({ port: alloc.port }),
         status: "active", createdAt: nowIso(), updatedAt: nowIso(),
         expiresAt: billing === "monthly" ? new Date(Date.now() + 30 * 86400000).toISOString() : billing === "trial" ? new Date(Date.now() + 3 * 86400000).toISOString() : new Date(Date.now() + 3600000).toISOString(),
@@ -1217,8 +1228,8 @@ async function handleApi(req, res, url) {
         const body = await readBody(req);
         const billing = String(body.billing || server.billing || "monthly");
         if (!["monthly", "hourly"].includes(billing)) return fail(res, 400, "Perpanjang hanya bulanan atau per jam.");
-        const pack = PACKAGES[server.packageId];
-        if (!pack) return fail(res, 400, "Paket server tidak dikenal, hubungi owner yaa.");
+        const pack = serverPackage(server);
+        if (!pack.id) return fail(res, 400, "Paket server tidak dikenal, hubungi owner yaa.");
         const price = billing === "monthly" ? pack.monthly : pack.hourly;
         const owner = serverOwner(server) || user;
         if (owner.balance < price) return fail(res, 400, "Saldo tidak cukup, topup dulu yaa.");

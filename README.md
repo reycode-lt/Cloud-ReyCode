@@ -32,3 +32,36 @@ Akun Google dengan email yang sama terhubung ke akun existing. Jika email cocok 
 - `public/saldo/index.html` — `/saldo`
 - `public/profile/index.html` — `/profile`
 - `public/assets/app.css` dan `public/assets/app.js` — shared CSS/JS
+
+## Paket
+
+| Paket | RAM | CPU | Disk | Bulanan | Per jam |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mini | 4GB | 200% | 10GB | Rp5.000 | Rp25 |
+| Nano | 5GB | 250% | 12GB | Rp6.000 | Rp30 |
+| Basic | 6GB | 300% | 15GB | Rp7.000 | Rp35 |
+| Standard | 7GB | 350% | 18GB | Rp8.000 | Rp40 |
+| Pro | 8GB | 400% | 20GB | Rp9.000 | Rp45 |
+| Ultra | 10GB | 500% | 25GB | Rp11.000 | Rp55 |
+
+Trial Nano 5GB gratis 3 hari, 1x per akun. Harga dan spesifikasi baru hanya untuk pembelian baru; server existing tetap memakai paket saat server dibuat.
+
+## Teks promosi
+
+```text
+🚀 REYCODE CLOUD 🚀
+Panel Bot Jalan Terus, Tanpa Ribet!
+
+🔥 Gratis Trial Nano 5GB 3 Hari
+💸 Paket RAM 4GB mulai Rp5.000/bulan
+⏰ Per jam mulai Rp25
+⚡ Upload ZIP lalu Start
+🖥️ Console realtime kayak Pterodactyl
+🔐 Login Google + panel pribadi
+💳 Topup saldo QRIS
+🟢 Node.js • Python • Golang
+
+🌐 cloud.reycode.loc.cc
+📲 Order: wa.me/6281260512743
+```
+

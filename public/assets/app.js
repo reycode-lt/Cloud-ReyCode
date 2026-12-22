@@ -174,7 +174,7 @@ const meta=$('dMeta');if(meta)meta.innerHTML=detailMetaHtml(s);if($('dTitle'))$(
 function openServer(id,opts={}){if(!opts.fromRoute&&location.pathname!=='/panelserver/'+id)history.pushState({},'', '/panelserver/'+encodeURIComponent(id));const s=state.servers.find(x=>x.id===id);if(!s)return toast('Server tidak ditemukan, muat ulang yaa.');
 if(consoleServerId!==id)closeConsole();
 detailState={type:'server',id};currentDir='/';filesServerId=id;renewArmedUntil=0;
-const p=state.packages.find(x=>x.id===s.packageId)||{};
+const p={...(state.packages.find(x=>x.id===s.packageId)||{}),...(s.monthly!=null?{monthly:s.monthly}:{}) ,...(s.hourly!=null?{hourly:s.hourly}:{})};
 const renewDefault=s.billing==='hourly'?'hourly':'monthly';
 document.body.classList.add('detailOpen');
 $('detail').innerHTML=`<article class="serverDetail"><section class="serverHero"><div class="serverHeroTop"><span class="serverHeroIcon">${panelIcon('server')}</span><div class="serverHeroMain"><h2 id="dTitle">${esc(s.name)}</h2></div><div class="detailTopActions"><button class="squareBtn" data-action="close-server" aria-label="Kembali ke daftar server">${panelIcon('back')}</button></div></div><div id="dMeta">${detailMetaHtml(s)}</div></section>
@@ -327,7 +327,7 @@ async function extract(id,index,btn){const f=currentFiles[index];const dir=curre
 await guard('extract-'+id+'-'+dir+'/'+f.name,btn,'Extract...',async()=>{
 try{await api(`/api/servers/${encodeURIComponent(id)}/decompress`,{method:'POST',body:JSON.stringify({file:f.name,root:dir,directory:dir})});
 toast('Unarchive selesai');fileMenuIndex=-1;await loadFiles(id,dir)}catch(e){toast(e.message)}})}
-async function renewServer(id,btn){const s=state.servers.find(x=>x.id===id);const p=state.packages.find(x=>x.id===s?.packageId)||{};
+async function renewServer(id,btn){const s=state.servers.find(x=>x.id===id);const p={...(state.packages.find(x=>x.id===s?.packageId)||{}),...(s?.monthly!=null?{monthly:s.monthly}:{}) ,...(s?.hourly!=null?{hourly:s.hourly}:{})};
 const bill=$('renewBilling')?.value||'monthly';const price=bill==='monthly'?p.monthly:p.hourly;
 const okRenew=await comicConfirm({title:'Perpanjang server?',message:'Saldo kamu dipotong '+rp(price)+' untuk perpanjangan '+(bill==='monthly'?'1 bulan':'1 jam')+'.',confirmText:'Ya, Perpanjang'});if(!okRenew)return;
 await guard('renew-'+id,btn,'Memperpanjang...',async()=>{try{await api(`/api/servers/${encodeURIComponent(id)}/renew`,{method:'POST',body:JSON.stringify({billing:bill})});
