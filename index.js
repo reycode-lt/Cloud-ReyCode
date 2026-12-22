@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.6.8";
+const VERSION = "1.6.9";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -103,6 +103,30 @@ function verifyPassword(password, stored) {
 function tokenHash(token) {
   return crypto.createHash("sha256").update(String(token)).digest("hex");
 }
+
+function avatarFormat(buffer) {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "jpeg";
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return "png";
+  if (buffer.length >= 12 && buffer.subarray(0, 4).toString() === "RIFF" && buffer.subarray(8, 12).toString() === "WEBP") return "webp";
+  if (buffer.length >= 6 && ["GIF87a", "GIF89a"].includes(buffer.subarray(0, 6).toString())) return "gif";
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString() === "ftyp") {
+    const brand = buffer.subarray(8, 12).toString();
+    if (["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "mif2", "msf1"].includes(brand)) return "heic";
+    if (["avif", "avis"].includes(brand)) return "avif";
+  }
+  return "";
+}
+async function normalizeAvatar(buffer, format) {
+  const sharp = require("sharp");
+  const resize = (input) => sharp(input, { failOn: "none", limitInputPixels: 60000000, animated: false }).rotate().resize(512, 512, { fit: "cover", position: "centre" }).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+  try { return await resize(buffer); } catch (error) {
+    if (format !== "heic") throw error;
+    const convert = require("heic-convert");
+    const jpeg = await convert({ buffer, format: "JPEG", quality: 0.92 });
+    return resize(Buffer.from(jpeg));
+  }
+}
+
 function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, avatar: user.avatar || "", googleLinked: Boolean(user.googleSub), role: user.role, balance: user.balance, trialUsed: Boolean(user.trialUsed), emailVerified: Boolean(user.emailVerified || user.googleSub || user.role === "creator"), createdAt: user.createdAt };
 }
@@ -992,18 +1016,19 @@ async function handleApi(req, res, url) {
   }
   if (url.pathname === "/api/profile/avatar" && req.method === "POST") {
     rateLimit(req, "avatar:" + user.id, 20, 3600000);
-    const body = await readBody(req, 1024 * 1024);
+    const body = await readBody(req, 18 * 1024 * 1024);
     const image = String(body.image || "");
-    const match = image.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
-    if (!match) return fail(res, 400, "Foto harus JPG, PNG, atau WebP yaa.");
-    const buffer = Buffer.from(match[2], "base64");
-    if (!buffer.length || buffer.length > 600 * 1024) return fail(res, 413, "Foto terlalu besar, maksimal 600KB setelah crop yaa.");
-    const jpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-    const png = buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
-    const webp = buffer.subarray(0, 4).toString() === "RIFF" && buffer.subarray(8, 12).toString() === "WEBP";
-    if ((match[1] === "jpeg" && !jpeg) || (match[1] === "png" && !png) || (match[1] === "webp" && !webp)) return fail(res, 400, "File foto tidak valid yaa.");
+    const match = image.match(/^data:(?:image\/(?:jpeg|jpg|png|webp|heic|heif|avif|gif)|application\/octet-stream);base64,([A-Za-z0-9+/=\s]+)$/);
+    if (!match) return fail(res, 400, "Foto harus JPG, PNG, WebP, HEIC, atau AVIF yaa.");
+    const buffer = Buffer.from(match[1].replace(/\s/g, ""), "base64");
+    if (!buffer.length || buffer.length > 12 * 1024 * 1024) return fail(res, 413, "Foto terlalu besar, maksimal 12MB yaa.");
+    const format = avatarFormat(buffer);
+    if (!format) return fail(res, 400, "Format foto tidak dikenali yaa.");
+    let output;
+    try { output = await normalizeAvatar(buffer, format); } catch { return fail(res, 400, "Foto tidak bisa diproses, coba foto JPG atau PNG lain yaa."); }
+    if (!output.length || output.length > 600 * 1024) return fail(res, 413, "Hasil foto terlalu besar, coba foto lain yaa.");
     if (/^https:\/\//.test(String(user.avatar || "")) && !user.googleAvatar) user.googleAvatar = user.avatar;
-    user.avatar = image;
+    user.avatar = "data:image/jpeg;base64," + output.toString("base64");
     ensureCreatorRole(user);
     await saveDb();
     return ok(res, { user: publicUser(user) });
