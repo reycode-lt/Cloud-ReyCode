@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profile - ReyCode Cloud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body data-route="profile">
+<main class="wrap">
+<header class="top">
+<div class="cloudLogo"><svg viewBox="0 0 80 60" aria-hidden="true"><path d="M22 50h38a14 14 0 0 0 2-27.8A20 20 0 0 0 24 16 15 15 0 0 0 22 50z" fill="#fff" stroke="#17130c" stroke-width="4"/><text x="24" y="43" font-family="Baloo 2,Arial" font-size="27" font-weight="800" fill="#1477e6">R</text><text x="42" y="43" font-family="Baloo 2,Arial" font-size="24" font-weight="800" fill="#ff5c9e">/&gt;</text></svg></div>
+<div class="title"><span class="a">ReyCode</span> <span class="b">Cloud</span><small>PANEL BOT PREMIUM</small></div>
+<div class="freeBadge" id="freeBadge">Gratis<br>3 Hari<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg></div>
+<button class="iconBtn" onclick="toast('Belum ada notifikasi baru')" aria-label="Notifikasi"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg></button>
+<button class="saldoPill" id="saldoPill" onclick="showPage('saldo')" aria-label="Saldo saya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg><span id="balanceHeader">Rp0</span></button>
+<div class="avatar" id="avatarTop">R</div>
+</header>
+<section id="bootLoad" class="card"><h2 class="sectionTitle" style="margin-top:0">Memuat <span>ReyCode Cloud</span></h2><p class="muted" style="font-weight:800">Tunggu sebentar yaa...</p></section>
+<section id="loadError" class="card hidden"><h2 class="sectionTitle" style="margin-top:0">Gagal <span>Memuat</span></h2><p id="loadErrorMsg" style="font-weight:800"></p><p class="muted">Ini bukan masalah login, servernya lagi tidak bisa dihubungi.</p><button class="bigBtn yellow" data-action="retry-load">Coba Lagi<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></section>
+
+<section id="app" class="hidden">
+<div data-page="profile">
+<article class="card">
+<div class="profileHead"><div class="avatar" id="avatarProfile">R</div><div><div class="packName" id="profileName" style="font-size:27px">ReyCode</div><div class="muted" id="profileEmail"></div><span id="role" class="badge" style="margin-top:6px">Member</span></div></div>
+</article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Edit <span>Profil</span></h2>
+<label>Nama<input id="editName" maxlength="60" placeholder="Nama kamu"></label>
+<button class="bigBtn blue" id="saveNameBtn" onclick="saveProfileName()">Simpan Nama</button>
+<div style="height:14px"></div>
+<div class="row" style="align-items:center"><div class="avatar" id="avatarPreview" style="width:84px;height:84px;flex-basis:84px;border-radius:18px;overflow:hidden">R</div><div style="flex:1"><p class="small muted" style="font-weight:800;margin:0 0 8px">Foto JPG, PNG, WebP, HEIC, atau AVIF. Dipotong kotak otomatis, maksimal 12MB.</p><label class="btn yellow" style="display:inline-block;cursor:pointer">Ganti Foto Profil<input id="avatarFile" type="file" accept="image/*,.heic,.heif,.avif" class="hidden" onchange="pickAvatar(this)"></label></div></div>
+<div style="height:12px"></div>
+<button class="bigBtn yellow hidden" id="saveAvatarBtn" onclick="saveAvatar()">Simpan Foto Profil</button>
+<button class="bigBtn white" id="deleteAvatarBtn" onclick="deleteAvatar()">Hapus Foto Profil</button>
+</article>
+<article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balance" class="price">Rp0</div></div><button class="btn pink" onclick="showPage('topup')">Isi Saldo QRIS</button></div><p id="userLine" class="small" style="font-weight:800"></p></article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Panel Pterodactyl Saya</h2><p class="small muted" style="font-weight:800">Akun panel kamu sendiri, server kamu dibuat atas akun ini.</p><div id="panelCred"></div><button class="bigBtn blue" data-action="panel-cred">Lihat Kredensial Panel</button></article>
+<button id="ownerBtn" class="bigBtn blue hidden" onclick="showPage('owner')">Panel Owner<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+<div style="height:12px"></div>
+<button id="logout" class="bigBtn white">Keluar</button>
+<div data-page="owner" class="hidden"><h2 class="sectionTitle">Panel <span>Owner</span></h2><div id="ownerBox"></div></div>
+</div>
+</section>
+</main>
+<nav id="bottom" class="bottom hidden">
+<a data-nav="dashboard" href="/dashboard"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-7h6v7"/></svg></span>Dashboard</a>
+<a data-nav="beli" href="/beli"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.9a1.8 1.8 0 0 0 1.8-1.4L21.5 8H6"/><circle cx="10" cy="21" r="1.2"/><circle cx="18" cy="21" r="1.2"/></svg></span>Beli</a>
+<a data-nav="topup" href="/topup"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg></span>Topup</a>
+<a data-nav="panelserver" href="/panelserver"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 17.5h.01"/></svg></span>Panel</a>
+<a data-nav="saldo" href="/saldo"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg></span>Saldo</a>
+<a data-nav="profile" class="active" href="/profile"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Profile</a>
+</nav>
+<div id="toast" class="toast hidden"></div>
+<script src="/assets/app.js"></script>
+</body>
+</html>

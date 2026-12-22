@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.7.0";
+const VERSION = "1.7.1";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -875,8 +875,12 @@ function parseMultipart(buffer, contentType) {
 function googleRedirectUri() {
   return String(process.env.GOOGLE_REDIRECT_URI || `https://${BASEURL}/auth/google/callback`).trim();
 }
-function redirectHome(res, query) {
-  res.writeHead(302, { Location: "/?" + query, "Cache-Control": "no-store" });
+function safeNextPath(value) {
+  const next = String(value || "");
+  return /^\/(dashboard|beli|topup|panelserver(?:\/[A-Za-z0-9_-]+)?|saldo|profile)$/.test(next) ? next : "/dashboard";
+}
+function redirectHome(res, query, next = "/dashboard") {
+  res.writeHead(302, { Location: safeNextPath(next) + "?" + query, "Cache-Control": "no-store" });
   res.end();
 }
 const oauthStateMemory = new Map();
@@ -885,10 +889,10 @@ async function handleGoogleAuth(req, res, url) {
   const clientId = String(process.env.GOOGLE_CLIENT_ID || "").trim();
   const clientSecret = String(process.env.GOOGLE_CLIENT_SECRET || "").trim();
   if (url.pathname === "/auth/google" && req.method === "GET") {
-    if (!clientId || !clientSecret) return redirectHome(res, "authError=" + encodeURIComponent("Login Google belum dikonfigurasi owner."));
+    if (!clientId || !clientSecret) return redirectHome(res, "authError=" + encodeURIComponent("Login Google belum dikonfigurasi owner."), safeNextPath(url.searchParams.get("next")));
     const state = crypto.randomBytes(32).toString("hex");
-    for (const [k, v] of oauthStateMemory) if (v <= Date.now()) oauthStateMemory.delete(k);
-    oauthStateMemory.set(tokenHash(state), Date.now() + 10 * 60000);
+    for (const [k, v] of oauthStateMemory) if ((v?.expiresAt || v) <= Date.now()) oauthStateMemory.delete(k);
+    oauthStateMemory.set(tokenHash(state), { expiresAt: Date.now() + 10 * 60000, next: safeNextPath(url.searchParams.get("next")) });
     res.setHeader("Set-Cookie", `rc_oauth_state=${state}; ${cookieFlags(req, 600)}`);
     const params = new URLSearchParams({ client_id: clientId, redirect_uri: googleRedirectUri(), response_type: "code", scope: "openid email profile", state, prompt: "select_account" });
     res.writeHead(302, { Location: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString(), "Cache-Control": "no-store" });
@@ -902,7 +906,9 @@ async function handleGoogleAuth(req, res, url) {
       const code = String(url.searchParams.get("code") || "");
       const state = String(url.searchParams.get("state") || "");
       const cookieState = String(cookies(req).rc_oauth_state || "");
-      const stateRecord = oauthStateMemory.get(tokenHash(state)) > Date.now();
+      const stateData = oauthStateMemory.get(tokenHash(state));
+      const stateRecord = (stateData?.expiresAt || stateData) > Date.now();
+      const nextPath = safeNextPath(stateData?.next);
       oauthStateMemory.delete(tokenHash(state));
       if (!code || !state || state !== cookieState || !stateRecord) throw new Error("Sesi login Google tidak valid, coba lagi yaa.");
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
@@ -945,7 +951,7 @@ async function handleGoogleAuth(req, res, url) {
       res.setHeader("Set-Cookie", [sessionCookie, clearState]);
       await saveDb();
       if (user.role !== "creator") setTimeout(() => ensurePteroUser(user).catch((error) => console.error("[PANEL] Auto client key setelah Google gagal: " + error.message)), 250);
-      return redirectHome(res, "login=google");
+      return redirectHome(res, "login=google", nextPath);
     } catch (error) {
       await saveDb().catch(() => {});
       res.setHeader("Set-Cookie", clearState);
@@ -1775,7 +1781,9 @@ const server = http.createServer(async (req, res) => {
     let pathname = "/";
     try { pathname = decodeURIComponent(url.pathname); } catch { return fail(res, 400, "URL tidak valid."); }
     const publicRoot = path.resolve(ROOT, "public");
-    const file = pathname === "/" ? path.join(publicRoot, "index.html") : path.resolve(publicRoot, "." + pathname);
+    const pageRoutes = { "/": "index.html", "/dashboard": "dashboard/index.html", "/beli": "beli/index.html", "/topup": "topup/index.html", "/panelserver": "panelserver/index.html", "/saldo": "saldo/index.html", "/profile": "profile/index.html" };
+    const pageFile = pageRoutes[pathname] || (/^\/panelserver\/[A-Za-z0-9_-]+$/.test(pathname) ? "panelserver/index.html" : null);
+    const file = pageFile ? path.join(publicRoot, pageFile) : path.resolve(publicRoot, "." + pathname);
     if ((file !== publicRoot && !file.startsWith(publicRoot + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
       return res.end("Tidak ditemukan");
