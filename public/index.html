@@ -114,6 +114,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 .toast{position:fixed;left:16px;right:16px;bottom:112px;max-width:588px;margin:auto;background:var(--ink);color:#fff;border:3px solid var(--ink);border-radius:15px;padding:13px;z-index:10;font-weight:800;box-shadow:4px 4px 0 rgba(23,19,12,.35)}
 .profileHead{display:flex;gap:14px;align-items:center}
 .profileHead .avatar{width:72px;height:72px;flex-basis:72px;font-size:22px}
+@media(max-width:380px){.freeBadge{display:none}.iconBtn{display:none}.pill{white-space:normal}.heroText{width:62%}.title .a{font-size:24px}.title .b{font-size:27px}}
 @media(max-width:430px){
 .wrap{padding:12px 11px 4px}.logo{width:54px;flex-basis:54px}.logoBox{height:48px}.title .a{font-size:27px}.title .b{font-size:30px}
 .freeBadge{font-size:14px;padding:6px 8px}.iconBtn{width:40px;height:40px;flex-basis:40px}.avatar{width:44px;height:44px;flex-basis:44px}
@@ -145,7 +146,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 <div class="logo"><div class="logoBox"><span>&lt;/&gt;</span></div><small>ReyCode<i>REYCODE CLOUD</i></small></div>
 <div class="title"><span class="a">ReyCode</span><span class="b">Cloud</span></div>
 <div class="freeBadge" id="freeBadge">Gratis<br>3 Hari<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg></div>
-<button class="iconBtn" onclick="toast('Belum ada notifikasi baru')" aria-label="Notifikasi"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg><i></i></button>
+<button class="iconBtn" onclick="toast('Belum ada notifikasi baru')" aria-label="Notifikasi"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg></button>
 <div class="avatar" id="avatarTop">R</div>
 </header>
 
@@ -187,9 +188,10 @@ input[type=file]{padding:10px;background:#fff8dc}
 </div>
 </section>
 
-<section id="auth" class="card">
+<section id="bootLoad" class="card"><h2 class="sectionTitle" style="margin-top:0">Memuat <span>ReyCode Cloud</span></h2><p class="muted" style="font-weight:800">Tunggu sebentar yaa...</p></section>
+<section id="auth" class="card hidden">
 <h2 class="sectionTitle" id="authTitle" style="margin-top:0">Masuk <span>ReyCode Cloud</span></h2>
-<a class="bigBtn googleBtn" id="googleBtn" href="/auth/google" style="text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4a7.2 7.2 0 0 1 0-4.8L1.3 6.7a12 12 0 0 0 0 10.6l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>Lanjut dengan Google</a>
+<a class="bigBtn googleBtn" id="googleBtn" href="/auth/google" aria-disabled="true" style="text-decoration:none;opacity:.55;pointer-events:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4a7.2 7.2 0 0 1 0-4.8L1.3 6.7a12 12 0 0 0 0 10.6l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>Lanjut dengan Google</a>
 <div class="authDivider">atau pakai email</div>
 <label id="nameWrap" class="hidden">Nama<input id="name" autocomplete="name" placeholder="Nama kamu"></label>
 <label>Email<input id="email" type="email" autocomplete="email" placeholder="email@gmail.com"></label>
@@ -197,7 +199,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 <div style="height:12px"></div>
 <button id="authBtn" class="bigBtn yellow">Masuk<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
 <div style="height:10px"></div>
-<button id="switchAuth" class="bigBtn white">Daftar Akun Baru</button><p class="authNote">Akun Google dengan email yang sama akan terhubung ke akun ReyCode Cloud yang sudah ada.</p>
+<button id="switchAuth" class="bigBtn white">Daftar Akun Baru</button><p class="authNote">Akun Google terverifikasi bisa terhubung ke akun yang sama. Trial gratis dan panel pribadi khusus email terverifikasi Google.</p>
 </section>
 
 <section id="loadError" class="card hidden"><h2 class="sectionTitle" style="margin-top:0">Gagal <span>Memuat</span></h2><p id="loadErrorMsg" style="font-weight:800"></p><p class="muted">Ini bukan masalah login, servernya lagi tidak bisa dihubungi.</p><button class="bigBtn yellow" data-action="retry-load">Coba Lagi<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></section>
@@ -215,7 +217,7 @@ input[type=file]{padding:10px;background:#fff8dc}
 <div class="dash">- - -&gt;</div>
 <div class="step"><div class="stepNum play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div><b>Bot Online!</b><small>Siap dipakai 24 jam</small></div>
 </div>
-<div class="statusLine"><i></i>Status Bot: <span style="color:var(--green)">Online 24 Jam</span></div>
+<div class="statusLine"><i></i>Panel siap dipakai <span style="color:var(--green)">24 Jam</span></div>
 </article>
 <h2 class="sectionTitle">Paket <span>Lainnya</span></h2>
 <div id="packagesRest"></div>
@@ -262,11 +264,12 @@ let detailState=null,currentDir='/',currentFiles=[],filesServerId=null;
 let currentOrder=null,lastOrderSig='',orderPoll=null,orderPollCount=0,orderChecking=false;
 let consoleGen=0,consoleServerId=null,consoleRetry=0,consoleTimer=null,consoleManualClose=false;
 let fileMenuIndex=-1,editorPath='';
-let ownerLoaded=false,ownerData=null,ownerLoading=false,toastTimer=null,uploadXhr=null,renewArmedUntil=0;
+let ownerLoaded=false,ownerData=null,ownerLoading=false,toastTimer=null,uploadXhr=null,renewArmedUntil=0,renewSnapshot=null,filesSeq=0,tabSeq=0,startupSeq=0,resourceSeq=0,panelPasswordCache="";
 const busyKeys=new Set();
 const giftIcon=`<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg>`,arrowIcon=`<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>`,fileIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h6M9 17h6"/></svg>`,folderIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3z"/></svg>`,uploadIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4m0 0-5 5m5-5 5 5"/><path d="M4 17v3h16v-3"/></svg>`;
 const $=id=>document.getElementById(id),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function safeUrl(u){const s=String(u||'').trim();return /^https?:\/\//i.test(s)||/^data:image\//i.test(s)?s:''}
+function safeUrl(u){const s=String(u||'').trim();return /^https:\/\//i.test(s)||/^data:image\//i.test(s)?s:''}
+function safeHttps(u){const s=String(u||'').trim();return /^https:\/\//i.test(s)?s:''}
 function fmtDate(v){const d=new Date(v);return isNaN(d)?'-':d.toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 function fmtBytes(n){n=Number(n||0);if(!n)return '0 B';const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return (i?n.toFixed(n>=100?0:1):n)+' '+u[i]}
 function fmtGB(mb){const v=Number(mb||0)/1024;return (Number.isInteger(v)?v:v.toFixed(1))+'GB'}
@@ -293,29 +296,32 @@ finally{clearTimeout(timer)}}
 async function guard(key,btn,label,fn){if(busyKeys.has(key))return;busyKeys.add(key);let old='';
 if(btn){old=btn.innerHTML;btn.disabled=true;if(label)btn.innerHTML=esc(label)}
 try{return await fn()}finally{busyKeys.delete(key);if(btn&&document.contains(btn)){btn.disabled=false;if(label)btn.innerHTML=old}}}
-async function load(){try{state=await api('/api/me');$('loadError').classList.add('hidden');
+async function load(){try{state=await api('/api/me');$('bootLoad')?.classList.add('hidden');$('loadError').classList.add('hidden');
 if(!currentOrder&&state.orders?.length){const pending=state.orders.find(o=>o.status==='pending');if(pending)currentOrder=pending}
 if(currentOrder&&state.orders?.length){const fresh=state.orders.find(o=>o.id===currentOrder.id);if(fresh)currentOrder=fresh}
 render();if(currentOrder?.status==='pending')startOrderPoll();return true}
-catch(e){if(e.status===401||e.status===403){state=null;$('app').classList.add('hidden');$('bottom').classList.add('hidden');$('loadError').classList.add('hidden');$('auth').classList.remove('hidden');checkGoogle()}
+catch(e){if(e.status===401||e.status===403){state=null;$('bootLoad')?.classList.add('hidden');$('app').classList.add('hidden');$('bottom').classList.add('hidden');$('loadError').classList.add('hidden');$('auth').classList.remove('hidden');checkGoogle()}
 else if(state){toast(e.message)}
-else{$('auth').classList.add('hidden');$('loadErrorMsg').textContent=e.message;$('loadError').classList.remove('hidden')}return false}}
-async function checkGoogle(){try{const r=await api('/status');if(r.configured&&r.configured.google===false){const b=$('googleBtn');b.removeAttribute('href');b.setAttribute('aria-disabled','true');b.style.opacity='.55';b.style.pointerEvents='none';const n=document.querySelector('.authNote');if(n)n.textContent='Login Google belum aktif, masuk pakai email dulu yaa.'}}catch{}}
+else{$('bootLoad')?.classList.add('hidden');$('auth').classList.add('hidden');$('loadErrorMsg').textContent=e.message;$('loadError').classList.remove('hidden')}return false}}
+async function checkGoogle(){const b=$('googleBtn');try{const r=await api('/status');
+if(r.configured&&r.configured.google){b.href='/auth/google';b.removeAttribute('aria-disabled');b.style.opacity='';b.style.pointerEvents=''}
+else{b.removeAttribute('href');b.setAttribute('aria-disabled','true');b.style.opacity='.55';b.style.pointerEvents='none';const n=document.querySelector('.authNote');if(n)n.textContent='Login Google belum aktif, masuk pakai email dulu yaa.'}}
+catch{b.removeAttribute('href');b.setAttribute('aria-disabled','true');const n=document.querySelector('.authNote');if(n)n.textContent='Status Google belum bisa dicek, masuk pakai email dulu yaa.'}}
 function serverIcon(color){return `<svg width="52" height="52" viewBox="0 0 52 52"><rect x="5" y="7" width="42" height="15" rx="5" fill="#fff" stroke="#17130c" stroke-width="3"/><rect x="5" y="27" width="42" height="15" rx="5" fill="#fff" stroke="#17130c" stroke-width="3"/><circle cx="13" cy="14.5" r="2.6" fill="${color}"/><circle cx="13" cy="34.5" r="2.6" fill="${color}"/><path d="M21 14.5h17M21 34.5h17" stroke="#17130c" stroke-width="3" stroke-linecap="round"/><path d="M40 36l-5 8h4l-3 6 9-9h-5l4-5z" fill="#ffd21f" stroke="#17130c" stroke-width="1.6"/></svg>`}
 function packCard(p,i){const colors=[['blue','#1477e6','pink','yellow'],['pink','#ff5c9e','blue','pink'],['yellow','#f5b800','blue','blue'],['green','#12b76a','pink','yellow']];
 const c=colors[i%colors.length],isNano=p.id==='nano',trialAvail=isNano&&!state.user.trialUsed;
 const price=billing==='monthly'?p.monthly:p.hourly,per=billing==='monthly'?'/bulan':'/jam';
 const btn=trialAvail?`<button class="bigBtn yellow" data-action="buy" data-package="${esc(p.id)}" data-billing="trial">${giftIcon} Coba Gratis 3 Hari${arrowIcon}</button>`:`<button class="bigBtn ${c[3]}" data-action="buy" data-package="${esc(p.id)}" data-billing="${billing}">${giftIcon} Pilih Paket${arrowIcon}</button>`;
-return `<article class="card pack"><div class="packHead"><div class="packIcon ${c[0]}">${serverIcon(c[1])}</div><div><div class="packName">${esc(p.name)}</div><div class="packRam">RAM ${fmtGB(p.ram)}</div></div><div class="packPrice">${isNano?'<span class="best">PALING LARIS</span>':''}<div class="price ${c[2]}">${rp(price)}</div><div class="per">${per}</div></div></div><div class="chips"><span class="chip c1"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4M12 7V4M17 7V4M7 20v-3M12 20v-3M17 20v-3"/></svg> RAM ${fmtGB(p.ram)}</span><span class="chip c2"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg> CPU ${p.cpu}%</span><span class="chip c3"><svg class="svgIcon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg> Disk ${fmtGB(p.disk)}</span></div>${btn}${isNano&&state.user.trialUsed?'<p class="small muted" style="text-align:center;margin:10px 0 0">Gratis 3 hari sudah dipakai, paket ini bisa dibeli seperti biasa.</p>':''}</article>`}
+return `<article class="card pack"><div class="packHead"><div class="packIcon ${c[0]}">${serverIcon(c[1])}</div><div><div class="packName">${esc(p.name)}</div><div class="packRam">RAM ${fmtGB(p.ram)}</div></div><div class="packPrice">${isNano?'<span class="best">PALING LARIS</span>':''}<div class="price ${c[2]}">${rp(price)}</div><div class="per">${per}</div></div></div><div class="chips"><span class="chip c1"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4M12 7V4M17 7V4M7 20v-3M12 20v-3M17 20v-3"/></svg> RAM ${fmtGB(p.ram)}</span><span class="chip c2"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg> CPU ${Number(p.cpu)||0}%</span><span class="chip c3"><svg class="svgIcon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg> Disk ${fmtGB(p.disk)}</span></div>${btn}${isNano&&state.user.trialUsed?'<p class="small muted" style="text-align:center;margin:10px 0 0">Gratis 3 hari sudah dipakai, paket ini bisa dibeli seperti biasa.</p>':''}</article>`}
 function renderPackages(){if(!state)return;const order=['nano','mini','basic','standard','pro','ultra'];
 const packs=[...state.packages].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
-$('packagesMain').innerHTML=packs.slice(0,2).map((p,i)=>packCard(p,i)).join('');
+$('packagesMain').innerHTML=packs.length?packs.slice(0,2).map((p,i)=>packCard(p,i)).join(''):'<article class="card"><b>Paket belum tersedia.</b></article>';
 $('packagesRest').innerHTML=packs.slice(2).map((p,i)=>packCard(p,i+2)).join('')}
-function render(){const u=state.user;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottom').classList.remove('hidden');
+function render(){state.packages=Array.isArray(state.packages)?state.packages:[];state.servers=Array.isArray(state.servers)?state.servers:[];state.transactions=Array.isArray(state.transactions)?state.transactions:[];const u=state.user;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottom').classList.remove('hidden');
 $('balance').textContent=rp(u.balance);$('balance2').textContent=rp(u.balance);$('role').textContent=u.role;$('role2').textContent=u.role;$('userLine').textContent=u.name+' • '+u.email;
 $('profileName').textContent=u.name;$('profileEmail').textContent=u.email;
 $('freeBadge').classList.toggle('hidden',Boolean(u.trialUsed));
-const initial=(u.name||'R').trim().charAt(0).toUpperCase();const avatarUrl=safeUrl(u.avatar);const avatarHtml=avatarUrl?`<img src="${esc(avatarUrl)}" alt="">`:esc(initial);
+const initial=(u.name||'R').trim().charAt(0).toUpperCase();const avatarUrl=safeUrl(u.avatar);const avatarHtml=avatarUrl?`<img src="${esc(avatarUrl)}" alt="" onerror="this.parentNode.textContent='${esc(initial)}'">`:esc(initial);
 $('avatarTop').innerHTML=avatarHtml;$('avatarProfile').innerHTML=avatarHtml;$('avatarTop').classList.toggle('hasPhoto',Boolean(avatarUrl));$('avatarProfile').classList.toggle('hasPhoto',Boolean(avatarUrl));
 $('ownerBtn').classList.toggle('hidden',u.role!=='creator');
 renderPackages();
@@ -338,22 +344,22 @@ function openBuy(packageId,bill){const p=state.packages.find(x=>x.id===packageId
 if(bill==='trial'&&state.user.trialUsed){toast('Gratis 3 hari sudah dipakai yaa.');bill=billing}
 closeConsole();selected={packageId,billing:bill};detailState={type:'buy',packageId,billing:bill};showPage('panel');
 const price=bill==='trial'?0:bill==='monthly'?p.monthly:p.hourly;const kurang=price>state.user.balance;
-$('detail').innerHTML=`<article class="card saldoCard"><h2 class="sectionTitle" style="margin-top:0">Buat Server ${esc(p.name)}</h2><p style="font-weight:900">${bill==='trial'?'Gratis 3 hari':bill==='monthly'?rp(p.monthly)+'/bulan':rp(p.hourly)+'/jam pertama'} • RAM ${fmtGB(p.ram)} • CPU ${p.cpu}% • Disk ${fmtGB(p.disk)}</p><p class="small" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}${price?' • harga '+rp(price):''}</p>${kurang?`<p class="small" style="font-weight:900;color:#b42318">Saldo kurang ${rp(price-state.user.balance)}. Isi saldo dulu yaa.</p><button class="bigBtn pink" data-action="go-saldo">Isi Saldo QRIS${arrowIcon}</button><div style="height:10px"></div>`:''}<label>Nama server<input id="serverName" maxlength="60" value="${esc(state.user.name)} Server"></label><label>Runtime<select id="runtime"><option value="node">Node.js</option><option value="python">Python</option><option value="golang">Golang</option></select></label><div style="height:14px"></div><button class="bigBtn pink" data-action="confirm-buy" ${kurang?'disabled':''}>Buat Server${arrowIcon}</button></article>`;
+$('detail').innerHTML=`<article class="card saldoCard"><h2 class="sectionTitle" style="margin-top:0">Buat Server ${esc(p.name)}</h2><p style="font-weight:900">${bill==='trial'?'Gratis 3 hari':bill==='monthly'?rp(p.monthly)+'/bulan':rp(p.hourly)+'/jam pertama'} • RAM ${fmtGB(p.ram)} • CPU ${Number(p.cpu)||0}% • Disk ${fmtGB(p.disk)}</p><p class="small" id="buyBalance" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}${price?' • harga '+rp(price):''}</p>${kurang?`<p class="small" style="font-weight:900;color:#b42318">Saldo kurang ${rp(price-state.user.balance)}. Isi saldo dulu yaa.</p><button class="bigBtn pink" data-action="go-saldo">Isi Saldo QRIS${arrowIcon}</button><div style="height:10px"></div>`:''}<label>Nama server<input id="serverName" maxlength="60" value="${esc(state.user.name)} Server"></label><label>Runtime<select id="runtime"><option value="node">Node.js</option><option value="python">Python</option><option value="golang">Golang</option></select></label><div style="height:14px"></div><button class="bigBtn pink" data-action="confirm-buy" ${kurang?'disabled':''}>Buat Server${arrowIcon}</button></article>`;
 $('detail').scrollIntoView({behavior:'smooth',block:'start'})}
-async function buy(btn){if(!selected)return;const name=$('serverName')?.value.trim();if(!name)return toast('Nama server wajib diisi yaa.');
+async function buy(btn){if(!selected||btn?.disabled)return;const pack=state.packages.find(x=>x.id===selected.packageId);const price=selected.billing==='trial'?0:selected.billing==='monthly'?pack?.monthly:pack?.hourly;if(price>state.user.balance)return toast('Saldo kurang, isi saldo dulu yaa.');const name=$('serverName')?.value.trim();if(!name)return toast('Nama server wajib diisi yaa.');
 await guard('buy',btn,'Membuat server...',async()=>{try{const r=await api('/api/servers/buy',{method:'POST',body:JSON.stringify({...selected,name,runtime:$('runtime').value})});
 toast('Server dibuat');selected=null;detailState=null;$('detail').innerHTML='';await load();showPage('panel');
 if(r?.server?.id)openServer(r.server.id)}catch(e){toast(e.message)}})}
-async function topup(btn){const amount=Number($('topupAmount').value);
+async function topup(btn){if(btn?.disabled||state?.configured?.meldapay===false)return toast('Pembayaran QRIS belum aktif yaa.');const amount=Number($('topupAmount').value);
 if(!Number.isInteger(amount)||amount<5000||amount>1000000)return toast('Nominal Rp5.000 sampai Rp1.000.000 yaa.');
 await guard('topup',btn,'Membuat QRIS...',async()=>{try{const r=await api('/api/topup',{method:'POST',body:JSON.stringify({amount})});
 currentOrder=r.order;lastOrderSig='';renderOrder(true);startOrderPoll()}catch(e){toast(e.message)}})}
 function orderStatusInfo(o){if(o.status==='paid')return{label:'Lunas',cls:'ok'};if(o.status==='expired')return{label:'Kedaluwarsa',cls:'bad'};
 if(o.status==='failed'||o.status==='cancelled')return{label:'Gagal',cls:'bad'};return{label:'Menunggu pembayaran',cls:'warn'}}
 function renderOrder(force){const box=$('qris');if(!box)return;if(!currentOrder){box.innerHTML='';lastOrderSig='';return}
-const o=currentOrder,sig=[o.id,o.status,o.total,o.qrisImage,o.qrString,o.paymentLink].join('|');
+const o=currentOrder;if(o.status==='pending'&&o.expiredAt&&Date.parse(o.expiredAt)<=Date.now()){o.status='expired';stopOrderPoll()}const sig=[o.id,o.status,o.total,o.qrisImage,o.qrString,o.paymentLink].join('|');
 if(!force&&sig===lastOrderSig&&box.innerHTML)return;lastOrderSig=sig;
-const st=orderStatusInfo(o),img=safeUrl(o.qrisImage),link=safeUrl(o.paymentLink),pending=o.status==='pending';
+const st=orderStatusInfo(o),img=safeUrl(o.qrisImage),link=safeHttps(o.paymentLink),pending=o.status==='pending';
 box.innerHTML=`<div class="orderBox"><div class="row"><p style="font-weight:900;margin:0">Total bayar <b>${rp(o.total)}</b>${o.fee?`<br><span class="small muted">Saldo masuk ${rp(o.amount)} • fee ${rp(o.fee)}</span>`:''}</p><span class="badge ${st.cls}">${st.label}</span></div>
 ${o.expiredAt&&pending?`<p class="small muted" style="font-weight:800">QRIS berlaku sampai ${fmtDate(o.expiredAt)}</p>`:''}
 ${pending&&img?`<img class="qr" src="${esc(img)}" alt="QRIS" onerror="this.classList.add('hidden');document.getElementById('qrFallback').classList.remove('hidden')">`:''}
@@ -367,8 +373,7 @@ ${pending?`<div style="height:12px"></div><button class="bigBtn green" data-acti
 </div>`}
 function stopOrderPoll(){if(orderPoll)clearInterval(orderPoll);orderPoll=null;orderPollCount=0}
 function startOrderPoll(){stopOrderPoll();if(!currentOrder||currentOrder.status!=='pending')return;
-orderPoll=setInterval(()=>{orderPollCount++;if(orderPollCount>100||!currentOrder||currentOrder.status!=='pending')return stopOrderPoll();
-if(!document.hidden)checkOrder(currentOrder.id,null,true)},6000)}
+orderPoll=setInterval(()=>{if(!currentOrder||currentOrder.status!=='pending')return stopOrderPoll();if(document.hidden)return;orderPollCount++;if(currentOrder.expiredAt&&Date.parse(currentOrder.expiredAt)<=Date.now()){currentOrder.status='expired';stopOrderPoll();renderOrder(true);return}if(orderPollCount>300)return stopOrderPoll();checkOrder(currentOrder.id,null,true)},6000)}
 async function checkOrder(id,btn,quiet){if(orderChecking)return;orderChecking=true;
 const run=async()=>{try{const r=await api('/api/topup/'+encodeURIComponent(id));currentOrder=r.order;
 if(r.order.status==='paid'){stopOrderPoll();toast('Saldo masuk');await load()}
@@ -378,24 +383,25 @@ try{if(btn)await guard('check-order',btn,'Mengecek...',run);else await run()}fin
 function detailMetaHtml(s){const st=statusInfo(s),port=serverPort(s);
 return `<span class="badge ${st.cls}" id="dStatus">${esc(st.label)}</span> <span class="badge">${esc(s.packageName||s.packageId)}</span> <span class="badge">${runtimeLabel(s.runtime)}</span> <span class="badge">${billingLabel(s.billing)}</span>${port?` <span class="badge">Port ${esc(port)}</span>`:''}
 <p class="small" style="font-weight:800" id="dExpiry">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}${s.nextChargeAt&&s.billing==='hourly'?'<br>Potongan berikutnya '+fmtDate(s.nextChargeAt):''}</p>`}
-function updateDetailMeta(){if(!detailState||detailState.type!=='server'||!state)return;
+function updateDetailMeta(){if(detailState?.type==='buy'&&state){const p=state.packages.find(x=>x.id===detailState.packageId);const price=detailState.billing==='trial'?0:detailState.billing==='monthly'?p?.monthly:p?.hourly;const btn=document.querySelector('[data-action="confirm-buy"]');if(btn)btn.disabled=price>state.user.balance;const bal=$('buyBalance');if(bal)bal.textContent='Saldo kamu '+rp(state.user.balance)+(price?' • harga '+rp(price):'');return}
+if(!detailState||detailState.type!=='server'||!state)return;
 const s=state.servers.find(x=>x.id===detailState.id);
 if(!s){closeConsole();detailState=null;$('detail').innerHTML='';return}
-const meta=$('dMeta');if(meta)meta.innerHTML=detailMetaHtml(s)}
+const meta=$('dMeta');if(meta)meta.innerHTML=detailMetaHtml(s);if($('dTitle'))$('dTitle').textContent=s.name;if($('deleteName'))$('deleteName').textContent=s.name;if($('setName')&&document.activeElement!==$('setName'))$('setName').value=s.name}
 function openServer(id){const s=state.servers.find(x=>x.id===id);if(!s)return toast('Server tidak ditemukan, muat ulang yaa.');
 if(consoleServerId!==id)closeConsole();
 detailState={type:'server',id};currentDir='/';filesServerId=id;renewArmedUntil=0;
 const p=state.packages.find(x=>x.id===s.packageId)||{};
 const renewDefault=s.billing==='hourly'?'hourly':'monthly';
-$('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" style="margin-top:0">${esc(s.name)}</h2><div id="dMeta">${detailMetaHtml(s)}</div><p id="resource" class="small muted">Memuat resource...</p>
+$('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" id="dTitle" style="margin-top:0">${esc(s.name)}</h2><div id="dMeta">${detailMetaHtml(s)}</div><p id="resource" class="small muted">Memuat resource...</p>
 <div class="choiceRow"><button class="btn green" data-action="power" data-signal="start">Start</button><button class="btn danger" data-action="power" data-signal="stop">Stop</button><button class="btn" data-action="power" data-signal="restart">Restart</button><button class="btn ghost" data-action="power" data-signal="kill">Kill</button><button class="btn ghost" data-action="refresh-resource">Refresh</button></div>
-<div class="panelTabs" id="panelTabs">${['console','files','databases','schedules','users','backups','network','startup','settings'].map((t,i)=>`<button data-action="panel-tab" data-tab="${t}" class="${i===0?'active':''}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div><div data-tabpanel="console"><h2 class="sectionTitle" style="font-size:23px">Console</h2><p class="small consoleStatus"><span id="consoleDot" class="dot warn"></span><span id="consoleStatus">Menghubungkan...</span> <button class="btn ghost smallBtn hidden" id="consoleReconnect" data-action="console-reconnect">Sambungkan Lagi</button></p><div id="console" class="console">Menghubungkan...</div>
+<div class="panelTabs" id="panelTabs" role="tablist">${['console','files','databases','schedules','users','backups','network','startup','settings'].map((t,i)=>`<button role="tab" aria-selected="${i===0}" data-action="panel-tab" data-tab="${t}" class="${i===0?'active':''}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div><div data-tabpanel="console"><h2 class="sectionTitle" style="font-size:23px">Console</h2><p class="small consoleStatus"><span id="consoleDot" class="dot warn"></span><span id="consoleStatus">Menghubungkan...</span> <button class="btn ghost smallBtn hidden" id="consoleReconnect" data-action="console-reconnect">Sambungkan Lagi</button></p><div id="console" class="console">Menghubungkan...</div>
 <label>Command<input id="command" placeholder="Ketik command lalu Enter" autocomplete="off"></label><div style="height:10px"></div><button class="bigBtn blue" data-action="send-command">Kirim Command</button>
 </div><div data-tabpanel="files" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Files</h2><div id="crumb" class="crumb"></div><div id="files">Memuat...</div>
 <label>Upload project/file<input id="upload" type="file"></label><div id="uploadProgress" class="hidden"><div class="progressWrap"><div id="uploadBar" class="progressBar"></div></div><p class="small" style="font-weight:900" id="uploadText">0%</p></div>
 <div style="height:10px"></div><div class="row"><button class="bigBtn yellow" style="flex:1" data-action="upload">${uploadIcon} Upload</button><button class="btn danger hidden" id="uploadCancel" data-action="upload-cancel">Batal</button></div>
 </div><div data-tabpanel="databases" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Databases</h2><div id="tabDatabases">Memuat...</div><label>Nama database<input id="dbName" placeholder="nama_database"></label><div style="height:8px"></div><button class="bigBtn green" data-action="db-create">Buat Database</button></div>
-<div data-tabpanel="schedules" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Schedules</h2><div id="tabSchedules">Memuat...</div><label>Nama schedule<input id="schName" placeholder="Restart harian"></label><label>Menit<input id="schMinute" value="0"></label><label>Jam<input id="schHour" value="0"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sch-create">Buat Schedule</button></div>
+<div data-tabpanel="schedules" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Schedules</h2><div id="tabSchedules">Memuat...</div><label>Nama schedule<input id="schName" placeholder="Restart harian"></label><label>Menit<input id="schMinute" value="0"></label><label>Jam<input id="schHour" value="0"></label><label>Aksi<select id="schAction"><option value="restart">Restart server</option><option value="start">Start server</option><option value="stop">Stop server</option><option value="command">Kirim command</option><option value="backup">Buat backup</option></select></label><label id="schPayloadWrap" class="hidden">Command<input id="schPayload" placeholder="Command console"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sch-create">Buat Schedule</button></div>
 <div data-tabpanel="users" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Users</h2><div id="tabUsers">Memuat...</div><label>Email subuser<input id="subEmail" type="email" placeholder="email teman"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sub-create">Tambah User</button></div>
 <div data-tabpanel="backups" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Backups</h2><div id="tabBackups">Memuat...</div><label>Nama backup<input id="bakName" placeholder="Backup saya"></label><div style="height:8px"></div><button class="bigBtn green" data-action="bak-create">Buat Backup</button></div>
 <div data-tabpanel="network" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Network</h2><div id="tabNetwork">Memuat...</div><button class="bigBtn green" data-action="net-create">Tambah Allocation</button></div>
@@ -403,43 +409,45 @@ $('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" style="mar
 </div><div data-tabpanel="settings" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Settings</h2><label>Nama server<input id="setName" value="${esc(s.name)}"></label><div style="height:8px"></div><button class="bigBtn blue" data-action="set-rename">Simpan Nama</button><div style="height:10px"></div><button class="bigBtn white" data-action="set-reinstall" style="color:#b42318">Reinstall Server</button><h2 class="sectionTitle" style="font-size:23px">Perpanjang Server</h2><label>Pilihan perpanjangan<select id="renewBilling"><option value="monthly" ${renewDefault==='monthly'?'selected':''}>1 bulan • ${rp(p.monthly)}</option><option value="hourly" ${renewDefault==='hourly'?'selected':''}>1 jam • ${rp(p.hourly)}</option></select></label>
 <p class="small muted" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}. Perpanjangan dipotong dari saldo.</p><div style="height:8px"></div><button class="bigBtn green" data-action="renew">Perpanjang${arrowIcon}</button>
 <div class="dangerZone"><h2 class="sectionTitle" style="font-size:23px;margin-top:0;color:#b42318">Hapus Server</h2><p class="small" style="font-weight:800">Server dan semua file di dalamnya dihapus permanen, tidak bisa dikembalikan.</p><button class="bigBtn white" data-action="delete-ask" style="color:#b42318">Hapus Server</button>
-<div id="deleteConfirm" class="hidden"><p style="font-weight:900;color:#b42318">Yakin hapus ${esc(s.name)}?</p><div class="choiceRow"><button class="btn danger" data-action="delete-confirm">Ya, Hapus Permanen</button><button class="btn ghost" data-action="delete-cancel">Batal</button></div></div></div></div>
+<div id="deleteConfirm" class="hidden"><p style="font-weight:900;color:#b42318">Yakin hapus <span id="deleteName">${esc(s.name)}</span>?</p><div class="choiceRow"><button class="btn danger" data-action="delete-confirm">Ya, Hapus Permanen</button><button class="btn ghost" data-action="delete-cancel">Batal</button></div></div></div></div>
 </article>`;
 $('detail').scrollIntoView({behavior:'smooth',block:'start'});
 loadResources(id);loadFiles(id,'/');loadStartup(id);connectConsole(id)}
-async function loadResources(id){try{const r=await api(`/api/servers/${encodeURIComponent(id)}/resources`);
-const res=r.resources||{};if(detailState?.id!==id||!$('resource'))return r.current_state;
+async function loadResources(id){const seq=++resourceSeq;try{const r=await api(`/api/servers/${encodeURIComponent(id)}/resources`);
+const res=r.resources||{};if(seq!==resourceSeq||detailState?.id!==id||!$('resource'))return r.current_state;
 const stateLabel={running:'Berjalan',offline:'Berhenti',starting:'Menyalakan',stopping:'Mematikan'}[r.current_state]||r.current_state||'-';
 $('resource').textContent=`${stateLabel} • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''}${res.network_rx_bytes!=null?' • Net masuk '+fmtBytes(res.network_rx_bytes)+' keluar '+fmtBytes(res.network_tx_bytes):''}`;return r.current_state}catch(e){if(detailState?.id===id&&$('resource'))$('resource').textContent=e.message;return null}}
-async function loadStartup(id){try{const r=await api(`/api/servers/${encodeURIComponent(id)}/startup`);
-if(detailState?.id!==id||!$('startup'))return;
-$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p class="small" style="font-weight:800;word-break:break-all">${esc(r.invocation||'-')}</p>`+(r.variables||[]).map(v=>`<div class="txRow small"><span>${esc(v.env)}</span><b style="word-break:break-all;text-align:right">${esc(v.value)}</b></div>`).join('')}
-catch{if(detailState?.id===id&&$('startup'))$('startup').innerHTML=''}} 
+async function loadStartup(id){const seq=++startupSeq;try{const r=await api(`/api/servers/${encodeURIComponent(id)}/startup`);
+if(seq!==startupSeq||detailState?.id!==id||!$('startup'))return;
+$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p class="small" style="font-weight:800;word-break:break-all">${esc(r.invocation||'-')}</p>`+(r.variables||[]).map(v=>v.editable&&v.value!=='••••••'?`<label>${esc(v.env)}<input data-startup-var="${esc(v.env)}" value="${esc(v.value??'')}"></label><div style="height:6px"></div><button class="btn ghost smallBtn" data-action="startup-save" data-key="${esc(v.env)}">Simpan ${esc(v.env)}</button>`: `<div class="txRow small"><span>${esc(v.env)}</span><b style="word-break:break-all;text-align:right">${esc(v.value)}</b></div>`).join('')}
+catch(e){if(seq===startupSeq&&detailState?.id===id&&$('startup'))$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="startup-retry">Coba Lagi</button>`}} 
 function parentDir(dir){if(dir==='/')return '/';const parts=dir.split('/').filter(Boolean);parts.pop();return '/'+parts.join('/')}
 function renderCrumb(){const el=$('crumb');if(!el)return;const parts=currentDir.split('/').filter(Boolean);let acc='';
 el.innerHTML=`<button class="btn ghost smallBtn" data-action="file-dir" data-dir="/">/</button>`+parts.map(part=>{acc+='/'+part;return `<span class="muted">/</span><button class="btn ghost smallBtn" data-action="file-dir" data-dir="${esc(acc)}">${esc(part)}</button>`}).join('')
 +(currentDir!=='/'?` <button class="btn smallBtn" data-action="file-up">Naik</button>`:'')}
-async function loadFiles(id,dir){if((dir||'/')!==currentDir||filesServerId!==id)fileMenuIndex=-1;filesServerId=id;currentDir=dir||'/';renderCrumb();
+async function loadFiles(id,dir){const seq=++filesSeq;const targetDir=dir||'/';if(targetDir!==currentDir||filesServerId!==id)fileMenuIndex=-1;filesServerId=id;currentDir=targetDir;renderCrumb();
 const box=$('files');if(box)box.innerHTML='<p class="muted" style="font-weight:800">Memuat file...</p>';
-try{const r=await api(`/api/servers/${encodeURIComponent(id)}/files?directory=${encodeURIComponent(currentDir)}`);
-if(detailState?.id!==id||filesServerId!==id)return;
+try{const r=await api(`/api/servers/${encodeURIComponent(id)}/files?directory=${encodeURIComponent(targetDir)}`);
+if(seq!==filesSeq||detailState?.id!==id||filesServerId!==id||currentDir!==targetDir)return;
 currentFiles=[...(r.files||[])].sort((a,b)=>(a.is_file===b.is_file?String(a.name).localeCompare(String(b.name)):a.is_file?1:-1));
-if(!currentFiles.length){$('files').innerHTML='<p class="muted" style="font-weight:800">Folder kosong.</p>';return}
+renderFilesList()}
+catch(e){if(seq===filesSeq&&detailState?.id===id&&$('files'))$('files').innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="files-retry">Coba Lagi</button>`}}
+function renderFilesList(){if(!$('files'))return;
+if(!currentFiles.length){$('files').innerHTML='<p class="muted" style="font-weight:800">Folder kosong.</p><div id="fileEditor"></div>';return}
 $('files').innerHTML=currentFiles.map((f,i)=>{const archive=f.is_file&&/\.(zip|tar\.gz|tgz|tar)$/i.test(f.name);
 const textFile=f.is_file&&/\.(txt|js|json|md|html|css|py|go|yml|yaml|toml|ini|cfg|env|sh|xml|csv|log)$/i.test(f.name);
 const nameHtml=f.is_file?`<span class="fileName">${fileIcon} <b>${esc(f.name)}</b></span>`:`<button class="folderBtn" data-action="file-open" data-index="${i}"><span class="fileName">${folderIcon} <b>${esc(f.name)}</b></span></button>`;
 const menu=fileMenuIndex===i?`<div class="fileMenu">${archive?`<button data-action="extract" data-index="${i}">Unarchive</button>`:''}<button data-action="file-archive" data-index="${i}">Archive</button><button data-action="file-rename" data-index="${i}">Rename</button>${f.is_file?`<button data-action="file-download" data-index="${i}">Download</button>`:''}${textFile?`<button data-action="file-edit" data-index="${i}">Edit</button>`:''}<button class="danger" data-action="file-delete" data-index="${i}">Delete</button><span id="renameBox${i}"></span></div>`:'';
-return `<div class="txRow"><span style="min-width:0;word-break:break-all">${nameHtml}${f.is_file&&f.size!=null?`<br><span class="small muted">${fmtBytes(f.size)}${f.modified_at?' • '+fmtDate(f.modified_at):''}</span>`:''}</span><button class="dotsBtn" data-action="file-menu" data-index="${i}" aria-label="Menu file">⋮</button></div>${menu}`}).join('')+'<div id="fileEditor"></div>'}
-catch(e){if(detailState?.id===id&&$('files'))$('files').innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="files-retry">Coba Lagi</button>`}}
+return `<div class="txRow"><span style="min-width:0;word-break:break-all">${nameHtml}${f.is_file&&f.size!=null?`<br><span class="small muted">${fmtBytes(f.size)}${f.modified_at?' • '+fmtDate(f.modified_at):''}</span>`:''}</span><button class="dotsBtn" data-action="file-menu" data-index="${i}" aria-label="Menu ${esc(f.name)}" aria-expanded="${fileMenuIndex===i}">⋮</button></div>${menu}`}).join('')+'<div id="fileEditor"></div>'}
 function setConsoleStatus(text,cls){const s=$('consoleStatus'),d=$('consoleDot');if(s)s.textContent=text;if(d)d.className='dot '+(cls||'warn');
 const rb=$('consoleReconnect');if(rb)rb.classList.toggle('hidden',cls!=='bad')}
-function appendConsole(text){const el=$('console');if(!el)return;const clean=String(text??'').replace(/\x1b\[[0-9;]*m/g,'');
+function appendConsole(text){const el=$('console');if(!el)return;const clean=String(text??'').replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g,'').replace(/\x1b\][^\x07]*(\x07|\x1b\\)/g,'').replace(/\r/g,'');
 const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<80;
 if(['Menghubungkan...','Server berhenti, tekan Start yaa.'].includes(el.textContent))el.textContent='';
 el.textContent=(el.textContent+clean+'\n').slice(-30000);if(nearBottom)el.scrollTop=el.scrollHeight}
 function closeConsole(){consoleManualClose=true;consoleGen++;clearTimeout(consoleTimer);consoleTimer=null;consoleRetry=0;
 if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch{}ws=null}consoleServerId=null}
-function setStoppedConsole(){setConsoleStatus('Server berhenti','bad');const el=$('console');if(el&&(!el.textContent||el.textContent==='Menghubungkan...'))el.textContent='Server berhenti, tekan Start yaa.'}
+function setStoppedConsole(){setConsoleStatus('Server berhenti','bad');const el=$('console');if(el&&(!el.textContent||el.textContent==='Menghubungkan...'||el.textContent.includes('Koneksi console ke Wings bermasalah')))el.textContent='Server berhenti, tekan Start yaa.'}
 async function connectConsole(id){const gen=++consoleGen;consoleServerId=id;consoleManualClose=false;clearTimeout(consoleTimer);
 if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch{}ws=null}
 if(!$('console'))return;setConsoleStatus('Menghubungkan...','warn');
@@ -447,13 +455,16 @@ const proto=location.protocol==='https:'?'wss:':'ws:';
 const sock=new WebSocket(`${proto}//${location.host}/api/servers/${encodeURIComponent(id)}/console/ws`);ws=sock;
 sock.onopen=()=>{if(gen===consoleGen)setConsoleStatus('Menghubungkan...','warn')};
 sock.onmessage=e=>{if(gen!==consoleGen)return;let j;try{j=JSON.parse(e.data)}catch{return}
-if(j.event==='auth success'){consoleRetry=0;setConsoleStatus('Terhubung realtime','ok')}
+if(j.event==='auth success'){consoleRetry=0;setConsoleStatus('Terhubung realtime','ok');const el=$('console');if(el&&el.textContent.includes('Koneksi console ke Wings bermasalah'))el.textContent='Menghubungkan...'}
 else if(j.event==='console output'||j.event==='install output'||j.event==='daemon message')appendConsole(j.args?.[0]||'');
-else if(j.event==='status'){const st=j.args?.[0]||'';setConsoleStatus('Terhubung realtime • server '+st,'ok');loadResources(id);
-if(st==='offline')setTimeout(()=>{if(gen===consoleGen&&ws===sock&&sock.readyState>1)setStoppedConsole()},3000)}
-else if(j.event==='stats'){try{const res=JSON.parse(j.args?.[0]||'{}');const el=$('resource');
-if(el)el.textContent=`Berjalan • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''} • Net masuk ${fmtBytes(res.network_rx_bytes)} keluar ${fmtBytes(res.network_tx_bytes)}`}catch{}}
-else if(j.event==='jwt error'||j.event==='daemon error')appendConsole(j.args?.[0]||'Console error')};
+else if(j.event==='status'){const st=j.args?.[0]||'';loadResources(id);
+if(st==='offline'){setStoppedConsole();setConsoleStatus('Terhubung realtime • server berhenti','ok')}
+else setConsoleStatus('Terhubung realtime • server '+st,'ok')}
+else if(j.event==='stats'){try{const res=JSON.parse(j.args?.[0]||'{}');const el=$('resource');const rx=res.network_rx_bytes??res.network?.rx_bytes,tx=res.network_tx_bytes??res.network?.tx_bytes;
+const stateLabel={running:'Berjalan',offline:'Berhenti',starting:'Menyalakan',stopping:'Mematikan'}[res.state]||'Berjalan';
+if(el)el.textContent=`${stateLabel} • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''} • Net masuk ${fmtBytes(rx)} keluar ${fmtBytes(tx)}`}catch{}}
+else if(j.event==='daemon error'){setConsoleStatus('Console bermasalah','bad');appendConsole(j.args?.[0]||'Console error')}
+else if(j.event==='jwt error')setConsoleStatus('Menghubungkan...','warn')};
 sock.onerror=()=>{if(gen===consoleGen)setConsoleStatus('Koneksi console bermasalah...','warn')};
 sock.onclose=async()=>{if(gen!==consoleGen||consoleManualClose||detailState?.id!==id)return;if(ws===sock)ws=null;
 const stateNow=await loadResources(id);
@@ -465,19 +476,19 @@ setConsoleStatus(`Terputus, mencoba lagi dalam ${Math.round(wait/1000)} detik ($
 consoleTimer=setTimeout(()=>{if(gen===consoleGen&&!consoleManualClose&&detailState?.id===id)connectConsole(id)},wait)}}
 
 function showPanelTab(tab,id){document.querySelectorAll('[data-tabpanel]').forEach(e=>e.classList.toggle('hidden',e.dataset.tabpanel!==tab));
-document.querySelectorAll('#panelTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-if(tab==='databases')loadTabList(id,'databases','tabDatabases',r=>(r.databases||[]).map(d=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(d.name)}</b><br><span class="small muted">${esc(d.username)} • ${esc(d.host?.address||'')}:${esc(d.host?.port||'')}</span></span><button class="btn danger" data-action="db-delete" data-sub="${esc(d.id)}">Hapus</button></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada database.</p>');
-else if(tab==='schedules')loadTabList(id,'schedules','tabSchedules',r=>(r.schedules||[]).map(x=>`<div class="txRow"><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.cron?.minute)} ${esc(x.cron?.hour)} ${esc(x.cron?.day_of_month)} ${esc(x.cron?.month)} ${esc(x.cron?.day_of_week)} • ${x.is_active?'Aktif':'Nonaktif'}</span></span><span><button class="btn ghost" data-action="sch-run" data-sub="${esc(x.id)}">Jalankan</button> <button class="btn danger" data-action="sch-delete" data-sub="${esc(x.id)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada schedule.</p>');
+document.querySelectorAll('#panelTabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});
+if(tab==='databases')loadTabList(id,'databases','tabDatabases',r=>(r.databases||[]).map(d=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(d.name)}</b><br><span class="small muted">${esc(d.username)} • ${esc(d.host?.address||'')}:${esc(d.host?.port||'')}</span></span><span><button class="btn ghost" data-action="db-rotate" data-sub="${esc(d.id)}">Rotate Password</button> <button class="btn danger" data-action="db-delete" data-sub="${esc(d.id)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada database.</p>');
+else if(tab==='schedules')loadTabList(id,'schedules','tabSchedules',r=>(r.schedules||[]).map(x=>`<div class="txRow"><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.cron?.minute)} ${esc(x.cron?.hour)} ${esc(x.cron?.day_of_month)} ${esc(x.cron?.month)} ${esc(x.cron?.day_of_week)} • ${x.is_active?'Aktif':'Nonaktif'}</span></span><span><button class="btn ghost" data-action="sch-run" data-sub="${esc(x.id)}">Jalankan</button> <button class="btn ghost" data-action="sch-toggle" data-sub="${esc(x.id)}">${x.is_active?'Nonaktifkan':'Aktifkan'}</button> <button class="btn danger" data-action="sch-delete" data-sub="${esc(x.id)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada schedule.</p>');
 else if(tab==='users')loadTabList(id,'users','tabUsers',r=>(r.users||[]).map(u=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(u.username)}</b><br><span class="small muted">${esc(u.email)} • ${(u.permissions||[]).length} izin</span></span><button class="btn danger" data-action="sub-delete" data-sub="${esc(u.uuid)}">Hapus</button></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada subuser.</p>');
-else if(tab==='backups')loadTabList(id,'backups','tabBackups',r=>(r.backups||[]).map(b=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(b.name)}</b><br><span class="small muted">${fmtBytes(b.bytes)} • ${b.is_successful?'Selesai':'Proses/gagal'} • ${fmtDate(b.created_at)}</span></span><span><button class="btn ghost" data-action="bak-download" data-sub="${esc(b.uuid)}">Download</button> <button class="btn danger" data-action="bak-delete" data-sub="${esc(b.uuid)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada backup.</p>');
+else if(tab==='backups')loadTabList(id,'backups','tabBackups',r=>(r.backups||[]).map(b=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(b.name)}</b><br><span class="small muted">${fmtBytes(b.bytes)} • ${b.is_successful?'Selesai':'Proses/gagal'} • ${fmtDate(b.created_at)}</span></span><span><button class="btn ghost" data-action="bak-download" data-sub="${esc(b.uuid)}">Download</button> <button class="btn ghost" data-action="bak-restore" data-sub="${esc(b.uuid)}">Restore</button> <button class="btn danger" data-action="bak-delete" data-sub="${esc(b.uuid)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada backup.</p>');
 else if(tab==='network')loadTabList(id,'network','tabNetwork',r=>(r.allocations||[]).map(a=>`<div class="txRow"><span><b>${esc(a.ip_alias||a.ip)}:${esc(a.port)}</b>${a.is_default?' <span class="badge ok">Primary</span>':''}<br><span class="small muted">${esc(a.notes||'')}</span></span><span>${a.is_default?'':`<button class="btn ghost" data-action="net-primary" data-sub="${esc(a.id)}">Jadikan Primary</button> <button class="btn danger" data-action="net-delete" data-sub="${esc(a.id)}">Hapus</button>`}</span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada allocation.</p>')}
-async function loadTabList(id,tab,boxId,render){const box=$(boxId);if(!box)return;box.innerHTML='<p class="muted" style="font-weight:800">Memuat...</p>';
-try{const r=await api(`/api/servers/${encodeURIComponent(id)}/${tab}`);if(detailState?.id===id&&$(boxId))$(boxId).innerHTML=render(r)}
-catch(e){if(detailState?.id===id&&$(boxId))$(boxId).innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p>`}}
-async function tabAction(id,btn,fn,tab){await guard('tab-'+id+'-'+tab,btn,'Memproses...',async()=>{try{await fn();toast('Berhasil');if(tab)showPanelTab(tab,id)}catch(e){toast(e.message)}})}
-async function loadPanelCred(btn){await guard('panel-cred',btn,'Memuat...',async()=>{try{const r=await api('/api/panel-credentials');
-$('panelCred').innerHTML=`<div class="credBox"><p style="margin:0;font-weight:900">URL: <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a><br>Username: ${esc(r.username||r.email)}<br>Email: ${esc(r.email)}${r.password?`<br>Password: <span id="credPass">••••••••</span> <button class="btn ghost smallBtn" data-action="cred-show" data-pass="${esc(r.password)}">Lihat</button>`:''}</p></div><div style="height:8px"></div>${r.creator?'':'<button class="btn danger" data-action="panel-reset">Reset Password Panel</button>'}`}
-catch(e){toast(e.message)}})}
+async function loadTabList(id,tab,boxId,render){const seq=++tabSeq;const box=$(boxId);if(!box)return;box.innerHTML='<p class="muted" style="font-weight:800">Memuat...</p>';
+try{const r=await api(`/api/servers/${encodeURIComponent(id)}/${tab}`);if(seq===tabSeq&&detailState?.id===id&&$(boxId))$(boxId).innerHTML=render(r)}
+catch(e){if(seq===tabSeq&&detailState?.id===id&&$(boxId))$(boxId).innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="panel-tab" data-tab="${tab}">Coba Lagi</button>`}}
+async function tabAction(id,btn,fn,tab){const key='tab-'+id+'-'+(btn?.dataset.action||tab||'x')+'-'+(btn?.dataset.sub||btn?.dataset.index||'');await guard(key,btn,'Memproses...',async()=>{try{await fn();toast('Berhasil');if(tab)showPanelTab(tab,id)}catch(e){toast(e.message)}})}
+async function loadPanelCred(btn){await guard('panel-cred',btn,'Memuat...',async()=>{try{const r=await api('/api/panel-credentials');panelPasswordCache=r.password||'';
+$('panelCred').innerHTML=`<div class="credBox"><p style="margin:0;font-weight:900">URL: <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a><br>Username: ${esc(r.username||r.email)}<br>Email: ${esc(r.email)}${r.password?`<br>Password: <span id="credPass">••••••••</span> <button class="btn ghost smallBtn" data-action="cred-show">Lihat</button>`:''}</p></div><div style="height:8px"></div>${r.creator?'':'<button class="btn danger" data-action="panel-reset">Reset Password Panel</button>'}`}
+catch(e){$('panelCred').innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p>`;toast(e.message)}})}
 async function power(id,signal,btn){const buttons=[...document.querySelectorAll('[data-action="power"]')];
 await guard('power-'+id,btn,'...',async()=>{buttons.forEach(b=>b.disabled=true);
 try{await api(`/api/servers/${encodeURIComponent(id)}/power`,{method:'POST',body:JSON.stringify({signal})});
@@ -485,49 +496,49 @@ toast({start:'Start terkirim',stop:'Stop terkirim',restart:'Restart terkirim',ki
 setTimeout(()=>loadResources(id),1800);if(signal==='start'||signal==='restart'){consoleRetry=0;setTimeout(()=>{if(detailState?.id===id)connectConsole(id)},1600)}}catch(e){toast(e.message)}finally{buttons.forEach(b=>{if(document.contains(b))b.disabled=false})}})}
 async function sendCommand(id,btn){const input=$('command');const command=input?.value.trim();if(!command)return toast('Command kosong yaa.');
 await guard('command-'+id,btn,'Mengirim...',async()=>{try{await api(`/api/servers/${encodeURIComponent(id)}/command`,{method:'POST',body:JSON.stringify({command})});input.value=''}catch(e){toast(e.message)}})}
-function uploadFile(id,btn){const f=$('upload')?.files[0];if(!f)return toast('Pilih file dulu yaa.');
+function uploadFile(id,btn){const f=$('upload')?.files[0];const uploadDir=currentDir;if(!f)return toast('Pilih file dulu yaa.');if(f.size>25*1024*1024)return toast('File maksimal 25MB yaa.');
 if(busyKeys.has('upload-'+id))return;busyKeys.add('upload-'+id);
 const form=new FormData();form.append('file',f);
 const xhr=new XMLHttpRequest();uploadXhr=xhr;
 const old=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Mengupload...'}
 $('upload').disabled=true;$('uploadProgress').classList.remove('hidden');$('uploadCancel').classList.remove('hidden');
 $('uploadBar').style.width='0%';$('uploadText').textContent='0% • '+fmtBytes(f.size);
-const done=()=>{busyKeys.delete('upload-'+id);uploadXhr=null;
+const done=()=>{busyKeys.delete('upload-'+id);uploadXhr=null;if(detailState?.id!==id)return;
 if(btn&&document.contains(btn)){btn.disabled=false;btn.innerHTML=old}
 if($('upload'))$('upload').disabled=false;if($('uploadCancel'))$('uploadCancel').classList.add('hidden')};
 xhr.upload.onprogress=e=>{if(!e.lengthComputable||!$('uploadBar'))return;const pct=Math.round(e.loaded/e.total*100);
 $('uploadBar').style.width=pct+'%';$('uploadText').textContent=pct>=100?'100% • Mengirim ke panel, tunggu yaa...':pct+'% • '+fmtBytes(e.loaded)+' / '+fmtBytes(e.total)};
 xhr.onload=()=>{let j={};try{j=JSON.parse(xhr.responseText)}catch{}
-done();if(xhr.status>=200&&xhr.status<300&&j.status!==false){toast('Upload selesai');if($('upload'))$('upload').value='';
-if($('uploadProgress'))$('uploadProgress').classList.add('hidden');loadFiles(id,currentDir)}
+done();if(detailState?.id!==id)return;if(xhr.status>=200&&xhr.status<300&&j.status!==false){toast('Upload selesai');if($('upload'))$('upload').value='';
+if($('uploadProgress'))$('uploadProgress').classList.add('hidden');loadFiles(id,uploadDir)}
 else toast(j.message||('Upload gagal (HTTP '+xhr.status+')'))};
 xhr.onerror=()=>{done();toast('Upload gagal, cek koneksi yaa.')};
 xhr.onabort=()=>{done();toast('Upload dibatalkan');if($('uploadProgress'))$('uploadProgress').classList.add('hidden')};
-xhr.open('POST',`/api/servers/${encodeURIComponent(id)}/upload?directory=${encodeURIComponent(currentDir)}`);
+xhr.open('POST',`/api/servers/${encodeURIComponent(id)}/upload?directory=${encodeURIComponent(uploadDir)}`);
 xhr.send(form)}
 
 function filePathOf(f){return (currentDir==='/'?'':currentDir)+'/'+f.name}
 async function fileMenuAction(id,index,btn,kind){const f=currentFiles[index];if(!f)return;
-if(kind==='archive')return tabAction(id,btn,()=>api(`/api/servers/${id}/archive`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir})}),null).then(()=>loadFiles(id,currentDir));
+if(kind==='archive')return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/archive`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir})}),null).then(()=>loadFiles(id,currentDir));
 if(kind==='delete'){if(!btn.dataset.armed){btn.dataset.armed='1';btn.textContent='Yakin Delete?';setTimeout(()=>{btn.dataset.armed='';btn.textContent='Delete'},5000);return}
-return tabAction(id,btn,()=>api(`/api/servers/${id}/delete-file`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,currentDir)})}
-if(kind==='download')return tabAction(id,btn,async()=>{const r=await api(`/api/servers/${id}/download?file=${encodeURIComponent(filePathOf(f))}`);if(r.url)window.open(r.url,'_blank')},null);
+return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/delete-file`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,uploadDir)})}
+if(kind==='download')return tabAction(id,btn,async()=>{const r=await api(`/api/servers/${encodeURIComponent(id)}/download?file=${encodeURIComponent(filePathOf(f))}`);if(!safeHttps(r.url))throw new Error('Link download tidak tersedia.');window.open(safeHttps(r.url),'_blank','noopener')},null);
 if(kind==='rename'){const box=$('renameBox'+index);if(box)box.innerHTML=`<input id="renameInput" value="${esc(f.name)}" style="margin-top:8px"><button data-action="file-rename-save" data-index="${index}">Simpan Nama</button>`;return}
 if(kind==='rename-save'){const to=$('renameInput')?.value.trim();if(!to)return toast('Nama baru kosong yaa.');
-return tabAction(id,btn,()=>api(`/api/servers/${id}/rename`,{method:'POST',body:JSON.stringify({from:f.name,to,root:currentDir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,currentDir)})}
-if(kind==='edit'){await guard('edit-'+id,btn,'Membuka...',async()=>{try{const r=await api(`/api/servers/${id}/file-content?file=${encodeURIComponent(filePathOf(f))}`);
+return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/rename`,{method:'POST',body:JSON.stringify({from:f.name,to,root:currentDir})}),null).then(()=>{fileMenuIndex=-1;loadFiles(id,uploadDir)})}
+if(kind==='edit'){await guard('edit-'+id,btn,'Membuka...',async()=>{try{const r=await api(`/api/servers/${encodeURIComponent(id)}/file-content?file=${encodeURIComponent(filePathOf(f))}`);
 editorPath=filePathOf(f);$('fileEditor').innerHTML=`<h3 style="font-weight:900">Edit ${esc(f.name)}</h3><textarea id="editorText" class="editorBox">${esc(r.content)}</textarea><div style="height:8px"></div><button class="bigBtn green" data-action="file-save">Simpan File</button>`;
 $('fileEditor').scrollIntoView({behavior:'smooth'})}catch(e){toast(e.message)}});return}
-if(kind==='save')return tabAction(id,btn,()=>api(`/api/servers/${id}/file-write`,{method:'POST',body:JSON.stringify({file:editorPath,content:$('editorText').value})}),null)}
+if(kind==='save')return tabAction(id,btn,()=>api(`/api/servers/${encodeURIComponent(id)}/file-write`,{method:'POST',body:JSON.stringify({file:editorPath,content:$('editorText').value})}),null)}
 async function extract(id,index,btn){const f=currentFiles[index];if(!f)return;
 await guard('extract-'+id+'-'+currentDir+'/'+f.name,btn,'Extract...',async()=>{
 try{await api(`/api/servers/${encodeURIComponent(id)}/decompress`,{method:'POST',body:JSON.stringify({file:f.name,root:currentDir,directory:currentDir})});
-toast('Unarchive selesai');fileMenuIndex=-1;loadFiles(id,currentDir)}catch(e){toast(e.message)}})}
+toast('Unarchive selesai');fileMenuIndex=-1;loadFiles(id,uploadDir)}catch(e){toast(e.message)}})}
 async function renewServer(id,btn){const s=state.servers.find(x=>x.id===id);const p=state.packages.find(x=>x.id===s?.packageId)||{};
 const bill=$('renewBilling')?.value||'monthly';const price=bill==='monthly'?p.monthly:p.hourly;
-if(Date.now()>renewArmedUntil){renewArmedUntil=Date.now()+5000;const old=btn.innerHTML;btn.innerHTML='Yakin perpanjang '+rp(price)+'? Tekan lagi';
+if(Date.now()>renewArmedUntil||renewSnapshot?.billing!==bill){renewArmedUntil=Date.now()+5000;renewSnapshot={billing:bill,price};const old=btn.innerHTML;btn.innerHTML='Yakin perpanjang '+rp(price)+'? Tekan lagi';
 setTimeout(()=>{if(document.contains(btn)&&Date.now()>renewArmedUntil)btn.innerHTML=old},5100);return}
-renewArmedUntil=0;
+renewArmedUntil=0;renewSnapshot=null;
 await guard('renew-'+id,btn,'Memperpanjang...',async()=>{try{await api(`/api/servers/${encodeURIComponent(id)}/renew`,{method:'POST',body:JSON.stringify({billing:bill})});
 toast('Server diperpanjang');await load();loadResources(id)}catch(e){toast(e.status===404?'Fitur perpanjang belum tersedia di server.':e.message)}})}
 async function deleteServer(id,btn){await guard('delete-'+id,btn,'Menghapus...',async()=>{
@@ -538,7 +549,7 @@ async function loadOwner(force){if(ownerLoading||(ownerLoaded&&!force))return;ow
 const emailVal=$('ownerEmail')?.value||'',amountVal=$('ownerAmount')?.value||'5000',searchVal=$('ownerSearch')?.value||'';
 if(!ownerData)$('ownerBox').innerHTML='<article class="card"><b>Memuat data owner...</b></article>';
 try{ownerData=await api('/api/owner');ownerLoaded=true;renderOwner(emailVal,amountVal,searchVal)}
-catch(e){$('ownerBox').innerHTML=`<article class="card"><b style="color:#b42318">${esc(e.message)}</b><div style="height:12px"></div><button class="bigBtn yellow" data-action="owner-refresh">Coba Lagi</button></article>`}
+catch(e){if(ownerData){toast(e.message);renderOwner(emailVal,amountVal,searchVal)}else $('ownerBox').innerHTML=`<article class="card"><b style="color:#b42318">${esc(e.message)}</b><div style="height:12px"></div><button class="bigBtn yellow" data-action="owner-refresh">Coba Lagi</button></article>`}
 finally{ownerLoading=false}}
 function renderOwner(emailVal,amountVal,searchVal){const r=ownerData;if(!r)return;
 const q=String(searchVal||'').toLowerCase();
@@ -556,13 +567,15 @@ ${users.length?users.map(u=>`<div class="txRow"><span style="min-width:0;word-br
 <article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Server</h2>
 ${(r.servers||[]).length?r.servers.map(s=>{const st=statusInfo(s),port=serverPort(s);
 return `<div class="txRow"><span style="min-width:0;word-break:break-all"><b>${esc(s.name)}</b><br><span class="small muted">${esc(emailById[s.userId]||s.userId||'')} • ${esc(s.packageName||s.packageId)} • ${billingLabel(s.billing)}${port?' • Port '+esc(port):''}<br>Sampai ${fmtDate(s.expiresAt)}</span></span><span class="badge ${st.cls}">${esc(st.label)}</span></div>`}).join(''):'<p class="muted" style="font-weight:800">Belum ada server.</p>'}</article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Order QRIS Terakhir</h2>
+${(r.orders||[]).length?r.orders.slice(0,20).map(o=>`<div class="txRow"><span><b>${rp(o.amount)}</b> • ${esc(o.status)}<br><span class="small muted">${esc(emailById[o.userId]||'')} • ${fmtDate(o.createdAt)}</span></span><b>${rp(o.total)}</b></div>`).join(''):'<p class="muted" style="font-weight:800">Belum ada order.</p>'}</article>
 <article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Transaksi Terakhir</h2>
 ${(r.transactions||[]).length?r.transactions.slice(0,20).map(t=>`<div class="txRow"><span><b>${esc(t.note)}</b><br><span class="small muted">${esc(emailById[t.userId]||'')} • ${fmtDate(t.createdAt)}</span></span><b>${t.amount>0?'+':''}${rp(t.amount)}</b></div>`).join(''):'<p class="muted" style="font-weight:800">Belum ada transaksi.</p>'}</article>`;
-const search=$('ownerSearch');if(search)search.oninput=()=>renderOwner($('ownerEmail')?.value||'', $('ownerAmount')?.value||'5000', search.value)}
+const search=$('ownerSearch');if(search){if(document.activeElement?.id==='ownerSearch'){search.focus();search.setSelectionRange(search.value.length,search.value.length)}search.oninput=()=>renderOwner($('ownerEmail')?.value||'', $('ownerAmount')?.value||'5000', search.value)}}
 async function ownerBalance(btn){const email=$('ownerEmail')?.value.trim().toLowerCase();const amount=Number($('ownerAmount')?.value);
 if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Email user tidak valid yaa.');
 if(!Number.isInteger(amount)||amount===0)return toast('Nominal wajib angka bukan nol yaa.');
-await guard('owner-balance',btn,'Menyimpan...',async()=>{try{await api('/api/owner/balance',{method:'POST',body:JSON.stringify({email,amount})});
+await guard('owner-balance',btn,'Menyimpan...',async()=>{try{await api('/api/owner/balance',{method:'POST',body:JSON.stringify({email,amount,idempotencyKey:Date.now().toString(36)+Math.random().toString(36).slice(2),note:'Saldo manual owner'})});
 toast('Saldo disimpan');ownerLoaded=false;await load();loadOwner(true)}catch(e){toast(e.message)}})}
 function setAuthMode(mode){authMode=mode;$('authTitle').innerHTML=mode==='login'?'Masuk <span>ReyCode Cloud</span>':'Daftar <span>ReyCode Cloud</span>';
 $('authBtn').innerHTML=(mode==='login'?'Masuk':'Daftar')+arrowIcon;$('switchAuth').textContent=mode==='login'?'Daftar Akun Baru':'Sudah Punya Akun';
@@ -571,7 +584,7 @@ $('switchAuth').onclick=()=>setAuthMode(authMode==='login'?'register':'login');
 async function submitAuth(){const email=$('email').value.trim(),password=$('password').value,name=$('name').value.trim();
 if(authMode==='register'&&!name)return toast('Nama wajib diisi yaa.');
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Email tidak valid yaa.');
-if(password.length<6)return toast('Password minimal 6 karakter yaa.');
+if(authMode==='register'&&password.length<10)return toast('Password daftar minimal 10 karakter yaa.');if(password.length<6)return toast('Password minimal 6 karakter yaa.');
 await guard('auth',$('authBtn'),'Memproses...',async()=>{try{await api('/api/auth/'+authMode,{method:'POST',body:JSON.stringify({name,email,password})});
 if(!await load())toast('Sudah masuk, tapi data gagal dimuat. Tekan coba lagi yaa.')}catch(e){toast(e.message)}})}
 $('authBtn').onclick=submitAuth;
@@ -579,6 +592,7 @@ $('logout').onclick=async e=>{await guard('logout',e.currentTarget,'Keluar...',a
 try{closeConsole();stopOrderPoll();await api('/api/auth/logout',{method:'POST',body:'{}'});location.reload()}
 catch(err){toast(err.message)}})};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-action]');if(!el||el.disabled)return;const a=el.dataset.action,id=detailState?.id;
+if(['db-delete','sch-delete','sub-delete','bak-delete','net-delete','bak-restore','db-rotate'].includes(a)&&!el.dataset.armed){el.dataset.armed='1';const old=el.textContent;el.textContent='Yakin Hapus?';setTimeout(()=>{el.dataset.armed='';if(document.contains(el))el.textContent=old},5000);return}
 if(a==='buy')openBuy(el.dataset.package,el.dataset.billing);
 else if(a==='confirm-buy')buy(el);
 else if(a==='open-server')openServer(el.dataset.id);
@@ -591,14 +605,15 @@ else if(a==='copy-qr'){const input=$('qrStringInput');if(input){input.select();
 if(navigator.clipboard)navigator.clipboard.writeText(input.value).then(()=>toast('Kode QRIS disalin')).catch(()=>toast('Salin manual dari kolomnya yaa.'));
 else toast('Salin manual dari kolomnya yaa.')}}
 else if(a==='power'&&id)power(id,el.dataset.signal,el);
-else if(a==='refresh-resource'&&id){loadResources(id);loadFiles(id,currentDir)}
+else if(a==='refresh-resource'&&id){loadResources(id);loadFiles(id,uploadDir)}
 else if(a==='send-command'&&id)sendCommand(id,el);
 else if(a==='console-reconnect'&&id){consoleRetry=0;connectConsole(id)}
 else if(a==='file-open'){const f=currentFiles[Number(el.dataset.index)];if(f&&id)loadFiles(id,(currentDir==='/'?'':currentDir)+'/'+f.name)}
 else if(a==='file-dir'&&id)loadFiles(id,el.dataset.dir||'/');
 else if(a==='file-up'&&id)loadFiles(id,parentDir(currentDir));
 else if(a==='files-retry'&&id)loadFiles(id,currentDir);
-else if(a==='file-menu'){fileMenuIndex=fileMenuIndex===Number(el.dataset.index)?-1:Number(el.dataset.index);loadFiles(id,currentDir)}
+else if(a==='startup-retry'&&id)loadStartup(id);
+else if(a==='file-menu'){fileMenuIndex=fileMenuIndex===Number(el.dataset.index)?-1:Number(el.dataset.index);renderFilesList()}
 else if(a==='file-archive'&&id)fileMenuAction(id,Number(el.dataset.index),el,'archive');
 else if(a==='file-delete'&&id)fileMenuAction(id,Number(el.dataset.index),el,'delete');
 else if(a==='file-download'&&id)fileMenuAction(id,Number(el.dataset.index),el,'download');
@@ -615,27 +630,32 @@ else if(a==='delete-cancel')$('deleteConfirm')?.classList.add('hidden');
 else if(a==='delete-confirm'&&id)deleteServer(id,el);
 else if(a==='panel-tab'&&id)showPanelTab(el.dataset.tab,id);
 else if(a==='panel-cred')loadPanelCred(el);
-else if(a==='cred-show'){$('credPass').textContent=el.dataset.pass;el.remove()}
+else if(a==='cred-show'){$('credPass').textContent=panelPasswordCache;panelPasswordCache='';el.remove()}
 else if(a==='panel-reset')tabAction(detailState?.id||'x',el,async()=>{await api('/api/panel-credentials/reset',{method:'POST',body:'{}'});await loadPanelCred(el)},null);
-else if(a==='db-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/databases`,{method:'POST',body:JSON.stringify({database:$('dbName').value.trim()})}),'databases');
-else if(a==='db-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/databases/${el.dataset.sub}`,{method:'DELETE'}),'databases');
-else if(a==='sch-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/schedules`,{method:'POST',body:JSON.stringify({name:$('schName').value.trim(),minute:$('schMinute').value,hour:$('schHour').value})}),'schedules');
-else if(a==='sch-run'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/schedules/${el.dataset.sub}`,{method:'POST',body:'{}'}),'schedules');
-else if(a==='sch-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/schedules/${el.dataset.sub}`,{method:'DELETE'}),'schedules');
-else if(a==='sub-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/users`,{method:'POST',body:JSON.stringify({email:$('subEmail').value.trim()})}),'users');
-else if(a==='sub-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/users/${el.dataset.sub}`,{method:'DELETE'}),'users');
-else if(a==='bak-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/backups`,{method:'POST',body:JSON.stringify({name:$('bakName').value.trim()})}),'backups');
-else if(a==='bak-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/backups/${el.dataset.sub}`,{method:'DELETE'}),'backups');
-else if(a==='bak-download'&&id)tabAction(id,el,async()=>{const r=await api(`/api/servers/${id}/backups/${el.dataset.sub}`);if(r.url)window.open(r.url,'_blank')},null);
-else if(a==='net-create'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/network`,{method:'POST',body:'{}'}),'network');
-else if(a==='net-primary'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/network/${el.dataset.sub}`,{method:'POST',body:JSON.stringify({primary:true})}),'network');
-else if(a==='net-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${id}/network/${el.dataset.sub}`,{method:'DELETE'}),'network');
-else if(a==='set-rename'&&id)tabAction(id,el,async()=>{await api(`/api/servers/${id}/settings/rename`,{method:'POST',body:JSON.stringify({name:$('setName').value.trim()})});await load()},null);
-else if(a==='set-reinstall'&&id){if(el.dataset.armed)tabAction(id,el,()=>api(`/api/servers/${id}/settings/reinstall`,{method:'POST',body:'{}'}),null);else{el.dataset.armed='1';el.textContent='Yakin Reinstall? Tekan Lagi';setTimeout(()=>{el.dataset.armed='';el.textContent='Reinstall Server'},5000)}}
+else if(a==='db-create'&&id){if(!$('dbName').value.trim())return toast('Nama database wajib diisi yaa.');tabAction(id,el,async()=>{await api(`/api/servers/${encodeURIComponent(id)}/databases`,{method:'POST',body:JSON.stringify({database:$('dbName').value.trim()})});$('dbName').value=''},'databases')}
+else if(a==='db-rotate'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/databases/${encodeURIComponent(el.dataset.sub)}`,{method:'POST',body:'{}'}),'databases');
+else if(a==='db-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/databases/${encodeURIComponent(el.dataset.sub)}`,{method:'DELETE'}),'databases');
+else if(a==='sch-create'&&id){if(!$('schName').value.trim())return toast('Nama schedule wajib diisi yaa.');tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/schedules`,{method:'POST',body:JSON.stringify({name:$('schName').value.trim(),minute:$('schMinute').value,hour:$('schHour').value,taskAction:$('schAction').value==='command'?'command':$('schAction').value==='backup'?'backup':'power',payload:$('schAction').value==='command'?$('schPayload').value.trim():$('schAction').value})}),'schedules')}
+else if(a==='sch-run'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/schedules/${encodeURIComponent(el.dataset.sub)}`,{method:'POST',body:'{}'}),'schedules');
+else if(a==='sch-toggle'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/schedules/${encodeURIComponent(el.dataset.sub)}`,{method:'POST',body:JSON.stringify({toggle:true})}),'schedules');
+else if(a==='sch-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/schedules/${encodeURIComponent(el.dataset.sub)}`,{method:'DELETE'}),'schedules');
+else if(a==='sub-create'&&id){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('subEmail').value.trim()))return toast('Email subuser tidak valid yaa.');tabAction(id,el,async()=>{await api(`/api/servers/${encodeURIComponent(id)}/users`,{method:'POST',body:JSON.stringify({email:$('subEmail').value.trim()})});$('subEmail').value=''},'users')}
+else if(a==='sub-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/users/${encodeURIComponent(el.dataset.sub)}`,{method:'DELETE'}),'users');
+else if(a==='bak-create'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/backups`,{method:'POST',body:JSON.stringify({name:$('bakName').value.trim()})}),'backups');
+else if(a==='bak-restore'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/backups/${encodeURIComponent(el.dataset.sub)}`,{method:'POST',body:'{}'}),'backups');
+else if(a==='bak-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/backups/${encodeURIComponent(el.dataset.sub)}`,{method:'DELETE'}),'backups');
+else if(a==='bak-download'&&id)tabAction(id,el,async()=>{const r=await api(`/api/servers/${encodeURIComponent(id)}/backups/${encodeURIComponent(el.dataset.sub)}`);if(!safeHttps(r.url))throw new Error('Link download tidak tersedia.');window.open(safeHttps(r.url),'_blank','noopener')},null);
+else if(a==='net-create'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/network`,{method:'POST',body:'{}'}),'network');
+else if(a==='net-primary'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/network/${encodeURIComponent(el.dataset.sub)}`,{method:'POST',body:JSON.stringify({primary:true})}),'network');
+else if(a==='net-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/network/${encodeURIComponent(el.dataset.sub)}`,{method:'DELETE'}),'network');
+else if(a==='startup-save'&&id){const input=document.querySelector(`[data-startup-var="${CSS.escape(el.dataset.key)}"]`);tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/startup`,{method:'POST',body:JSON.stringify({key:el.dataset.key,value:input?.value||''})}),null)}
+else if(a==='set-rename'&&id)tabAction(id,el,async()=>{await api(`/api/servers/${encodeURIComponent(id)}/settings/rename`,{method:'POST',body:JSON.stringify({name:$('setName').value.trim()})});await load()},null);
+else if(a==='set-reinstall'&&id){if(el.dataset.armed)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/settings/reinstall`,{method:'POST',body:'{}'}),null);else{el.dataset.armed='1';el.textContent='Yakin Reinstall? Tekan Lagi';setTimeout(()=>{el.dataset.armed='';el.textContent='Reinstall Server'},5000)}}
 else if(a==='owner-refresh')loadOwner(true);
 else if(a==='owner-balance')ownerBalance(el);
-else if(a==='owner-pick'){if($('ownerEmail'))$('ownerEmail').value=el.dataset.email;window.scrollTo(0,0);toast('Email user dipilih')}
+else if(a==='owner-pick'){if($('ownerEmail'))$('ownerEmail').value=el.dataset.email;$('ownerEmail')?.scrollIntoView({behavior:'smooth',block:'center'});$('ownerEmail')?.focus();toast('Email user dipilih')}
 else if(a==='retry-load')load()});
+document.addEventListener('change',e=>{if(e.target.id==='schAction')$('schPayloadWrap')?.classList.toggle('hidden',e.target.value!=='command')});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;
 if(['name','email','password'].includes(t.id)){e.preventDefault();submitAuth()}
 else if(t.id==='command'){e.preventDefault();if(detailState?.id)sendCommand(detailState.id,document.querySelector('[data-action="send-command"]'))}

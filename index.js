@@ -1,11 +1,12 @@
 const http = require("http");
+const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -32,6 +33,10 @@ function loadEnv() {
   }
 }
 loadEnv();
+if (!String(process.env.CLOUD_SECRET || "").trim()) {
+  process.env.CLOUD_SECRET = crypto.randomBytes(32).toString("hex");
+  try { fs.appendFileSync(path.join(ROOT, ".env"), "\nCLOUD_SECRET=" + process.env.CLOUD_SECRET + "\n", { mode: 0o600 }); } catch {}
+}
 let appConfig = {};
 try { appConfig = require(path.join(ROOT, "config.js")); } catch { try { appConfig = require(path.join(ROOT, "..", "config.js")); } catch {} }
 const HOST = String(process.env.HOST || appConfig.host || "0.0.0.0");
@@ -42,14 +47,24 @@ function emptyDb() {
   return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [] };
 }
 function loadDb() {
+  let sawFile = false;
   for (const file of [DB_FILE, DB_FILE + ".bak"]) {
+    if (!fs.existsSync(file)) continue;
+    sawFile = true;
     try {
       const data = JSON.parse(fs.readFileSync(file, "utf8"));
       const result = { ...emptyDb(), ...data };
       for (const key of Object.keys(emptyDb())) if (!Array.isArray(result[key])) result[key] = [];
+      for (const user of result.users) {
+        if (!Number.isFinite(user.balance)) user.balance = 0;
+        if (user.googleSub || user.role === "creator") user.emailVerified = true;
+      }
       return result;
-    } catch {}
+    } catch (error) {
+      console.error("[DB] Gagal membaca " + path.basename(file) + ": " + error.message);
+    }
   }
+  if (sawFile) throw new Error("Database ReyCode Cloud rusak, periksa database/db.json dan .bak.");
   return emptyDb();
 }
 let db = loadDb();
@@ -59,9 +74,11 @@ function saveDb() {
   const task = saveQueue.then(async () => {
     await fs.promises.mkdir(path.dirname(DB_FILE), { recursive: true });
     const tmp = DB_FILE + "." + process.pid + ".tmp";
-    await fs.promises.writeFile(tmp, snapshot);
+    const handle = await fs.promises.open(tmp, "w", 0o600);
+    try { await handle.writeFile(snapshot); await handle.sync(); } finally { await handle.close(); }
     if (fs.existsSync(DB_FILE)) await fs.promises.copyFile(DB_FILE, DB_FILE + ".bak").catch(() => {});
     await fs.promises.rename(tmp, DB_FILE);
+    await fs.promises.chmod(DB_FILE, 0o600).catch(() => {});
   });
   saveQueue = task.catch((error) => console.error("[DB]", error.message));
   return task;
@@ -87,12 +104,12 @@ function tokenHash(token) {
   return crypto.createHash("sha256").update(String(token)).digest("hex");
 }
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email, avatar: user.avatar || "", googleLinked: Boolean(user.googleSub), role: user.role, balance: user.balance, trialUsed: Boolean(user.trialUsed), createdAt: user.createdAt };
+  return { id: user.id, name: user.name, email: user.email, avatar: user.avatar || "", googleLinked: Boolean(user.googleSub), role: user.role, balance: user.balance, trialUsed: Boolean(user.trialUsed), emailVerified: Boolean(user.emailVerified || user.googleSub || user.role === "creator"), createdAt: user.createdAt };
 }
 function addTransaction(user, amount, type, note, ref = "") {
   const item = { id: id("trx_"), userId: user.id, amount, type, note, ref, balanceAfter: user.balance, createdAt: nowIso() };
   db.transactions.push(item);
-  if (db.transactions.length > 5000) db.transactions = db.transactions.slice(-5000);
+  if (db.transactions.length > 20000) db.transactions = db.transactions.slice(-20000);
   return item;
 }
 function creatorEmail() {
@@ -150,6 +167,7 @@ async function pteroRequest(kind, pathname, options = {}) {
     throw new Error("Pterodactyl tidak merespons, coba lagi yaa.");
   }
   const text = await response.text();
+  if (text.length > 5242880) throw new Error("Respons Pterodactyl terlalu besar.");
   let json = {};
   try { json = text ? JSON.parse(text) : {}; } catch {}
   if (!response.ok) {
@@ -159,22 +177,33 @@ async function pteroRequest(kind, pathname, options = {}) {
   return json;
 }
 
-function secretKey() {
-  return crypto.createHash("sha256").update(String(process.env.CLOUD_SECRET || process.env.PTERO_API_KEY || process.env.CREATOR_PASSWORD || "reycode-cloud")).digest();
+function secretKeys() {
+  const values = [process.env.CLOUD_SECRET, process.env.PTERO_API_KEY, process.env.CREATOR_PASSWORD, "reycode-cloud"].map((v) => String(v || "").trim()).filter(Boolean);
+  return [...new Set(values)].map((value) => crypto.createHash("sha256").update(value).digest());
 }
-function encryptSecret(value) {
+function encryptSecret(value, aad = "") {
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv("aes-256-gcm", secretKey(), iv);
+  const cipher = crypto.createCipheriv("aes-256-gcm", secretKeys()[0], iv);
+  if (aad) cipher.setAAD(Buffer.from(String(aad)));
   const body = Buffer.concat([cipher.update(String(value), "utf8"), cipher.final()]);
-  return [iv.toString("base64"), cipher.getAuthTag().toString("base64"), body.toString("base64")].join(".");
+  return "v2." + [iv.toString("base64"), cipher.getAuthTag().toString("base64"), body.toString("base64")].join(".");
 }
-function decryptSecret(value) {
-  try {
-    const [iv, tag, body] = String(value || "").split(".").map((part) => Buffer.from(part, "base64"));
-    const decipher = crypto.createDecipheriv("aes-256-gcm", secretKey(), iv);
-    decipher.setAuthTag(tag);
-    return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
-  } catch { return ""; }
+function decryptSecret(value, aad = "") {
+  const raw = String(value || "");
+  const parts = raw.startsWith("v2.") ? raw.slice(3).split(".") : raw.split(".");
+  if (parts.length !== 3) return "";
+  for (const key of secretKeys()) {
+    for (const useAad of aad ? [true, false] : [false]) {
+      try {
+        const [iv, tag, body] = parts.map((part) => Buffer.from(part, "base64"));
+        const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+        if (useAad) decipher.setAAD(Buffer.from(String(aad)));
+        decipher.setAuthTag(tag);
+        return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
+      } catch {}
+    }
+  }
+  return "";
 }
 function panelUsername(user) {
   const base = String(user.email || "user").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "user";
@@ -216,7 +245,26 @@ async function createPanelClientKey(username, password) {
   if (!response.ok || !attr.secret_token) throw new Error("Buat client key panel gagal.");
   return { identifier: attr.identifier || "", secret: attr.identifier + attr.secret_token };
 }
+const ensureLocks = new Map();
+async function migrateServers(user) {
+  if (!user.pteroUserId || user.role === "creator") return;
+  let changed = false;
+  for (const record of db.servers.filter((item) => item.userId === user.id && item.pteroId && !item.pteroOwnerMigrated)) {
+    try {
+      await pteroRequest("application", "/api/application/servers/" + record.pteroId + "/details", { method: "PATCH", body: { name: record.name, user: user.pteroUserId, description: "ReyCode Cloud - " + user.email } });
+      record.pteroOwnerMigrated = true;
+      changed = true;
+    } catch (error) { console.error("[PANEL] Migrasi owner " + record.identifier + " gagal: " + error.message); }
+  }
+  if (changed) await saveDb();
+}
 async function ensurePteroUser(user) {
+  if (ensureLocks.has(user.id)) return ensureLocks.get(user.id);
+  const task = ensurePteroUserOnce(user).finally(() => ensureLocks.delete(user.id));
+  ensureLocks.set(user.id, task);
+  return task;
+}
+async function ensurePteroUserOnce(user) {
   if (user.role === "creator") {
     user.pteroUserId = Number(process.env.PTERO_USER_ID || 1);
     return user.pteroUserId;
@@ -224,14 +272,16 @@ async function ensurePteroUser(user) {
   if (user.pteroUserId && user.pteroUsername && user.pteroPasswordEnc) {
     if (!user.pteroClientKeyEnc) {
       try {
-        const made = await createPanelClientKey(user.pteroUsername, decryptSecret(user.pteroPasswordEnc));
-        user.pteroClientKeyEnc = encryptSecret(made.secret);
+        const made = await createPanelClientKey(user.pteroUsername, decryptSecret(user.pteroPasswordEnc, user.id));
+        user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
         user.pteroClientKeyId = made.identifier;
         await saveDb();
       } catch {}
     }
+    await migrateServers(user);
     return user.pteroUserId;
   }
+  if (!user.emailVerified && !user.googleSub) throw new Error("Email belum terverifikasi. Hubungkan Google dengan email yang sama dulu yaa.");
   const username = user.pteroUsername || panelUsername(user);
   const password = panelPassword();
   const names = String(user.name || username).trim().split(/\s+/);
@@ -242,6 +292,7 @@ async function ensurePteroUser(user) {
     created = (found.data || []).map((item) => item.attributes).find((item) => String(item.email).toLowerCase() === user.email) || null;
   } catch {}
   if (created) {
+    if (created.root_admin) throw new Error("Email ini terhubung ke admin panel, hubungi owner yaa.");
     await pteroRequest("application", "/api/application/users/" + created.id, { method: "PATCH", body: { email: user.email, username: created.username, first_name: payload.first_name, last_name: payload.last_name, password, root_admin: false, language: "en" } });
     user.pteroUsername = created.username;
   } else {
@@ -250,31 +301,31 @@ async function ensurePteroUser(user) {
     user.pteroUsername = created.username || username;
   }
   user.pteroUserId = created.id;
-  user.pteroPasswordEnc = encryptSecret(password);
+  user.pteroPasswordEnc = encryptSecret(password, user.id);
   try {
     const made = await createPanelClientKey(user.pteroUsername, password);
-    user.pteroClientKeyEnc = encryptSecret(made.secret);
+    user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
     user.pteroClientKeyId = made.identifier;
   } catch { user.pteroClientKeyEnc = ""; }
   await saveDb();
-  for (const record of db.servers.filter((item) => item.userId === user.id && item.pteroId && !item.pteroOwnerMigrated)) {
-    try {
-      await pteroRequest("application", "/api/application/servers/" + record.pteroId + "/details", { method: "PATCH", body: { name: record.name, user: user.pteroUserId, description: "ReyCode Cloud - " + user.email } });
-      record.pteroOwnerMigrated = true;
-    } catch {}
-  }
-  await saveDb();
+  await migrateServers(user);
   return user.pteroUserId;
 }
 function clientKeyFor(owner) {
-  if (owner && owner.pteroClientKeyEnc) return decryptSecret(owner.pteroClientKeyEnc);
-  return process.env.PTERO_CLIENT_KEY;
+  if (owner && owner.role === "creator") return process.env.PTERO_CLIENT_KEY;
+  if (owner && owner.pteroClientKeyEnc) return decryptSecret(owner.pteroClientKeyEnc, owner.id);
+  return "";
 }
 function serverOwner(record) {
   return db.users.find((item) => item.id === record.userId) || null;
 }
 async function clientRequest(record, pathname, options = {}) {
-  return pteroRequest("client", pathname, { ...options, key: clientKeyFor(serverOwner(record)) });
+  const owner = serverOwner(record);
+  if (owner && owner.role !== "creator" && !clientKeyFor(owner)) await ensurePteroUser(owner);
+  else if (owner) await migrateServers(owner);
+  const key = options.key || clientKeyFor(owner);
+  if (!key) throw new Error("Client key panel user belum tersedia, buka Profil lalu Lihat Kredensial Panel yaa.");
+  return pteroRequest("client", pathname, { ...options, key });
 }
 
 async function createPteroServer(user, pack, runtime, serverName) {
@@ -316,9 +367,14 @@ async function createPteroServer(user, pack, runtime, serverName) {
 }
 async function deletePteroServer(server) {
   if (!server.pteroId) return;
-  await pteroRequest("application", `/api/application/servers/${server.pteroId}`, { method: "DELETE" });
+  try { await pteroRequest("application", `/api/application/servers/${server.pteroId}`, { method: "DELETE" }); }
+  catch (error) { if (!/404|not found/i.test(error.message)) throw error; }
 }
-async function pteroPower(identifier, signal) {
+async function pteroPower(identifier, signal, pteroId) {
+  if (signal === "stop" && pteroId) {
+    await pteroRequest("application", "/api/application/servers/" + pteroId + "/suspend", { method: "POST" });
+    return;
+  }
   if (!identifier) return;
   await pteroRequest("client", `/api/client/servers/${identifier}/power`, { method: "POST", body: { signal } });
 }
@@ -328,6 +384,7 @@ async function meldapayRequest(endpoint, params) {
   const query = new URLSearchParams({ apikey, ...params });
   const response = await fetch("https://meldapay.com/api" + endpoint + "?" + query.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(30000) }).catch(() => { throw new Error("MeldaPay tidak merespons, coba lagi yaa."); });
   const text = await response.text();
+  if (text.length > 5242880) throw new Error("Respons Pterodactyl terlalu besar.");
   let json = {};
   try { json = text ? JSON.parse(text) : {}; } catch { throw new Error("Respons MeldaPay tidak valid."); }
   if (!response.ok || json.error) throw new Error(json.error || json.message || ("MeldaPay HTTP " + response.status));
@@ -339,17 +396,23 @@ async function stopServerRecord(server, status) {
   server.updatedAt = nowIso();
   if (!server.identifier) return;
   try {
-    await pteroPower(server.identifier, "stop");
+    await pteroPower(server.identifier, "stop", server.pteroId); server.suspended = true;
     server.stopPending = false;
   } catch {
     server.stopPending = true;
   }
 }
+let billingRunning = false;
 async function runBilling() {
+  if (billingRunning) return;
+  billingRunning = true;
+  try { return await runBillingOnce(); } finally { billingRunning = false; }
+}
+async function runBillingOnce() {
   const now = Date.now();
   let changed = false;
   for (const server of [...db.servers]) {
-    if (server.status === "expired" && server.stopPending) {
+    if (server.status === "expired" && (server.stopPending || !server.suspended)) {
       await stopServerRecord(server, "expired");
       changed = true;
     }
@@ -357,7 +420,9 @@ async function runBilling() {
       try {
         await deletePteroServer(server);
         db.servers = db.servers.filter((item) => item.id !== server.id);
-      } catch {}
+      } catch (error) {
+        if (/404|not found/i.test(error.message)) db.servers = db.servers.filter((item) => item.id !== server.id);
+      }
       changed = true;
       continue;
     }
@@ -389,10 +454,15 @@ async function runBilling() {
   if (changed) await saveDb();
 }
 setInterval(() => runBilling().catch((error) => console.error("[BILLING]", error.message)), 60000);
+setInterval(async () => {
+  for (const order of db.orders.filter((item) => item.status === "pending" && Date.now() - Date.parse(item.createdAt) < 86400000).slice(0, 20)) {
+    await refreshOrder(order).catch(() => {});
+  }
+}, 60000);
 
 function sendJson(res, status, data) {
   const body = JSON.stringify(data);
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" });
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'" });
   res.end(body);
 }
 function ok(res, data = {}) {
@@ -408,13 +478,16 @@ function httpError(status, message) {
 }
 const rateBuckets = new Map();
 function rateLimit(req, key, limit, windowMs) {
-  const ip = String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const remote = String(req.socket.remoteAddress || "");
+  const trustedProxy = /^(127\.|::1|::ffff:127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(remote);
+  const ip = trustedProxy ? String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || remote || "unknown").split(",")[0].trim() : (remote || "unknown");
   const bucketKey = key + ":" + ip;
   const now = Date.now();
   const bucket = (rateBuckets.get(bucketKey) || []).filter((time) => now - time < windowMs);
   if (bucket.length >= limit) throw httpError(429, "Terlalu banyak percobaan, tunggu sebentar yaa.");
   bucket.push(now);
   rateBuckets.set(bucketKey, bucket);
+  if (rateBuckets.size > 5000) for (const [k, v] of rateBuckets) if (!v.length || now - v[v.length - 1] > 3600000) rateBuckets.delete(k);
 }
 function readBody(req, limit = 1024 * 1024) {
   return new Promise((resolve, reject) => {
@@ -434,7 +507,7 @@ function readBody(req, limit = 1024 * 1024) {
       if (done) return;
       const text = Buffer.concat(chunks).toString("utf8");
       if (!text) return resolve({});
-      try { resolve(JSON.parse(text)); } catch { reject(httpError(400, "JSON tidak valid.")); }
+      try { const parsed = JSON.parse(text); resolve(parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}); } catch { reject(httpError(400, "JSON tidak valid.")); }
     });
     req.on("error", (error) => { if (!done) reject(error); });
   });
@@ -492,7 +565,7 @@ function requireUser(req, res) {
 }
 function publicServer(server) {
   const pack = PACKAGES[server.packageId] || {};
-  return { id: server.id, name: server.name, packageId: server.packageId, packageName: pack.name || server.packageId, runtime: server.runtime, billing: server.billing, identifier: server.identifier, allocationPort: server.allocationPort || null, status: server.status, createdAt: server.createdAt, expiresAt: server.expiresAt, nextChargeAt: server.nextChargeAt, graceUntil: server.graceUntil, ram: pack.ram, cpu: pack.cpu, disk: pack.disk };
+  return { id: server.id, userId: server.userId, name: server.name, packageId: server.packageId, packageName: pack.name || server.packageId, runtime: server.runtime, billing: server.billing, identifier: server.identifier, allocationPort: server.allocationPort || null, status: server.status, createdAt: server.createdAt, expiresAt: server.expiresAt, nextChargeAt: server.nextChargeAt, graceUntil: server.graceUntil, ram: pack.ram, cpu: pack.cpu, disk: pack.disk };
 }
 function ownServer(user, serverId) {
   return db.servers.find((item) => item.id === serverId && (item.userId === user.id || user.role === "creator"));
@@ -505,13 +578,21 @@ async function refreshOrder(order) {
   orderRefreshes.set(order.id, task);
   return task;
 }
+const orderCache = new Map();
 async function refreshOrderOnce(order) {
+  const cached = orderCache.get(order.id);
+  if (cached && Date.now() - cached < 3000 && !order.appliedAt) return order;
+  orderCache.set(order.id, Date.now());
+  const before = JSON.stringify([order.status, order.total, order.fee, order.expiredAt, order.appliedAt]);
   const data = await meldapayRequest("/invoice/status", { invoice_id: order.invoiceId });
+  if (data.invoice_id && String(data.invoice_id) !== String(order.invoiceId)) throw new Error("Invoice pembayaran tidak cocok.");
   const rawStatus = String(data.status || data.payment_status || order.status || "pending").toLowerCase();
   order.status = ["paid", "success", "settlement", "completed"].includes(rawStatus) ? "paid" : rawStatus;
   if (data.total) order.total = Number(data.total);
   if (data.fee !== undefined) order.fee = Number(data.fee || 0);
   if (data.expired_at) order.expiredAt = data.expired_at;
+  const paidAmount = Number(data.paid_amount || data.amount_paid || data.total_paid || 0);
+  if (order.status === "paid" && paidAmount && paidAmount < order.amount) order.status = "pending";
   if (order.status === "paid" && !order.appliedAt) {
     const user = db.users.find((item) => item.id === order.userId);
     if (!user) throw new Error("User order tidak ditemukan.");
@@ -520,7 +601,7 @@ async function refreshOrderOnce(order) {
     order.appliedAt = nowIso();
     order.paidAt = order.paidAt || nowIso();
   }
-  await saveDb();
+  if (JSON.stringify([order.status, order.total, order.fee, order.expiredAt, order.appliedAt]) !== before) await saveDb();
   return order;
 }
 function parseMultipart(buffer, contentType) {
@@ -554,15 +635,16 @@ function redirectHome(res, query) {
   res.writeHead(302, { Location: "/?" + query, "Cache-Control": "no-store" });
   res.end();
 }
+const oauthStateMemory = new Map();
 async function handleGoogleAuth(req, res, url) {
+  rateLimit(req, "google", 30, 900000);
   const clientId = String(process.env.GOOGLE_CLIENT_ID || "").trim();
   const clientSecret = String(process.env.GOOGLE_CLIENT_SECRET || "").trim();
   if (url.pathname === "/auth/google" && req.method === "GET") {
     if (!clientId || !clientSecret) return redirectHome(res, "authError=" + encodeURIComponent("Login Google belum dikonfigurasi owner."));
     const state = crypto.randomBytes(32).toString("hex");
-    db.oauthStates = (db.oauthStates || []).filter((item) => Date.parse(item.expiresAt) > Date.now());
-    db.oauthStates.push({ stateHash: tokenHash(state), expiresAt: new Date(Date.now() + 10 * 60000).toISOString() });
-    await saveDb();
+    for (const [k, v] of oauthStateMemory) if (v <= Date.now()) oauthStateMemory.delete(k);
+    oauthStateMemory.set(tokenHash(state), Date.now() + 10 * 60000);
     res.setHeader("Set-Cookie", `rc_oauth_state=${state}; ${cookieFlags(req, 600)}`);
     const params = new URLSearchParams({ client_id: clientId, redirect_uri: googleRedirectUri(), response_type: "code", scope: "openid email profile", state, prompt: "select_account" });
     res.writeHead(302, { Location: "https://accounts.google.com/o/oauth2/v2/auth?" + params.toString(), "Cache-Control": "no-store" });
@@ -576,28 +658,41 @@ async function handleGoogleAuth(req, res, url) {
       const code = String(url.searchParams.get("code") || "");
       const state = String(url.searchParams.get("state") || "");
       const cookieState = String(cookies(req).rc_oauth_state || "");
-      const stateRecord = (db.oauthStates || []).find((item) => item.stateHash === tokenHash(state) && Date.parse(item.expiresAt) > Date.now());
-      db.oauthStates = (db.oauthStates || []).filter((item) => item.stateHash !== tokenHash(state));
+      const stateRecord = oauthStateMemory.get(tokenHash(state)) > Date.now();
+      oauthStateMemory.delete(tokenHash(state));
       if (!code || !state || state !== cookieState || !stateRecord) throw new Error("Sesi login Google tidak valid, coba lagi yaa.");
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-        body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: googleRedirectUri(), grant_type: "authorization_code" })
+        body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: googleRedirectUri(), grant_type: "authorization_code" }), signal: AbortSignal.timeout(20000)
       });
       const tokenJson = await tokenResponse.json().catch(() => ({}));
       if (!tokenResponse.ok || !tokenJson.access_token) throw new Error("Google menolak kode login, coba lagi yaa.");
-      const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: "Bearer " + tokenJson.access_token, Accept: "application/json" } });
+      const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: "Bearer " + tokenJson.access_token, Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
       const profile = await profileResponse.json().catch(() => ({}));
       const email = String(profile.email || "").trim().toLowerCase();
       const googleSub = String(profile.sub || "");
       if (!profileResponse.ok || !googleSub || !email || !(profile.email_verified === true || profile.email_verified === "true")) throw new Error("Email Google belum terverifikasi.");
-      let user = db.users.find((item) => item.googleSub === googleSub) || db.users.find((item) => item.email === email);
+      let user = db.users.find((item) => item.googleSub === googleSub);
+      const emailUser = db.users.find((item) => item.email === email);
+      if (!user && emailUser && emailUser.passwordHash && email !== creatorEmail()) {
+        const current = sessionUser(req);
+        if (!current || current.id !== emailUser.id) throw new Error("Email ini sudah terdaftar pakai password. Login email dulu, lalu hubungkan Google dari sesi yang sama yaa.");
+        user = emailUser;
+      } else if (!user) user = emailUser;
       if (!user) {
-        user = { id: id("usr_"), name: String(profile.name || email.split("@")[0]).slice(0, 60), email, passwordHash: "", googleSub, avatar: String(profile.picture || ""), role: email === creatorEmail() ? "creator" : "member", balance: 0, trialUsed: email === creatorEmail(), createdAt: nowIso() };
+        user = { id: id("usr_"), name: String(profile.name || email.split("@")[0]).slice(0, 60), email, passwordHash: "", googleSub, emailVerified: true, avatar: /^https:\/\//.test(String(profile.picture || "")) ? String(profile.picture) : "", role: email === creatorEmail() ? "creator" : "member", balance: 0, trialUsed: email === creatorEmail(), createdAt: nowIso() };
         db.users.push(user);
       } else {
+        if (user.googleSub && user.googleSub !== googleSub) throw new Error("Akun ini sudah terhubung ke Google lain.");
         user.googleSub = googleSub;
-        user.avatar = String(profile.picture || user.avatar || "");
+        user.emailVerified = true;
+        user.avatar = /^https:\/\//.test(String(profile.picture || "")) ? String(profile.picture) : (user.avatar || "");
+        const currentSession = sessionUser(req);
+        if (currentSession && currentSession.id === user.id) {
+          const keep = cookies(req).rc_session;
+          db.sessions = db.sessions.filter((item) => item.userId !== user.id || item.tokenHash === tokenHash(keep || ""));
+        }
         if (!user.name) user.name = String(profile.name || email.split("@")[0]).slice(0, 60);
         if (email === creatorEmail()) user.role = "creator";
       }
@@ -615,20 +710,32 @@ async function handleGoogleAuth(req, res, url) {
   return fail(res, 404, "Endpoint tidak ditemukan.");
 }
 
+function safePanelPath(value, fallback = "/") {
+  const raw = String(value || fallback).slice(0, 500);
+  if (raw.split("/").includes("..") || raw.includes("\0")) throw httpError(400, "Path file tidak valid.");
+  return raw.startsWith("/") ? raw : "/" + raw;
+}
 async function handleApi(req, res, url) {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.headers.origin) {
+    try {
+      const origin = new URL(req.headers.origin);
+      const allowedHosts = new Set([BASEURL, String(req.headers.host || "").split(":")[0]]);
+      if (!allowedHosts.has(origin.hostname)) return fail(res, 403, "Origin tidak valid.");
+    } catch { return fail(res, 403, "Origin tidak valid."); }
+  }
   if (url.pathname === "/status" && req.method === "GET") {
-    return ok(res, { name: "ReyCode Cloud", version: VERSION, host: HOST, port: PORT, baseurl: BASEURL, configured: configured(), packages: Object.values(PACKAGES), runtimes: Object.values(RUNTIMES).map(({ id, name }) => ({ id, name })), time: nowIso() });
+    return ok(res, { name: "ReyCode Cloud", version: VERSION, baseurl: BASEURL, configured: configured(), packages: Object.values(PACKAGES), runtimes: Object.values(RUNTIMES).map(({ id, name }) => ({ id, name })), time: nowIso() });
   }
   if (url.pathname === "/api/auth/register" && req.method === "POST") {
     rateLimit(req, "register", 10, 3600000);
     const body = await readBody(req);
-    const name = String(body.name || "").trim().slice(0, 60);
+    const name = String(body.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 60);
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6 || password.length > 128) return fail(res, 400, "Nama, email valid, dan password 6-128 karakter wajib diisi.");
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10 || password.length > 128) return fail(res, 400, "Nama, email valid, dan password 10-128 karakter wajib diisi.");
     if (email === creatorEmail()) return fail(res, 403, "Email owner khusus, masuk pakai akun owner yaa.");
     if (db.users.some((item) => item.email === email)) return fail(res, 409, "Email sudah terdaftar, login aja yaa.");
-    const user = { id: id("usr_"), name, email, passwordHash: hashPassword(password), role: "member", balance: 0, trialUsed: false, createdAt: nowIso() };
+    const user = { id: id("usr_"), name, email, passwordHash: hashPassword(password), role: "member", balance: 0, trialUsed: false, emailVerified: false, createdAt: nowIso() };
     db.users.push(user);
     createSession(req, res, user);
     await saveDb();
@@ -639,7 +746,9 @@ async function handleApi(req, res, url) {
     const body = await readBody(req);
     const email = String(body.email || "").trim().toLowerCase();
     const user = db.users.find((item) => item.email === email);
-    if (!user || !verifyPassword(body.password || "", user.passwordHash)) return fail(res, 401, "Email atau password salah.");
+    const password = String(body.password || "").slice(0, 128);
+    const valid = verifyPassword(password, user?.passwordHash || hashPassword("dummy-password-cloud"));
+    if (!user || !user.passwordHash || !valid) return fail(res, 401, "Email atau password salah.");
     createSession(req, res, user);
     await saveDb();
     return ok(res, { user: publicUser(user) });
@@ -669,7 +778,7 @@ async function handleApi(req, res, url) {
     rateLimit(req, "panel-cred:" + user.id, 20, 3600000);
     try {
       await ensurePteroUser(user);
-      return ok(res, { url: pteroBase(), username: user.pteroUsername || "", email: user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc), creator: user.role === "creator" });
+      return ok(res, { url: pteroBase(), username: user.pteroUsername || "", email: user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc, user.id), creator: user.role === "creator" });
     } catch (error) { return fail(res, 502, error.message); }
   }
   if (url.pathname === "/api/panel-credentials/reset" && req.method === "POST") {
@@ -680,11 +789,15 @@ async function handleApi(req, res, url) {
       const password = panelPassword();
       const names = String(user.name || user.pteroUsername).trim().split(/\s+/);
       await pteroRequest("application", "/api/application/users/" + user.pteroUserId, { method: "PATCH", body: { email: user.email, username: user.pteroUsername, first_name: names[0] || user.pteroUsername, last_name: names.slice(1).join(" ") || "ReyCode", password, root_admin: false, language: "en" } });
-      user.pteroPasswordEnc = encryptSecret(password);
+      user.pteroPasswordEnc = encryptSecret(password, user.id);
+      const oldKeyId = user.pteroClientKeyId;
       try {
         const made = await createPanelClientKey(user.pteroUsername, password);
-        user.pteroClientKeyEnc = encryptSecret(made.secret);
+        user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
         user.pteroClientKeyId = made.identifier;
+        if (oldKeyId && oldKeyId !== made.identifier) {
+          await pteroRequest("client", "/api/client/account/api-keys/" + encodeURIComponent(oldKeyId), { method: "DELETE", key: made.secret }).catch(() => {});
+        }
       } catch {}
       await saveDb();
       return ok(res, { url: pteroBase(), username: user.pteroUsername, email: user.email, password });
@@ -708,6 +821,7 @@ async function handleApi(req, res, url) {
   }
   const orderMatch = url.pathname.match(/^\/api\/topup\/([A-Za-z0-9_-]+)$/);
   if (orderMatch && req.method === "GET") {
+    rateLimit(req, "order:" + user.id, 60, 60000);
     const order = db.orders.find((item) => item.id === orderMatch[1] && item.userId === user.id);
     if (!order) return fail(res, 404, "Order tidak ditemukan.");
     try { await refreshOrder(order); } catch (error) { if (!order.appliedAt) return fail(res, 502, error.message); }
@@ -722,14 +836,21 @@ async function handleApi(req, res, url) {
     const serverName = String(body.name || (user.name + " Server")).trim().slice(0, 60) || "ReyCode Server";
     if (!pack || !runtime || !["monthly", "hourly", "trial"].includes(billing)) return fail(res, 400, "Paket, runtime, atau masa aktif tidak ditemukan.");
     if (billing === "trial" && (pack.id !== "nano" || user.trialUsed)) return fail(res, 400, "Gratis 3 hari hanya paket Nano dan 1x per akun.");
+    if (billing === "trial" && !user.emailVerified && !user.googleSub && user.role !== "creator") return fail(res, 403, "Trial gratis khusus email terverifikasi Google yaa.");
     const price = billing === "monthly" ? pack.monthly : billing === "hourly" ? pack.hourly : 0;
     if (user.balance < price) return fail(res, 400, "Saldo tidak cukup, topup dulu yaa.");
     user.balance -= price;
     if (billing === "trial") user.trialUsed = true;
-    addTransaction(user, -price, billing, (billing === "trial" ? "Gratis 3 hari " : "Beli paket ") + pack.name);
-    await saveDb();
+    const debitTx = addTransaction(user, -price, billing, (billing === "trial" ? "Gratis 3 hari " : "Beli paket ") + pack.name);
+    try { await saveDb(); } catch (error) {
+      user.balance += price;
+      if (billing === "trial") user.trialUsed = false;
+      db.transactions = db.transactions.filter((item) => item.id !== debitTx.id);
+      return fail(res, 500, "Gagal menyimpan saldo, coba lagi yaa.");
+    }
     try {
       const created = await createPteroServer(user, pack, runtime, serverName);
+      if (!created.id || !created.identifier) throw new Error("Pterodactyl tidak mengembalikan server yang valid.");
       const alloc = { port: created.allocationPort || created.relationships?.allocations?.data?.[0]?.attributes?.port || null };
       const server = {
         id: id("srv_"), userId: user.id, name: serverName, packageId: pack.id, runtime: runtime.id, billing,
@@ -740,9 +861,18 @@ async function handleApi(req, res, url) {
         graceUntil: null
       };
       db.servers.push(server);
-      await saveDb();
+      try { await saveDb(); } catch (saveError) {
+        db.servers = db.servers.filter((item) => item.id !== server.id);
+        await deletePteroServer(server).catch(() => {});
+        throw saveError;
+      }
       return ok(res, { server: publicServer(server), user: publicUser(user) });
     } catch (error) {
+      try {
+        const list = await pteroRequest("application", "/api/application/servers?per_page=100&filter[name]=" + encodeURIComponent(serverName));
+        const orphan = (list.data || []).map((item) => item.attributes).find((item) => item.name === serverName && item.description === "ReyCode Cloud - " + user.email && !db.servers.some((record) => record.pteroId === item.id));
+        if (orphan) await pteroRequest("application", "/api/application/servers/" + orphan.id, { method: "DELETE" });
+      } catch {}
       user.balance += price;
       if (billing === "trial") user.trialUsed = false;
       addTransaction(user, price, "refund", "Refund gagal buat server " + pack.name);
@@ -755,6 +885,7 @@ async function handleApi(req, res, url) {
     const server = ownServer(user, serverMatch[1]);
     if (!server) return fail(res, 404, "Server tidak ditemukan.");
     const action = serverMatch[2] || "";
+    if (!["GET", "HEAD"].includes(req.method)) rateLimit(req, "server-action:" + user.id, 120, 60000);
     try {
       if (!action && req.method === "GET") return ok(res, { server: publicServer(server) });
       if (!action && req.method === "DELETE") {
@@ -768,9 +899,11 @@ async function handleApi(req, res, url) {
         const billing = String(body.billing || server.billing || "monthly");
         if (!["monthly", "hourly"].includes(billing)) return fail(res, 400, "Perpanjang hanya bulanan atau per jam.");
         const pack = PACKAGES[server.packageId];
+        if (!pack) return fail(res, 400, "Paket server tidak dikenal, hubungi owner yaa.");
         const price = billing === "monthly" ? pack.monthly : pack.hourly;
-        if (user.balance < price) return fail(res, 400, "Saldo tidak cukup, topup dulu yaa.");
-        user.balance -= price;
+        const owner = serverOwner(server) || user;
+        if (owner.balance < price) return fail(res, 400, "Saldo tidak cukup, topup dulu yaa.");
+        owner.balance -= price;
         const base = Math.max(Date.now(), Date.parse(server.expiresAt || "") || 0);
         server.billing = billing;
         server.status = "active";
@@ -779,14 +912,24 @@ async function handleApi(req, res, url) {
         server.expiresAt = new Date(base + (billing === "monthly" ? 30 * 86400000 : 3600000)).toISOString();
         server.nextChargeAt = billing === "hourly" ? server.expiresAt : null;
         server.updatedAt = nowIso();
-        addTransaction(user, -price, "renew", "Perpanjang " + server.name, server.id);
+        if (server.suspended && server.pteroId) {
+          try { await pteroRequest("application", "/api/application/servers/" + server.pteroId + "/unsuspend", { method: "POST" }); server.suspended = false; } catch {}
+        }
+        addTransaction(owner, -price, "renew", "Perpanjang " + server.name, server.id);
         await saveDb();
         return ok(res, { server: publicServer(server), user: publicUser(user) });
       }
+      const mutating = !["GET", "HEAD"].includes(req.method);
+      const blockedWhenExpired = ["power", "upload", "decompress", "command", "archive", "rename", "delete-file", "file-write", "databases", "schedules", "users", "backups", "network", "settings", "startup"];
+      if (server.status !== "active" && mutating && blockedWhenExpired.includes(action)) {
+        const bodyPeek = action === "power" ? await readBody(req) : null;
+        if (!(action === "power" && ["stop", "kill"].includes(bodyPeek.signal))) return fail(res, 403, "Masa aktif habis, perpanjang dulu yaa.");
+        req._powerBody = bodyPeek;
+      }
       if (action === "power" && req.method === "POST") {
-        const body = await readBody(req);
+        const body = req._powerBody || await readBody(req);
         if (!["start", "stop", "restart", "kill"].includes(body.signal)) return fail(res, 400, "Aksi power tidak valid.");
-        if (server.status !== "active" && body.signal === "start") return fail(res, 400, "Masa aktif habis, perpanjang dulu yaa.");
+        if (server.status !== "active" && ["start", "restart"].includes(body.signal)) return fail(res, 400, "Masa aktif habis, perpanjang dulu yaa.");
         await clientRequest(server, `/api/client/servers/${server.identifier}/power`, { method: "POST", body: { signal: body.signal }, key: clientKeyFor(serverOwner(server)) });
         return ok(res, { signal: body.signal });
       }
@@ -800,7 +943,7 @@ async function handleApi(req, res, url) {
         }
       }
       if (action === "files" && req.method === "GET") {
-        const directory = url.searchParams.get("directory") || "/";
+        const directory = safePanelPath(url.searchParams.get("directory") || "/");
         const data = await clientRequest(server, `/api/client/servers/${server.identifier}/files/list?directory=${encodeURIComponent(directory)}`);
         return ok(res, { directory, files: (data.data || []).map((item) => item.attributes) });
       }
@@ -813,7 +956,7 @@ async function handleApi(req, res, url) {
         const signed = await clientRequest(server, `/api/client/servers/${server.identifier}/files/upload`);
         const uploadUrl = signed.attributes?.url;
         if (!uploadUrl) throw new Error("URL upload Pterodactyl tidak tersedia.");
-        const directory = String(url.searchParams.get("directory") || "/").slice(0, 300);
+        const directory = safePanelPath(url.searchParams.get("directory") || "/");
         const form = new FormData();
         form.append("files", new Blob([file.body]), path.basename(file.filename));
         const target = new URL(uploadUrl);
@@ -826,12 +969,12 @@ async function handleApi(req, res, url) {
         const body = await readBody(req);
         const file = path.basename(String(body.file || ""));
         if (!/\.(zip|tar|tar\.gz|tgz)$/i.test(file)) return fail(res, 400, "File harus zip/tar.");
-        await clientRequest(server, `/api/client/servers/${server.identifier}/files/decompress`, { method: "POST", body: { root: String(body.root || "/").slice(0, 300), file } });
+        await clientRequest(server, `/api/client/servers/${server.identifier}/files/decompress`, { method: "POST", body: { root: safePanelPath(body.root || "/"), file } });
         return ok(res, { extracted: file });
       }
       if (action === "download" && req.method === "GET") {
-        const file = String(url.searchParams.get("file") || "");
-        if (!file) return fail(res, 400, "File kosong.");
+        const file = safePanelPath(url.searchParams.get("file") || "");
+        if (!file || file === "/") return fail(res, 400, "File kosong.");
         const data = await clientRequest(server, `/api/client/servers/${server.identifier}/files/download?file=${encodeURIComponent(file)}`);
         return ok(res, { url: data.attributes?.url || "" });
       }
@@ -839,7 +982,7 @@ async function handleApi(req, res, url) {
         const body = await readBody(req);
         const file = path.basename(String(body.file || ""));
         if (!file) return fail(res, 400, "File kosong.");
-        await clientRequest(server, `/api/client/servers/${server.identifier}/files/delete`, { method: "POST", body: { root: String(body.root || "/").slice(0, 300), files: [file] } });
+        await clientRequest(server, `/api/client/servers/${server.identifier}/files/delete`, { method: "POST", body: { root: safePanelPath(body.root || "/"), files: [file] } });
         return ok(res, { deleted: file });
       }
       if (action === "command" && req.method === "POST") {
@@ -849,10 +992,6 @@ async function handleApi(req, res, url) {
         await clientRequest(server, `/api/client/servers/${server.identifier}/command`, { method: "POST", body: { command } });
         return ok(res, { command });
       }
-      if (action === "console" && req.method === "GET") {
-        const data = await clientRequest(server, `/api/client/servers/${server.identifier}/websocket`);
-        return ok(res, data.data || {});
-      }
 
       const sub = serverMatch[3] || "";
       const clientBase = `/api/client/servers/${server.identifier}`;
@@ -860,7 +999,7 @@ async function handleApi(req, res, url) {
         const body = await readBody(req);
         const file = path.basename(String(body.file || ""));
         if (!file) return fail(res, 400, "File kosong.");
-        const data = await clientRequest(server, clientBase + "/files/compress", { method: "POST", body: { root: String(body.root || "/").slice(0, 300), files: [file] } });
+        const data = await clientRequest(server, clientBase + "/files/compress", { method: "POST", body: { root: safePanelPath(body.root || "/"), files: [file] } });
         return ok(res, { archive: data.attributes });
       }
       if (action === "rename" && req.method === "POST") {
@@ -868,26 +1007,41 @@ async function handleApi(req, res, url) {
         const from = path.basename(String(body.from || ""));
         const to = path.basename(String(body.to || "").trim());
         if (!from || !to || /[\\/]/.test(to)) return fail(res, 400, "Nama baru tidak valid.");
-        await clientRequest(server, clientBase + "/files/rename", { method: "PUT", body: { root: String(body.root || "/").slice(0, 300), files: [{ from, to }] } });
+        await clientRequest(server, clientBase + "/files/rename", { method: "PUT", body: { root: safePanelPath(body.root || "/"), files: [{ from, to }] } });
         return ok(res, { renamed: to });
       }
       if (action === "file-content" && req.method === "GET") {
-        const file = String(url.searchParams.get("file") || "");
-        if (!file) return fail(res, 400, "File kosong.");
-        const key = clientKeyFor(serverOwner(server));
+        const file = safePanelPath(url.searchParams.get("file") || "");
+        if (!file || file === "/") return fail(res, 400, "File kosong.");
+        const owner = serverOwner(server);
+        if (owner && owner.role !== "creator" && !clientKeyFor(owner)) await ensurePteroUser(owner);
+        const key = clientKeyFor(owner);
+        if (!key) throw new Error("Client key panel user belum tersedia.");
         const response = await fetch(pteroBase() + clientBase + "/files/contents?file=" + encodeURIComponent(file), { headers: { Authorization: "Bearer " + key, Accept: "text/plain" }, signal: AbortSignal.timeout(30000) }).catch(() => { throw new Error("Pterodactyl tidak merespons, coba lagi yaa."); });
-        const text = await response.text();
         if (!response.ok) throw new Error("Baca file gagal HTTP " + response.status);
-        if (text.length > 512000) return fail(res, 413, "File terlalu besar untuk diedit, maksimal 512KB.");
+        const reader = response.body.getReader();
+        const chunks = [];
+        let size = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.length;
+          if (size > 512000) { await reader.cancel(); return fail(res, 413, "File terlalu besar untuk diedit, maksimal 512KB."); }
+          chunks.push(value);
+        }
+        const text = Buffer.concat(chunks).toString("utf8");
         return ok(res, { file, content: text });
       }
       if (action === "file-write" && req.method === "POST") {
         const body = await readBody(req);
-        const file = String(body.file || "");
+        const file = safePanelPath(body.file || "");
         const content = String(body.content ?? "");
-        if (!file) return fail(res, 400, "File kosong.");
+        if (!file || file === "/") return fail(res, 400, "File kosong.");
         if (content.length > 512000) return fail(res, 413, "Isi file terlalu besar, maksimal 512KB.");
-        const key = clientKeyFor(serverOwner(server));
+        const owner = serverOwner(server);
+        if (owner && owner.role !== "creator" && !clientKeyFor(owner)) await ensurePteroUser(owner);
+        const key = clientKeyFor(owner);
+        if (!key) throw new Error("Client key panel user belum tersedia.");
         const response = await fetch(pteroBase() + clientBase + "/files/write?file=" + encodeURIComponent(file), { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "text/plain" }, body: content, signal: AbortSignal.timeout(30000) }).catch(() => { throw new Error("Pterodactyl tidak merespons, coba lagi yaa."); });
         if (!response.ok) throw new Error("Simpan file gagal HTTP " + response.status);
         return ok(res, { saved: file });
@@ -895,24 +1049,43 @@ async function handleApi(req, res, url) {
 
       if (action === "databases") {
         if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/databases"); return ok(res, { databases: (data.data || []).map((i) => i.attributes) }); }
-        if (req.method === "POST") { const body = await readBody(req); const data = await clientRequest(server, clientBase + "/databases", { method: "POST", body: { database: String(body.database || "").slice(0, 48), remote: String(body.remote || "%").slice(0, 64) } }); return ok(res, { database: data.attributes }); }
+        if (req.method === "POST") { const body = await readBody(req); const data = await clientRequest(server, clientBase + "/databases", { method: "POST", body: { database: String(body.database || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 48), remote: String(body.remote || "%").slice(0, 64) } }); return ok(res, { database: data.attributes }); }
+        if (req.method === "POST" && sub) { await clientRequest(server, clientBase + "/databases/" + sub + "/rotate-password", { method: "POST" }); return ok(res, { rotated: true }); }
         if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/databases/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
       }
       if (action === "schedules") {
         if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/schedules"); return ok(res, { schedules: (data.data || []).map((i) => ({ ...i.attributes, tasks: (i.attributes.relationships?.tasks?.data || []).map((t) => t.attributes) })) }); }
-        if (req.method === "POST" && !sub) { const body = await readBody(req); const data = await clientRequest(server, clientBase + "/schedules", { method: "POST", body: { name: String(body.name || "Schedule").slice(0, 60), minute: String(body.minute || "0"), hour: String(body.hour || "*"), day_of_month: String(body.day_of_month || "*"), month: String(body.month || "*"), day_of_week: String(body.day_of_week || "*"), is_active: body.is_active !== false } }); return ok(res, { schedule: data.attributes }); }
-        if (req.method === "POST" && sub) { await clientRequest(server, clientBase + "/schedules/" + sub + "/execute", { method: "POST" }); return ok(res, { executed: true }); }
+        if (req.method === "POST" && !sub) { const body = await readBody(req); const data = await clientRequest(server, clientBase + "/schedules", { method: "POST", body: { name: String(body.name || "Schedule").slice(0, 60), minute: String(body.minute || "0"), hour: String(body.hour || "*"), day_of_month: String(body.day_of_month || "*"), month: String(body.month || "*"), day_of_week: String(body.day_of_week || "*"), is_active: body.is_active !== false } });
+          const schedule = data.attributes || {};
+          const taskAction = ["power", "command", "backup"].includes(body.taskAction) ? body.taskAction : "power";
+          const payload = taskAction === "power" ? (["start", "stop", "restart", "kill"].includes(body.payload) ? body.payload : "restart") : String(body.payload || "").slice(0, 500);
+          try {
+            await clientRequest(server, clientBase + "/schedules/" + schedule.id + "/tasks", { method: "POST", body: { action: taskAction, payload, time_offset: 0, sequence_id: 1, continue_on_failure: false } });
+          } catch (error) {
+            await clientRequest(server, clientBase + "/schedules/" + schedule.id, { method: "DELETE" }).catch(() => {});
+            throw error;
+          }
+          return ok(res, { schedule }); }
+        if (req.method === "POST" && sub) { const body = await readBody(req).catch(() => ({}));
+          if (body.toggle) { const list = await clientRequest(server, clientBase + "/schedules"); const found = (list.data || []).map((i) => i.attributes).find((i) => String(i.id) === sub); if (!found) return fail(res, 404, "Schedule tidak ditemukan.");
+            await clientRequest(server, clientBase + "/schedules/" + sub, { method: "PUT", body: { name: found.name, minute: found.cron.minute, hour: found.cron.hour, day_of_month: found.cron.day_of_month, month: found.cron.month, day_of_week: found.cron.day_of_week, is_active: !found.is_active } });
+            return ok(res, { active: !found.is_active }); }
+          await clientRequest(server, clientBase + "/schedules/" + sub + "/execute", { method: "POST" }); return ok(res, { executed: true }); }
         if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/schedules/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
       }
       if (action === "users") {
         if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/users"); return ok(res, { users: (data.data || []).map((i) => i.attributes) }); }
-        if (req.method === "POST") { const body = await readBody(req); const perms = Array.isArray(body.permissions) && body.permissions.length ? body.permissions.map(String).slice(0, 40) : ["control.console", "control.start", "control.stop", "control.restart", "file.read", "file.read-content", "file.create", "file.update", "file.delete", "file.archive", "file.sftp", "backup.read", "backup.create", "backup.delete", "backup.download", "schedule.read", "schedule.create", "schedule.update", "schedule.delete", "user.read", "database.read", "allocation.read", "startup.read", "settings.rename"];
-          const data = await clientRequest(server, clientBase + "/users", { method: "POST", body: { email: String(body.email || "").trim().toLowerCase(), permissions: perms } }); return ok(res, { user: data.attributes }); }
+        if (req.method === "POST") { const body = await readBody(req); const allowedPerms = new Set(["control.console", "control.start", "control.stop", "control.restart", "file.read", "file.read-content", "file.create", "file.update", "file.delete", "file.archive", "backup.read", "backup.create", "backup.delete", "backup.download", "schedule.read", "schedule.create", "schedule.update", "schedule.delete", "user.read", "database.read", "allocation.read", "startup.read", "settings.rename"]);
+        const email = String(body.email || "").trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(res, 400, "Email subuser tidak valid.");
+        const perms = Array.isArray(body.permissions) && body.permissions.length ? body.permissions.map(String).filter((item) => allowedPerms.has(item)).slice(0, 40) : ["control.console", "control.start", "control.stop", "control.restart", "file.read", "file.read-content", "file.create", "file.update", "file.delete", "file.archive", "backup.read", "backup.create", "backup.delete", "backup.download", "schedule.read", "schedule.create", "schedule.update", "schedule.delete", "user.read", "database.read", "allocation.read", "startup.read", "settings.rename"];
+          const data = await clientRequest(server, clientBase + "/users", { method: "POST", body: { email, permissions: perms } }); return ok(res, { user: data.attributes }); }
         if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/users/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
       }
       if (action === "backups") {
         if (req.method === "GET" && !sub) { const data = await clientRequest(server, clientBase + "/backups"); return ok(res, { backups: (data.data || []).map((i) => i.attributes) }); }
         if (req.method === "GET" && sub) { const data = await clientRequest(server, clientBase + "/backups/" + sub + "/download"); return ok(res, { url: data.attributes?.url || "" }); }
+        if (req.method === "POST" && sub) { await clientRequest(server, clientBase + "/backups/" + sub + "/restore", { method: "POST", body: { truncate: true } }); return ok(res, { restored: true }); }
         if (req.method === "POST") { const body = await readBody(req); const data = await clientRequest(server, clientBase + "/backups", { method: "POST", body: { name: String(body.name || "").slice(0, 60) || undefined, ignored: String(body.ignored || "") } }); return ok(res, { backup: data.attributes }); }
         if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/backups/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
       }
@@ -927,21 +1100,21 @@ async function handleApi(req, res, url) {
       }
       if (action === "settings" && req.method === "POST") {
         const body = await readBody(req);
-        if (sub === "rename") { const name = String(body.name || "").trim().slice(0, 60); if (!name) return fail(res, 400, "Nama server kosong.");
+        if (sub === "rename") { const name = String(body.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 60); if (!name) return fail(res, 400, "Nama server kosong.");
           await clientRequest(server, clientBase + "/settings/rename", { method: "POST", body: { name, description: String(body.description || "").slice(0, 200) } });
           server.name = name; await saveDb(); return ok(res, { server: publicServer(server) }); }
         if (sub === "reinstall") { await clientRequest(server, clientBase + "/settings/reinstall", { method: "POST" }); return ok(res, { reinstall: true }); }
       }
       if (action === "startup" && req.method === "POST") {
         const body = await readBody(req);
-        if (body.docker_image) { await clientRequest(server, clientBase + "/startup/docker-image", { method: "PUT", body: { docker_image: String(body.docker_image).slice(0, 200) } }); return ok(res, { updated: true }); }
-        const data = await clientRequest(server, clientBase + "/startup/variable", { method: "PUT", body: { key: String(body.key || ""), value: String(body.value ?? "") } });
+        if (body.docker_image) { const image = String(body.docker_image).slice(0, 200); if (!/^ghcr\.io\/parkervcp\/yolks:[a-z0-9_.-]+$/i.test(image)) return fail(res, 400, "Docker image tidak diizinkan."); await clientRequest(server, clientBase + "/startup/docker-image", { method: "PUT", body: { docker_image: image } }); return ok(res, { updated: true }); }
+        const data = await clientRequest(server, clientBase + "/startup/variable", { method: "PUT", body: { key: String(body.key || "").slice(0, 80), value: String(body.value ?? "").slice(0, 2000) } });
         return ok(res, { variable: data.attributes });
       }
       if (action === "startup" && req.method === "GET") {
         const data = await clientRequest(server, `/api/client/servers/${server.identifier}`);
         const attr = data.attributes || {};
-        return ok(res, { invocation: attr.invocation, dockerImage: attr.docker_image, limits: attr.limits, variables: (attr.relationships?.variables?.data || []).map((item) => ({ name: item.attributes.name, env: item.attributes.env_variable, value: /key|token|secret|password|custom_environment/i.test(item.attributes.env_variable) ? "••••••" : item.attributes.server_value })) });
+        return ok(res, { invocation: attr.invocation, dockerImage: attr.docker_image, limits: attr.limits, variables: (attr.relationships?.variables?.data || []).map((item) => ({ name: item.attributes.name, env: item.attributes.env_variable, editable: Boolean(item.attributes.is_editable), value: /key|token|secret|password|custom_environment|database_url|auth|jwt|webhook|credential/i.test(item.attributes.env_variable) ? "••••••" : item.attributes.server_value })) });
       }
     } catch (error) {
       return fail(res, error.status || 502, error.message);
@@ -950,16 +1123,18 @@ async function handleApi(req, res, url) {
   if (url.pathname === "/api/owner" || url.pathname.startsWith("/api/owner/")) {
     if (user.role !== "creator") return fail(res, 403, "Khusus owner.");
     if (url.pathname === "/api/owner" && req.method === "GET") {
-      return ok(res, { users: db.users.map(publicUser), servers: db.servers.map(publicServer), transactions: db.transactions.slice(-100).reverse(), configured: configured() });
+      return ok(res, { users: db.users.map(publicUser), servers: db.servers.map(publicServer), transactions: db.transactions.slice(-100).reverse(), orders: db.orders.slice(-50).reverse(), configured: configured() });
     }
     if (url.pathname === "/api/owner/balance" && req.method === "POST") {
       const body = await readBody(req);
-      const target = db.users.find((item) => item.id === body.userId || item.email === String(body.email || "").toLowerCase());
+      const target = body.userId ? db.users.find((item) => item.id === body.userId) : db.users.find((item) => item.email === String(body.email || "").toLowerCase());
       const amount = Number(body.amount || 0);
-      if (!target || !Number.isInteger(amount) || amount === 0) return fail(res, 400, "User atau nominal tidak valid.");
+      if (!target || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 10000000) return fail(res, 400, "User atau nominal tidak valid, maksimal Rp10.000.000.");
+      const idem = String(body.idempotencyKey || "").slice(0, 80);
+      if (idem && db.transactions.some((item) => item.ref === "owner:" + idem)) return ok(res, { user: publicUser(target), duplicate: true });
       if (target.balance + amount < 0) return fail(res, 400, "Saldo user tidak cukup untuk dikurangi segitu.");
       target.balance += amount;
-      addTransaction(target, amount, "owner", "Saldo manual owner");
+      addTransaction(target, amount, "owner", String(body.note || "Saldo manual owner").slice(0, 120), idem ? "owner:" + idem : "");
       await saveDb();
       return ok(res, { user: publicUser(target) });
     }
@@ -982,6 +1157,154 @@ function wsSendFrame(socket, opcode, payload) {
   socket.write(Buffer.concat([header, data]));
 }
 function wsSendText(socket, text) { wsSendFrame(socket, 1, text); }
+function wsClientFrame(opcode, payload) {
+  const data = Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload));
+  const mask = crypto.randomBytes(4);
+  let header;
+  if (data.length < 126) { header = Buffer.alloc(2); header[1] = 0x80 | data.length; }
+  else if (data.length < 65536) { header = Buffer.alloc(4); header[1] = 0x80 | 126; header.writeUInt16BE(data.length, 2); }
+  else { header = Buffer.alloc(10); header[1] = 0x80 | 127; header.writeBigUInt64BE(BigInt(data.length), 2); }
+  header[0] = 0x80 | opcode;
+  const masked = Buffer.from(data.map((byte, i) => byte ^ mask[i % 4]));
+  return Buffer.concat([header, mask, masked]);
+}
+function wingsCandidates(socketUrl) {
+  const url = new URL(socketUrl);
+  const hosts = [];
+  const add = (host) => { const value = String(host || "").trim(); if (value && !hosts.includes(value)) hosts.push(value); };
+  add(process.env.WINGS_CONNECT_HOST);
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(url.hostname) && url.hostname !== "localhost") {
+    for (const host of String(process.env.WINGS_INTERNAL_HOSTS || "172.18.0.1,172.17.0.1").split(",")) add(host);
+  }
+  add(url.hostname);
+  return hosts;
+}
+function connectWingsOnce(socketUrl, connectHost) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(socketUrl);
+    const secure = url.protocol === "wss:" || url.protocol === "https:";
+    const port = Number(url.port || (secure ? 443 : 80));
+    const key = crypto.randomBytes(16).toString("base64");
+    const origin = new URL(pteroBase()).origin;
+    const headers = {
+      Host: url.host,
+      Connection: "Upgrade",
+      Upgrade: "websocket",
+      "Sec-WebSocket-Version": "13",
+      "Sec-WebSocket-Key": key,
+      Origin: origin
+    };
+    const options = { hostname: connectHost, port, path: url.pathname + url.search, headers, timeout: 5000 };
+    if (secure) options.servername = url.hostname;
+    const req = (secure ? https : http).request(options);
+    let settled = false;
+    const failOnce = (error) => { if (!settled) { settled = true; reject(error); } };
+    req.on("upgrade", (res, socket, head) => {
+      const expected = wsAcceptKey(key);
+      if (res.headers["sec-websocket-accept"] !== expected) {
+        socket.destroy();
+        return failOnce(new Error("Handshake Wings tidak valid."));
+      }
+      settled = true;
+      socket.setNoDelay(true);
+      const client = {
+        socket,
+        connectHost,
+        readyState: 1,
+        onmessage: null,
+        onerror: null,
+        onclose: null,
+        send(text) { if (this.readyState === 1 && !socket.destroyed) socket.write(wsClientFrame(1, text)); },
+        close() {
+          if (this.readyState !== 1) return;
+          this.readyState = 3;
+          try { socket.write(wsClientFrame(8, Buffer.from([0x03, 0xe8]))); } catch {}
+          try { socket.end(); } catch {}
+        }
+      };
+      let buffer = head && head.length ? Buffer.from(head) : Buffer.alloc(0);
+      let fragments = [];
+      let fragmentOpcode = 1;
+      const emitClose = (code, reason) => {
+        if (client.readyState === 3 && client.closeEmitted) return;
+        client.readyState = 3;
+        client.closeEmitted = true;
+        if (client.onclose) client.onclose({ code: code || 1006, reason: reason || "" });
+      };
+      const parse = () => {
+        while (buffer.length >= 2) {
+          const fin = (buffer[0] & 0x80) !== 0;
+          const opcode = buffer[0] & 0x0f;
+          const masked = (buffer[1] & 0x80) !== 0;
+          let length = buffer[1] & 0x7f;
+          let offset = 2;
+          if (length === 126) { if (buffer.length < 4) return; length = buffer.readUInt16BE(2); offset = 4; }
+          else if (length === 127) { if (buffer.length < 10) return; length = Number(buffer.readBigUInt64BE(2)); offset = 10; }
+          if (length > 4194304) { socket.destroy(); emitClose(1009, "message too large"); return; }
+          const maskLength = masked ? 4 : 0;
+          if (buffer.length < offset + maskLength + length) return;
+          let payload = buffer.subarray(offset + maskLength, offset + maskLength + length);
+          if (masked) {
+            const mask = buffer.subarray(offset, offset + 4);
+            payload = Buffer.from(payload.map((byte, i) => byte ^ mask[i % 4]));
+          } else payload = Buffer.from(payload);
+          buffer = buffer.subarray(offset + maskLength + length);
+          if (opcode === 8) {
+            const code = payload.length >= 2 ? payload.readUInt16BE(0) : 1005;
+            const reason = payload.subarray(2).toString("utf8");
+            try { socket.write(wsClientFrame(8, payload)); } catch {}
+            socket.end();
+            emitClose(code, reason);
+            return;
+          }
+          if (opcode === 9) { try { socket.write(wsClientFrame(10, payload)); } catch {} continue; }
+          if (opcode === 10) continue;
+          if (opcode !== 0) fragmentOpcode = opcode;
+          fragments.push(payload);
+          if (!fin) continue;
+          const message = Buffer.concat(fragments);
+          fragments = [];
+          if (client.onmessage) client.onmessage({ data: fragmentOpcode === 1 ? message.toString("utf8") : message });
+        }
+      };
+      socket.on("data", (chunk) => { buffer = Buffer.concat([buffer, chunk]); parse(); });
+      socket.on("error", (error) => { if (client.onerror) client.onerror(error); emitClose(1006, error.code || error.message); });
+      socket.on("close", () => emitClose(1006, ""));
+      if (buffer.length) parse();
+      resolve(client);
+    });
+    req.on("response", (res) => {
+      res.resume();
+      const error = new Error("Wings menolak console HTTP " + res.statusCode);
+      error.status = res.statusCode;
+      error.connectHost = connectHost;
+      failOnce(error);
+    });
+    req.on("timeout", () => {
+      const error = new Error("Wings timeout");
+      error.code = "ETIMEDOUT";
+      error.connectHost = connectHost;
+      req.destroy(error);
+      failOnce(error);
+    });
+    req.on("error", (error) => { error.connectHost = connectHost; failOnce(error); });
+    req.end();
+  });
+}
+async function connectWings(socketUrl) {
+  const errors = [];
+  for (const host of wingsCandidates(socketUrl)) {
+    try {
+      const client = await connectWingsOnce(socketUrl, host);
+      console.log("[CONSOLE] Wings terhubung via " + host + " ke " + new URL(socketUrl).host);
+      return client;
+    } catch (error) {
+      errors.push(host + ": " + (error.code || error.status || error.message));
+      console.error("[CONSOLE] Wings gagal via " + host + ": " + (error.code || error.status || error.message));
+    }
+  }
+  throw new Error("Koneksi console ke Wings bermasalah (" + errors.join("; ") + ").");
+}
 async function handleConsoleUpgrade(req, socket) {
   const url = new URL(req.url, "http://localhost");
   const match = url.pathname.match(/^\/api\/servers\/([A-Za-z0-9_-]+)\/console\/ws$/);
@@ -991,6 +1314,7 @@ async function handleConsoleUpgrade(req, socket) {
   if (!user) { socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n"); return; }
   const record = ownServer(user, match[1]);
   if (!record) { socket.end("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n"); return; }
+  if (record.status !== "active") { socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n"); return; }
   socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + wsAcceptKey(key) + "\r\n\r\n");
   socket.setNoDelay(true);
   let upstream = null;
@@ -998,8 +1322,37 @@ async function handleConsoleUpgrade(req, socket) {
   let refreshing = false;
   const sendBrowser = (obj) => wsSendText(socket, typeof obj === "string" ? obj : JSON.stringify(obj));
   async function fetchWingsToken() {
-    const data = await clientRequest(record, `/api/client/servers/${record.identifier}/websocket`);
-    return data.data || {};
+    const owner = serverOwner(record);
+    if (owner && owner.role !== "creator" && owner.pteroUserId && record.pteroId && !record.pteroOwnerMigrated) {
+      try {
+        await pteroRequest("application", "/api/application/servers/" + record.pteroId + "/details", { method: "PATCH", body: { name: record.name, user: owner.pteroUserId, description: "ReyCode Cloud - " + owner.email } });
+        record.pteroOwnerMigrated = true;
+        await saveDb();
+        console.log("[CONSOLE] Owner server " + record.identifier + " dimigrasi ke user panel sendiri.");
+      } catch (error) {
+        console.error("[CONSOLE] Migrasi owner " + record.identifier + " gagal: " + error.message);
+      }
+    }
+    const ownerKey = owner && owner.pteroClientKeyEnc ? decryptSecret(owner.pteroClientKeyEnc, owner.id) : "";
+    const adminKey = String(process.env.PTERO_CLIENT_KEY || "");
+    const attempts = [];
+    if (ownerKey) attempts.push({ source: "user", key: ownerKey });
+    if (adminKey && adminKey !== ownerKey && owner && owner.role === "creator") attempts.push({ source: "creator", key: adminKey });
+    if (!attempts.length) throw new Error("Client key panel belum tersedia.");
+    let lastError = null;
+    for (const attempt of attempts) {
+      try {
+        const data = await pteroRequest("client", `/api/client/servers/${record.identifier}/websocket`, { key: attempt.key });
+        const wings = data.data || {};
+        if (!wings.socket || !wings.token) throw new Error("Console Wings tidak tersedia.");
+        console.log("[CONSOLE] Token " + record.identifier + " dari key " + attempt.source + ", socket " + new URL(wings.socket).host + ".");
+        return wings;
+      } catch (error) {
+        lastError = error;
+        console.error("[CONSOLE] Token " + record.identifier + " key " + attempt.source + " gagal: " + error.message);
+      }
+    }
+    throw lastError || new Error("Console gagal terhubung.");
   }
   async function refreshToken() {
     if (refreshing || closed || !upstream || upstream.readyState !== 1) return;
@@ -1060,23 +1413,29 @@ async function handleConsoleUpgrade(req, socket) {
     const wings = await fetchWingsToken();
     if (closed) return;
     if (!wings.socket || !wings.token) throw new Error("Console Wings tidak tersedia.");
-    upstream = new WebSocket(wings.socket);
-    upstream.onopen = () => { upstream.send(JSON.stringify({ event: "auth", args: [wings.token] })); };
+    upstream = await connectWings(wings.socket);
+    if (closed) { upstream.close(); return; }
+    upstream.send(JSON.stringify({ event: "auth", args: [wings.token] }));
     upstream.onmessage = (event) => {
       const text = typeof event.data === "string" ? event.data : String(event.data);
       let parsed = null;
       try { parsed = JSON.parse(text); } catch {}
-      if (parsed && (parsed.event === "token expiring" || parsed.event === "token expired")) { refreshToken(); return; }
+      if (parsed && (parsed.event === "token expiring" || parsed.event === "token expired" || parsed.event === "jwt error")) { refreshToken(); if (parsed.event !== "jwt error") return; }
       if (parsed && parsed.event === "auth success") {
+        console.log("[CONSOLE] Auth Wings berhasil untuk " + record.identifier + ".");
         sendBrowser(text);
         upstream.send(JSON.stringify({ event: "send logs", args: [null] }));
         upstream.send(JSON.stringify({ event: "send stats", args: [null] }));
         return;
       }
+      if (parsed && parsed.event === "status") console.log("[CONSOLE] Status " + record.identifier + ": " + String(parsed.args?.[0] || ""));
       sendBrowser(text);
     };
-    upstream.onerror = () => { sendBrowser({ event: "daemon error", args: ["Koneksi console ke Wings bermasalah."] }); };
-    upstream.onclose = () => { if (!closed) { wsSendFrame(socket, 8, Buffer.from([0x03, 0xe8])); cleanup(); } };
+    upstream.onerror = (error) => { console.error("[CONSOLE] Socket Wings " + record.identifier + " error: " + (error.code || error.message)); };
+    upstream.onclose = (event) => {
+      console.error("[CONSOLE] Socket Wings " + record.identifier + " tertutup " + event.code + " " + event.reason);
+      if (!closed) { wsSendFrame(socket, 8, Buffer.from([0x03, 0xe8])); cleanup(); }
+    };
   } catch (error) {
     sendBrowser({ event: "daemon error", args: [error.message || "Console gagal terhubung."] });
     wsSendFrame(socket, 8, Buffer.from([0x03, 0xf3]));
@@ -1099,7 +1458,7 @@ const server = http.createServer(async (req, res) => {
       return res.end("Tidak ditemukan");
     }
     const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon" };
-    res.writeHead(200, { "Content-Type": types[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" });
+    res.writeHead(200, { "Content-Type": types[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY", "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' wss:; frame-ancestors 'none'; base-uri 'self'" });
     if (req.method === "HEAD") return res.end();
     fs.createReadStream(file).pipe(res);
   } catch (error) {

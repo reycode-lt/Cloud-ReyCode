@@ -1,1 +1,11 @@
-{"author": "ReyCode", "description": "ReyCode Cloud panel server", "license": "ISC", "main": "index.js", "name": "reycode-cloud", "scripts": {"start": "node index.js"}, "version": "1.5.0"}
+{
+  "author": "ReyCode",
+  "description": "ReyCode Cloud panel server",
+  "license": "ISC",
+  "main": "index.js",
+  "name": "reycode-cloud",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "version": "1.6.0"
+}
