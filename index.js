@@ -9,7 +9,7 @@ const { Readable } = require("stream");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.8.2";
+const VERSION = "1.9.0";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
   nano: { id: "nano", name: "Nano", ram: 5120, cpu: 250, disk: 12288, monthly: 6000, hourly: 30 },
@@ -731,6 +731,13 @@ async function runBillingOnce() {
     if (!user) continue;
     if (server.billing === "hourly") {
       while (server.nextChargeAt && Date.parse(server.nextChargeAt) <= now && server.status === "active") {
+        if (server.autoCharge === false) {
+          server.expiresAt = server.nextChargeAt;
+          server.graceUntil = new Date(Date.parse(server.nextChargeAt) + 86400000).toISOString();
+          await stopServerRecord(server, "expired");
+          changed = true;
+          break;
+        }
         const price = serverPackage(server).hourly || 0;
         if (user.balance < price) {
           server.expiresAt = nowIso();
@@ -866,7 +873,7 @@ function requireUser(req, res) {
 }
 function publicServer(server) {
   const pack = serverPackage(server);
-  return { id: server.id, userId: server.userId, name: server.name, packageId: server.packageId, packageName: pack.name || server.packageId, runtime: server.runtime, billing: server.billing, identifier: server.identifier, allocationPort: server.allocationPort || null, allocationAddress: server.allocationAddress || allocationAddress({ port: server.allocationPort }), status: server.status, createdAt: server.createdAt, expiresAt: server.expiresAt, nextChargeAt: server.nextChargeAt, graceUntil: server.graceUntil, ram: pack.ram, cpu: pack.cpu, disk: pack.disk, monthly: pack.monthly, hourly: pack.hourly };
+  return { id: server.id, userId: server.userId, name: server.name, packageId: server.packageId, packageName: pack.name || server.packageId, runtime: server.runtime, billing: server.billing, identifier: server.identifier, allocationPort: server.allocationPort || null, allocationAddress: server.allocationAddress || allocationAddress({ port: server.allocationPort }), status: server.status, createdAt: server.createdAt, expiresAt: server.expiresAt, nextChargeAt: server.nextChargeAt, graceUntil: server.graceUntil, ram: pack.ram, cpu: pack.cpu, disk: pack.disk, monthly: pack.monthly, hourly: pack.hourly, daily: (pack.hourly || 0) * 24, autoCharge: server.autoCharge !== false };
 }
 function ownServer(user, serverId) {
   return db.servers.find((item) => item.id === serverId && (item.userId === user.id || user.role === "creator"));
@@ -1453,15 +1460,17 @@ async function handleApi(req, res, url) {
     if (serverName.length < 3 || serverName.length > 60) return fail(res, 400, "Nama server wajib 3 sampai 60 karakter yaa.");
     if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(serverName)) return fail(res, 400, "Nama server hanya boleh huruf, angka, spasi, titik, strip, dan underscore yaa.");
     if (db.servers.some((item) => item.userId === user.id && item.status === "active" && String(item.name || "").toLowerCase() === serverName.toLowerCase())) return fail(res, 409, "Nama server itu sudah kamu pakai, pilih nama lain yaa.");
-    if (!pack || !runtime || !["monthly", "hourly", "trial"].includes(billing)) return fail(res, 400, "Paket, runtime, atau masa aktif tidak ditemukan.");
+    if (!pack || !runtime || !["monthly", "hourly", "daily", "trial"].includes(billing)) return fail(res, 400, "Paket, runtime, atau masa aktif tidak ditemukan.");
     if (billing === "trial" && (pack.id !== "nano" || user.trialUsed)) return fail(res, 400, "Gratis 3 hari hanya paket Nano dan 1x per akun.");
     if (billing === "trial" && !user.emailVerified && !user.googleSub && user.role !== "creator") return fail(res, 403, "Trial gratis khusus email terverifikasi Google yaa.");
-    const price = billing === "monthly" ? pack.monthly : billing === "hourly" ? pack.hourly : 0;
-    if (user.balance < price) return fail(res, 400, "Saldo tidak cukup, topup dulu yaa.");
+    const days = billing === "daily" ? Number(body.days ?? body.duration ?? 1) : 0;
+    if (billing === "daily" && (!Number.isInteger(days) || days < 1 || days > 365)) return fail(res, 400, "Durasi per hari wajib 1 sampai 365 hari yaa.");
+    const price = billing === "monthly" ? pack.monthly : billing === "hourly" ? pack.hourly : billing === "daily" ? pack.hourly * 24 * days : 0;
+    if (user.balance < price) return fail(res, 400, "Saldo tidak cukup, total Rp" + price.toLocaleString("id-ID") + ", kurang Rp" + (price - user.balance).toLocaleString("id-ID") + ", topup dulu yaa.");
     try { await ensurePteroUser(user); } catch (error) { return fail(res, 502, error.message); }
     user.balance -= price;
     if (billing === "trial") user.trialUsed = true;
-    const debitTx = addTransaction(user, -price, billing, (billing === "trial" ? "Gratis 3 hari " : "Beli paket ") + pack.name + " - " + serverName);
+    const debitTx = addTransaction(user, -price, billing, (billing === "trial" ? "Gratis 3 hari " : "Beli paket ") + pack.name + (billing === "daily" ? " " + days + " hari" : "") + " - " + serverName);
     try { await saveDb(); } catch (error) {
       user.balance += price;
       if (billing === "trial") user.trialUsed = false;
@@ -1477,8 +1486,9 @@ async function handleApi(req, res, url) {
         id: id("srv_"), userId: user.id, name: serverName, packageId: pack.id, packageSnapshot: { ...pack }, runtime: runtime.id, billing,
         pteroId: created.id, identifier: created.identifier, allocationPort: alloc.port || null, allocationAddress: alloc.address || allocationAddress({ port: alloc.port }),
         status: "active", createdAt: nowIso(), updatedAt: nowIso(),
-        expiresAt: billing === "monthly" ? new Date(Date.now() + 30 * 86400000).toISOString() : billing === "trial" ? new Date(Date.now() + 3 * 86400000).toISOString() : new Date(Date.now() + 3600000).toISOString(),
+        expiresAt: billing === "monthly" ? new Date(Date.now() + 30 * 86400000).toISOString() : billing === "trial" ? new Date(Date.now() + 3 * 86400000).toISOString() : billing === "daily" ? new Date(Date.now() + days * 86400000).toISOString() : new Date(Date.now() + 3600000).toISOString(),
         nextChargeAt: billing === "hourly" ? new Date(Date.now() + 3600000).toISOString() : null,
+        autoCharge: billing === "hourly",
         graceUntil: null
       };
       db.servers.push(server);
@@ -1487,7 +1497,7 @@ async function handleApi(req, res, url) {
         await deletePteroServer(server).catch(() => {});
         throw saveError;
       }
-      return ok(res, { server: publicServer(server), user: publicUser(user), clientKey: clientKeyStatus(user) });
+      return ok(res, { server: publicServer(server), user: publicUser(user), clientKey: clientKeyStatus(user), price, days: billing === "daily" ? days : null });
     } catch (error) {
       try {
         const list = await pteroRequest("application", "/api/application/servers?per_page=100&filter[name]=" + encodeURIComponent(serverName));
@@ -1518,27 +1528,32 @@ async function handleApi(req, res, url) {
       if (action === "renew" && req.method === "POST") {
         const body = await readBody(req);
         const billing = String(body.billing || server.billing || "monthly");
-        if (!["monthly", "hourly"].includes(billing)) return fail(res, 400, "Perpanjang hanya bulanan atau per jam.");
+        if (!["monthly", "hourly", "daily"].includes(billing)) return fail(res, 400, "Perpanjang hanya bulanan, per hari, atau per jam.");
         const pack = serverPackage(server);
         if (!pack.id) return fail(res, 400, "Paket server tidak dikenal, hubungi owner yaa.");
-        const price = billing === "monthly" ? pack.monthly : pack.hourly;
+        const hours = billing === "hourly" ? Number(body.hours ?? body.duration ?? 1) : 0;
+        const days = billing === "daily" ? Number(body.days ?? body.duration ?? 1) : 0;
+        if (billing === "hourly" && (!Number.isInteger(hours) || hours < 1 || hours > 8760)) return fail(res, 400, "Durasi per jam wajib 1 sampai 8760 jam yaa.");
+        if (billing === "daily" && (!Number.isInteger(days) || days < 1 || days > 365)) return fail(res, 400, "Durasi per hari wajib 1 sampai 365 hari yaa.");
+        const price = billing === "monthly" ? pack.monthly : billing === "daily" ? pack.hourly * 24 * days : pack.hourly * hours;
         const owner = serverOwner(server) || user;
-        if (owner.balance < price) return fail(res, 400, "Saldo tidak cukup, topup dulu yaa.");
+        if (owner.balance < price) return fail(res, 400, "Saldo tidak cukup, total Rp" + price.toLocaleString("id-ID") + ", kurang Rp" + (price - owner.balance).toLocaleString("id-ID") + ", topup dulu yaa.");
         owner.balance -= price;
         const base = Math.max(Date.now(), Date.parse(server.expiresAt || "") || 0);
         server.billing = billing;
+        server.autoCharge = false;
         server.status = "active";
         server.stopPending = false;
         server.graceUntil = null;
-        server.expiresAt = new Date(base + (billing === "monthly" ? 30 * 86400000 : 3600000)).toISOString();
+        server.expiresAt = new Date(base + (billing === "monthly" ? 30 * 86400000 : billing === "daily" ? days * 86400000 : hours * 3600000)).toISOString();
         server.nextChargeAt = billing === "hourly" ? server.expiresAt : null;
         server.updatedAt = nowIso();
         if (server.suspended && server.pteroId) {
           try { await pteroRequest("application", "/api/application/servers/" + server.pteroId + "/unsuspend", { method: "POST" }); server.suspended = false; } catch {}
         }
-        addTransaction(owner, -price, "renew", "Perpanjang " + server.name, server.id);
+        addTransaction(owner, -price, "renew", "Perpanjang " + (billing === "monthly" ? "1 bulan" : billing === "daily" ? days + " hari" : hours + " jam") + " " + server.name, server.id);
         await saveDb();
-        return ok(res, { server: publicServer(server), user: publicUser(user) });
+        return ok(res, { server: publicServer(server), user: publicUser(user), price, hours: billing === "hourly" ? hours : billing === "daily" ? days * 24 : null, days: billing === "daily" ? days : null });
       }
       const mutating = !["GET", "HEAD"].includes(req.method);
       const blockedWhenExpired = ["power", "upload", "decompress", "command", "archive", "rename", "delete-file", "file-write", "databases", "schedules", "users", "backups", "network", "settings", "startup"];

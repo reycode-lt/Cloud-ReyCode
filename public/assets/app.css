@@ -615,3 +615,16 @@ body.logged #avatarTop{display:none}
 .dlVideoWrap video{position:relative;z-index:1}
 .dlVideoWrap.videoError video{opacity:0}
 .dlVideoToggle{z-index:2}
+.renewTabs{display:flex;border:3px solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:4px 4px 0 var(--ink);background:#fff;margin:10px 0 14px}
+.renewTabs button{flex:1;border:0;background:#fffdf2;padding:12px 4px;font-family:"Baloo 2";font-size:17px;font-weight:800;cursor:pointer}
+.renewTabs button+button{border-left:3px solid var(--ink)}
+.renewTabs button.active{background:var(--blue);color:#fff}
+.presetRow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.presetBtn{border:3px solid var(--ink);border-radius:999px;background:#fff;padding:8px 13px;font-weight:900;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.presetBtn.active{background:var(--yellow)}
+.presetBtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.totalBox{border:3px solid var(--ink);border-radius:16px;background:#fff8dc;box-shadow:4px 4px 0 var(--ink);padding:13px 14px;margin:14px 0}
+.totalRow{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-weight:800}
+.totalRow b{text-align:right}
+.totalRow.grand{border-top:2.5px dashed #cbb96a;border-bottom:2.5px dashed #cbb96a;font-size:18px;margin:5px 0}
+@media(max-width:412px){.tabs button{font-size:16px;padding:12px 2px}.renewTabs button{font-size:15.5px}}

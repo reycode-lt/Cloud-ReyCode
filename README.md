@@ -56,6 +56,13 @@ Akun Google dengan email yang sama terhubung ke akun existing. Jika email cocok 
 
 Trial Nano 5GB gratis 3 hari, 1x per akun. Harga dan spesifikasi baru hanya untuk pembelian baru; server existing tetap memakai paket saat server dibuat.
 
+## Per Jam, Per Hari, dan Perpanjangan Custom
+
+- Di halaman Beli ada pilihan Bulanan, Per Hari, dan Per Jam. Per Hari durasinya bebas custom 1 sampai 365 hari (preset 1/3/7/14/30 hari + stepper), harga per hari = tarif per jam x 24, total tampil sebelum buat server.
+- Di Panel server tab Settings, perpanjangan pilih dulu Per Jam, Per Hari, atau Bulanan, lalu durasi bebas custom: per jam 1 sampai 8760 jam (preset 1/3/6/12/24 jam + stepper), per hari 1 sampai 365 hari (preset 1/3/7/14/30 hari + stepper). Total, sisa/kurang saldo, dan masa aktif baru tampil, lalu konfirmasi modal sebelum saldo dipotong.
+- Durasi custom bersifat prabayar tetap: server berhenti saat masa aktif habis dan bisa diperpanjang lagi, tidak lanjut potong otomatis. Pembelian Per Jam awal tetap potong otomatis tiap jam selama saldo cukup.
+- Riwayat saldo mencatat durasi, contoh "Perpanjang 7 hari NamaServer" dan "Beli paket Nano 3 hari - NamaServer".
+
 ## Teks promosi
 
 ```text

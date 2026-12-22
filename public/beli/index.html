@@ -35,10 +35,10 @@
 <section id="app" class="hidden">
 <div data-page="beli">
 <h2 class="sectionTitle">Beli <span>Paket</span></h2>
-<p class="muted" style="font-weight:800;margin-top:-8px">Pilih paket bulanan atau per jam, isi request nama server, saldo langsung dipotong. Gagal buat server, saldo refund otomatis.</p>
+<p class="muted" style="font-weight:800;margin-top:-8px">Pilih paket bulanan, per hari, atau per jam, isi request nama server, saldo langsung dipotong. Gagal buat server, saldo refund otomatis.</p>
 <div id="lowBannerBuy"></div>
 <article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balanceBuy" class="price">Rp0</div></div><button class="btn pink" onclick="showPage('topup')">Topup QRIS</button></div></article>
-<div class="tabs"><button id="tabMonthly" class="active" onclick="setBilling('monthly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg> Bulanan</button><button id="tabHourly" onclick="setBilling('hourly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Per Jam</button></div>
+<div class="tabs"><button id="tabMonthly" class="active" onclick="setBilling('monthly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg> Bulanan</button><button id="tabDaily" onclick="setBilling('daily')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/></svg> Per Hari</button><button id="tabHourly" onclick="setBilling('hourly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Per Jam</button></div>
 <div id="buyDetail"></div>
 <div id="packagesMain"></div>
 <h2 class="sectionTitle">Paket <span>Lainnya</span></h2>
