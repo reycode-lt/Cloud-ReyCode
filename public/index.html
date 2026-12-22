@@ -158,6 +158,14 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .statGrid>div{border:2.5px solid var(--ink);border-radius:14px;padding:10px;background:#fff8dc;text-align:center}
 .statGrid b{display:block;font-family:"Baloo 2";font-size:23px;line-height:1.1;word-break:break-all}
 .statGrid span{font-size:12.5px;font-weight:900;color:#665f4d}
+.saldoPill{display:none;align-items:center;gap:6px;border:3px solid var(--ink);background:#fff;border-radius:999px;padding:7px 11px;font-weight:900;box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
+.saldoPill svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+body.logged .saldoPill{display:inline-flex}
+@media(max-width:560px){.freeBadge{display:none}.saldoPill{padding:6px 8px;font-size:13px}}
+.lowBanner{border:3px solid var(--ink);background:#ffe58a;border-radius:16px;padding:13px 15px;font-weight:900;box-shadow:4px 4px 0 var(--ink);margin:14px 0}
+.txKind{display:inline-block;border:2.5px solid var(--ink);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:900;margin-left:6px}
+.txIn{background:#9be7a8}.txOut{background:#ffb3b3}
+.bottom button{font-size:12.5px}.bottom .navIcon{width:42px;height:38px}
 </style>
 </head>
 <body>
@@ -167,6 +175,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 <div class="title"><span class="a">ReyCode</span><span class="b">Cloud</span></div>
 <div class="freeBadge" id="freeBadge">Gratis<br>3 Hari<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg></div>
 <button class="iconBtn" onclick="toast('Belum ada notifikasi baru')" aria-label="Notifikasi"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg></button>
+<button class="saldoPill" id="saldoPill" onclick="showPage('saldo')" aria-label="Saldo saya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg><span id="balanceHeader">Rp0</span></button>
 <div class="avatar" id="avatarTop">R</div>
 </header>
 
@@ -226,8 +235,10 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 
 <section id="app" class="hidden">
 <div data-page="home">
-<div class="tabs"><button id="tabMonthly" class="active" onclick="setBilling('monthly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg> Bulanan</button><button id="tabHourly" onclick="setBilling('hourly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Per Jam</button></div>
-<div id="packagesMain"></div>
+<div id="lowBannerHome"></div>
+<article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balanceHome" class="price">Rp0</div><p class="small muted" style="font-weight:800;margin:6px 0 0" id="homeServerInfo">Belum ada server.</p></div><button class="btn pink" onclick="showPage('saldo')">Isi Saldo</button></div>
+<div style="height:12px"></div><button class="bigBtn yellow" onclick="showPage('beli')">Beli Paket Server<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+<div style="height:10px"></div><button class="bigBtn blue" onclick="showPage('panel')">Buka Panel Saya<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></article>
 <article class="card uploadCard">
 <div class="uploadHead"><div class="docIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h6M9 17h6"/></svg></div><h2>Upload Project <span class="blue">ZIP</span> lalu <span class="pink">Start</span></h2><span class="fast">Mudah &amp; Cepat</span></div>
 <div class="steps">
@@ -239,20 +250,36 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 </div>
 <div class="statusLine"><i></i>Panel siap dipakai <span style="color:var(--green)">24 Jam</span></div>
 </article>
+</div>
+
+<div data-page="beli" class="hidden">
+<h2 class="sectionTitle">Beli <span>Paket</span></h2>
+<p class="muted" style="font-weight:800;margin-top:-8px">Pilih paket bulanan atau per jam, isi request nama server, saldo langsung dipotong. Gagal buat server, saldo refund otomatis.</p>
+<div id="lowBannerBuy"></div>
+<article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balanceBuy" class="price">Rp0</div></div><button class="btn pink" onclick="showPage('saldo')">Topup QRIS</button></div></article>
+<div class="tabs"><button id="tabMonthly" class="active" onclick="setBilling('monthly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg> Bulanan</button><button id="tabHourly" onclick="setBilling('hourly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Per Jam</button></div>
+<div id="buyDetail"></div>
+<div id="packagesMain"></div>
 <h2 class="sectionTitle">Paket <span>Lainnya</span></h2>
 <div id="packagesRest"></div>
 </div>
 
 <div data-page="panel" class="hidden">
 <h2 class="sectionTitle">Panel <span>Saya</span></h2>
+<p class="muted" style="font-weight:800;margin-top:-8px">Khusus server kamu: console, files, startup, dan pengaturan panel.</p>
+<button class="bigBtn yellow" onclick="showPage('beli')">+ Beli Server Baru<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+<div style="height:14px"></div>
 <div id="servers"></div>
 <div id="detail"></div>
 </div>
 
 <div data-page="saldo" class="hidden">
+<h2 class="sectionTitle">Saldo <span>Saya</span></h2>
+<div id="lowBannerSaldo"></div>
 <article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balance2" class="price">Rp0</div></div><span id="role2" class="badge">Member</span></div></article>
 <article class="card"><h2 class="sectionTitle" style="margin-top:0">Isi <span>Saldo</span></h2><p class="muted">Minimal Rp5.000 lewat QRIS.</p><div class="choiceRow" id="topupChoices"></div><label>Nominal<input id="topupAmount" type="number" min="5000" step="1000" value="5000"></label><div style="height:12px"></div><p id="topupNote" class="small hidden" style="font-weight:900;color:#b42318">Pembayaran QRIS belum aktif, hubungi owner yaa.</p><button class="bigBtn pink" id="topupBtn" data-action="topup">Buat QRIS<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button><div id="qris"></div></article>
-<article class="card"><h2 class="sectionTitle" style="margin-top:0">Riwayat <span>Saldo</span></h2><div id="transactions"></div></article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Cara Saldo Dipakai</h2><p class="small" style="font-weight:800;line-height:1.6">Topup QRIS minimal Rp5.000 masuk ke saldo. Beli paket dan perpanjang server memotong saldo sesuai harga. Paket per jam dipotong tiap jam selama server aktif; saldo tidak cukup, server berhenti masuk masa tenggang. Gagal buat server, saldo refund otomatis dan tercatat di riwayat.</p></article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0">Riwayat <span>Saldo</span></h2><p class="small muted" style="font-weight:800">Semua saldo masuk dan keluar tercatat di sini.</p><div id="transactions"></div></article>
 </div>
 
 <div data-page="profil" class="hidden">
@@ -272,6 +299,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 
 <nav id="bottom" class="bottom hidden">
 <button data-nav="home" class="active" onclick="showPage('home')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-7h6v7"/></svg></span>Beranda</button>
+<button data-nav="beli" onclick="showPage('beli')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.9a1.8 1.8 0 0 0 1.8-1.4L21.5 8H6"/><circle cx="10" cy="21" r="1.2"/><circle cx="18" cy="21" r="1.2"/></svg></span>Beli</button>
 <button data-nav="panel" onclick="showPage('panel')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 17.5h.01"/></svg></span>Panel</button>
 <button data-nav="saldo" onclick="showPage('saldo')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg></span>Saldo</button>
 <button data-nav="profil" onclick="showPage('profil')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Profil</button>
@@ -320,7 +348,7 @@ async function load(){try{state=await api('/api/me');$('bootLoad')?.classList.ad
 if(!currentOrder&&state.orders?.length){const pending=state.orders.find(o=>o.status==='pending');if(pending)currentOrder=pending}
 if(currentOrder&&state.orders?.length){const fresh=state.orders.find(o=>o.id===currentOrder.id);if(fresh)currentOrder=fresh}
 render();if(currentOrder?.status==='pending')startOrderPoll();return true}
-catch(e){if(e.status===401||e.status===403){state=null;$('bootLoad')?.classList.add('hidden');$('app').classList.add('hidden');$('bottom').classList.add('hidden');$('loadError').classList.add('hidden');$('auth').classList.remove('hidden');checkGoogle()}
+catch(e){if(e.status===401||e.status===403){state=null;document.body.classList.remove('logged');$('bootLoad')?.classList.add('hidden');$('app').classList.add('hidden');$('bottom').classList.add('hidden');$('loadError').classList.add('hidden');$('auth').classList.remove('hidden');checkGoogle()}
 else if(state){toast(e.message)}
 else{$('bootLoad')?.classList.add('hidden');$('auth').classList.add('hidden');$('loadErrorMsg').textContent=e.message;$('loadError').classList.remove('hidden')}return false}}
 async function checkGoogle(){const b=$('googleBtn');try{const r=await api('/status');
@@ -338,7 +366,12 @@ const packs=[...state.packages].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.
 $('packagesMain').innerHTML=packs.length?packs.slice(0,2).map((p,i)=>packCard(p,i)).join(''):'<article class="card"><b>Paket belum tersedia.</b></article>';
 $('packagesRest').innerHTML=packs.slice(2).map((p,i)=>packCard(p,i+2)).join('')}
 function render(){state.packages=Array.isArray(state.packages)?state.packages:[];state.servers=Array.isArray(state.servers)?state.servers:[];state.transactions=Array.isArray(state.transactions)?state.transactions:[];const u=state.user;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottom').classList.remove('hidden');
-$('balance').textContent=rp(u.balance);$('balance2').textContent=rp(u.balance);$('role').textContent=u.role;$('role2').textContent=u.role;$('userLine').textContent=u.name+' • '+u.email;
+document.body.classList.add('logged');
+$('balance').textContent=rp(u.balance);$('balance2').textContent=rp(u.balance);$('balanceHeader').textContent=rp(u.balance);$('balanceHome').textContent=rp(u.balance);$('balanceBuy').textContent=rp(u.balance);
+const activeCount=state.servers.filter(s=>statusInfo(s).label==='Aktif').length;
+$('homeServerInfo').textContent=state.servers.length?state.servers.length+' server • '+activeCount+' aktif. Buka Panel untuk console dan files.':'Belum ada server. Beli paket atau coba gratis Nano 3 hari di menu Beli.';
+const lowHtml=u.balance<5000?'<div class="lowBanner">Saldo kamu '+rp(u.balance)+', masih kurang untuk topup/paket bulanan. Isi saldo QRIS minimal Rp5.000 yaa. <button class="btn pink smallBtn" onclick="showPage(\'saldo\')">Isi Saldo</button></div>':'';
+['lowBannerHome','lowBannerBuy','lowBannerSaldo'].forEach(id=>{if($(id))$(id).innerHTML=lowHtml});$('role').textContent=u.role;$('role2').textContent=u.role;$('userLine').textContent=u.name+' • '+u.email;
 $('profileName').textContent=u.name;$('profileEmail').textContent=u.email;
 $('freeBadge').classList.toggle('hidden',Boolean(u.trialUsed));
 const initial=(u.name||'R').trim().charAt(0).toUpperCase();const avatarUrl=safeUrl(u.avatar);const avatarHtml=avatarUrl?`<img src="${esc(avatarUrl)}" alt="" onerror="this.parentNode.textContent='${esc(initial)}'">`:esc(initial);
@@ -347,8 +380,8 @@ $('ownerBtn').classList.toggle('hidden',u.role!=='creator');
 renderPackages();
 $('servers').innerHTML=state.servers.length?state.servers.map(s=>{const st=statusInfo(s),port=serverPort(s);
 return `<article class="card"><div class="row"><h2 class="sectionTitle" style="margin:0;font-size:24px">${esc(s.name)}</h2><span class="badge ${st.cls}">${esc(st.label)}</span></div><p style="font-weight:800">${esc(s.packageName||s.packageId)} • ${runtimeLabel(s.runtime)} • ${billingLabel(s.billing)}${port?' • Port '+esc(port):''}<br><span class="small muted">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}</span></p><button class="bigBtn blue" data-action="open-server" data-id="${esc(s.id)}">Buka Panel${arrowIcon}</button></article>`}).join('')
-:`<article class="card"><b>Belum ada server.</b><p class="muted">Pilih paket di Beranda yaa${u.trialUsed?'.':' atau coba gratis 3 hari paket Nano.'}</p><button class="bigBtn yellow" data-action="go-home">Lihat Paket${arrowIcon}</button></article>`;
-$('transactions').innerHTML=state.transactions.length?state.transactions.map(t=>`<div class="txRow"><span><b>${esc(t.note)}</b><br><span class="small muted">${fmtDate(t.createdAt)}</span></span><b>${t.amount>0?'+':''}${rp(t.amount)}</b></div>`).join(''):'<p class="muted">Belum ada riwayat.</p>';
+:`<article class="card"><b>Belum ada server.</b><p class="muted">Pilih paket di menu Beli yaa${u.trialUsed?'.':' atau coba gratis 3 hari paket Nano.'}</p><button class="bigBtn yellow" data-action="go-beli">Lihat Paket${arrowIcon}</button></article>`;
+$('transactions').innerHTML=state.transactions.length?state.transactions.map(t=>{const masuk=Number(t.amount)>0;return `<div class="txRow"><span><b>${esc(t.note)}</b><span class="txKind ${masuk?'txIn':'txOut'}">${masuk?'Masuk':'Keluar'}</span><br><span class="small muted">${fmtDate(t.createdAt)}${t.balanceAfter!=null?' • Saldo akhir '+rp(t.balanceAfter):''}</span></span><b style="color:${masuk?'#067647':'#b42318'}">${masuk?'+':'-'}${rp(Math.abs(t.amount))}</b></div>`}).join(''):'<p class="muted">Belum ada riwayat saldo masuk/keluar.</p>';
 const amountEl=$('topupAmount'),amountVal=amountEl.value;
 $('topupChoices').innerHTML=[5000,10000,25000,50000].map(n=>`<button class="btn ${Number(amountVal)===n?'':'ghost'}" data-action="topup-choice" data-amount="${n}">${rp(n)}</button>`).join('');
 const meldapayOff=state.configured&&state.configured.meldapay===false;
@@ -362,13 +395,13 @@ function showPage(p){document.querySelectorAll('[data-page]').forEach(e=>e.class
 if(p==='owner'&&state?.user.role==='creator'&&!ownerLoaded)loadOwner()}
 function openBuy(packageId,bill){const p=state.packages.find(x=>x.id===packageId);if(!p)return toast('Paket tidak ditemukan.');
 if(bill==='trial'&&state.user.trialUsed){toast('Gratis 3 hari sudah dipakai yaa.');bill=billing}
-closeConsole();selected={packageId,billing:bill};detailState={type:'buy',packageId,billing:bill};showPage('panel');
+selected={packageId,billing:bill};detailState={type:'buy',packageId,billing:bill};showPage('beli');
 const price=bill==='trial'?0:bill==='monthly'?p.monthly:p.hourly;const kurang=price>state.user.balance;
-$('detail').innerHTML=`<article class="card saldoCard"><h2 class="sectionTitle" style="margin-top:0">Buat Server ${esc(p.name)}</h2><p style="font-weight:900">${bill==='trial'?'Gratis 3 hari':bill==='monthly'?rp(p.monthly)+'/bulan':rp(p.hourly)+'/jam pertama'} • RAM ${fmtGB(p.ram)} • CPU ${Number(p.cpu)||0}% • Disk ${fmtGB(p.disk)}</p><p class="small" id="buyBalance" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}${price?' • harga '+rp(price):''}</p>${kurang?`<p class="small" style="font-weight:900;color:#b42318">Saldo kurang ${rp(price-state.user.balance)}. Isi saldo dulu yaa.</p><button class="bigBtn pink" data-action="go-saldo">Isi Saldo QRIS${arrowIcon}</button><div style="height:10px"></div>`:''}<label>Request nama server<input id="serverName" maxlength="60" minlength="3" required autocomplete="off" placeholder="Contoh: Bot WhatsApp Rey"></label><p class="small muted" style="margin:-4px 0 12px;font-weight:800">Nama ini dipakai di ReyCode Cloud dan panel Pterodactyl. Boleh huruf, angka, spasi, titik, strip, underscore.</p><label>Runtime<select id="runtime"><option value="node">Node.js</option><option value="python">Python</option><option value="golang">Golang</option></select></label><div style="height:14px"></div><button class="bigBtn pink" data-action="confirm-buy" ${kurang?'disabled':''}>Buat Server${arrowIcon}</button></article>`;
-$('detail').scrollIntoView({behavior:'smooth',block:'start'})}
+$('buyDetail').innerHTML=`<article class="card saldoCard"><h2 class="sectionTitle" style="margin-top:0">Buat Server ${esc(p.name)}</h2><p style="font-weight:900">${bill==='trial'?'Gratis 3 hari':bill==='monthly'?rp(p.monthly)+'/bulan':rp(p.hourly)+'/jam pertama'} • RAM ${fmtGB(p.ram)} • CPU ${Number(p.cpu)||0}% • Disk ${fmtGB(p.disk)}</p><p class="small" id="buyBalance" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}${price?' • harga '+rp(price):''}</p>${kurang?`<p class="small" style="font-weight:900;color:#b42318">Saldo kurang ${rp(price-state.user.balance)}. Isi saldo dulu yaa.</p><button class="bigBtn pink" data-action="go-saldo">Isi Saldo QRIS${arrowIcon}</button><div style="height:10px"></div>`:''}<label>Request nama server<input id="serverName" maxlength="60" minlength="3" required autocomplete="off" placeholder="Contoh: Bot WhatsApp Rey"></label><p class="small muted" style="margin:-4px 0 12px;font-weight:800">Nama ini dipakai di ReyCode Cloud dan panel Pterodactyl. Boleh huruf, angka, spasi, titik, strip, underscore.</p><label>Runtime<select id="runtime"><option value="node">Node.js</option><option value="python">Python</option><option value="golang">Golang</option></select></label><div style="height:14px"></div><button class="bigBtn pink" data-action="confirm-buy" ${kurang?'disabled':''}>Buat Server${arrowIcon}</button></article>`;
+$('buyDetail').scrollIntoView({behavior:'smooth',block:'start'})}
 async function buy(btn){if(!selected||btn?.disabled)return;const pack=state.packages.find(x=>x.id===selected.packageId);const price=selected.billing==='trial'?0:selected.billing==='monthly'?pack?.monthly:pack?.hourly;if(price>state.user.balance)return toast('Saldo kurang, isi saldo dulu yaa.');const name=($('serverName')?.value||'').replace(/\s+/g,' ').trim();if(name.length<3||name.length>60)return toast('Nama server wajib 3 sampai 60 karakter yaa.');if(!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(name))return toast('Nama server hanya boleh huruf, angka, spasi, titik, strip, dan underscore yaa.');
 await guard('buy',btn,'Membuat server...',async()=>{try{const r=await api('/api/servers/buy',{method:'POST',body:JSON.stringify({...selected,name,runtime:$('runtime').value})});
-toast('Server '+name+' dibuat');selected=null;detailState=null;$('detail').innerHTML='';await load();showPage('panel');
+toast('Server '+name+' dibuat');selected=null;detailState=null;$('buyDetail').innerHTML='';await load();showPage('panel');
 if(r?.server?.id)openServer(r.server.id)}catch(e){toast(e.message)}})}
 async function topup(btn){if(btn?.disabled||state?.configured?.meldapay===false)return toast('Pembayaran QRIS belum aktif yaa.');const amount=Number($('topupAmount').value);
 if(!Number.isInteger(amount)||amount<5000||amount>1000000)return toast('Nominal Rp5.000 sampai Rp1.000.000 yaa.');
@@ -624,6 +657,7 @@ if(a==='buy')openBuy(el.dataset.package,el.dataset.billing);
 else if(a==='confirm-buy')buy(el);
 else if(a==='open-server')openServer(el.dataset.id);
 else if(a==='go-home')showPage('home');
+else if(a==='go-beli')showPage('beli');
 else if(a==='go-saldo')showPage('saldo');
 else if(a==='topup')topup(el);
 else if(a==='topup-choice'){$('topupAmount').value=el.dataset.amount;render()}
