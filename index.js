@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.6.3";
+const VERSION = "1.6.4";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -1006,7 +1006,10 @@ async function handleApi(req, res, url) {
     const pack = PACKAGES[String(body.packageId || "").toLowerCase()];
     const runtime = RUNTIMES[String(body.runtime || "node").toLowerCase()];
     const billing = String(body.billing || "monthly");
-    const serverName = String(body.name || (user.name + " Server")).trim().slice(0, 60) || "ReyCode Server";
+    const serverName = String(body.name || "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+    if (serverName.length < 3 || serverName.length > 60) return fail(res, 400, "Nama server wajib 3 sampai 60 karakter yaa.");
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(serverName)) return fail(res, 400, "Nama server hanya boleh huruf, angka, spasi, titik, strip, dan underscore yaa.");
+    if (db.servers.some((item) => item.userId === user.id && item.status === "active" && String(item.name || "").toLowerCase() === serverName.toLowerCase())) return fail(res, 409, "Nama server itu sudah kamu pakai, pilih nama lain yaa.");
     if (!pack || !runtime || !["monthly", "hourly", "trial"].includes(billing)) return fail(res, 400, "Paket, runtime, atau masa aktif tidak ditemukan.");
     if (billing === "trial" && (pack.id !== "nano" || user.trialUsed)) return fail(res, 400, "Gratis 3 hari hanya paket Nano dan 1x per akun.");
     if (billing === "trial" && !user.emailVerified && !user.googleSub && user.role !== "creator") return fail(res, 403, "Trial gratis khusus email terverifikasi Google yaa.");
@@ -1014,7 +1017,7 @@ async function handleApi(req, res, url) {
     if (user.balance < price) return fail(res, 400, "Saldo tidak cukup, topup dulu yaa.");
     user.balance -= price;
     if (billing === "trial") user.trialUsed = true;
-    const debitTx = addTransaction(user, -price, billing, (billing === "trial" ? "Gratis 3 hari " : "Beli paket ") + pack.name);
+    const debitTx = addTransaction(user, -price, billing, (billing === "trial" ? "Gratis 3 hari " : "Beli paket ") + pack.name + " - " + serverName);
     try { await saveDb(); } catch (error) {
       user.balance += price;
       if (billing === "trial") user.trialUsed = false;
@@ -1265,7 +1268,7 @@ async function handleApi(req, res, url) {
       }
       if (action === "settings" && req.method === "POST") {
         const body = await readBody(req);
-        if (sub === "rename") { const name = String(body.name || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 60); if (!name) return fail(res, 400, "Nama server kosong.");
+        if (sub === "rename") { const name = String(body.name || "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim(); if (name.length < 3 || name.length > 60 || !/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(name)) return fail(res, 400, "Nama server wajib 3 sampai 60 karakter, hanya huruf, angka, spasi, titik, strip, dan underscore yaa."); if (db.servers.some((item) => item.id !== server.id && item.userId === user.id && item.status === "active" && String(item.name || "").toLowerCase() === name.toLowerCase())) return fail(res, 409, "Nama server itu sudah kamu pakai, pilih nama lain yaa.");
           await clientRequest(server, clientBase + "/settings/rename", { method: "POST", body: { name, description: String(body.description || "").slice(0, 200) } });
           server.name = name; await saveDb(); return ok(res, { server: publicServer(server) }); }
         if (sub === "reinstall") { await clientRequest(server, clientBase + "/settings/reinstall", { method: "POST" }); return ok(res, { reinstall: true }); }
