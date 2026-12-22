@@ -1,5 +1,5 @@
 let state=null,billing='monthly',authMode='login',selected=null,ws=null;
-let detailState=null,currentDir='/',currentFiles=[],filesServerId=null,startupImages=[],startupImage='',startupMenuOpen=false;
+let detailState=null,currentDir='/',currentFiles=[],filesServerId=null,startupImages=[],startupImage='',startupMenuOpen=false,startupInvocation='';
 let currentOrder=null,lastOrderSig='',orderPoll=null,orderPollCount=0,orderChecking=false;
 let consoleGen=0,consoleServerId=null,consoleRetry=0,consoleTimer=null,consoleManualClose=false;
 let fileMenuIndex=-1,editorPath='';
@@ -206,8 +206,8 @@ return `<label>Versi Runtime</label><div class="versionDrop"><button class="vers
 function loadStartupKeep(id){const w=$('versionDropWrap');if(w)w.innerHTML=renderVersionDrop()}
 async function loadStartup(id){const seq=++startupSeq;try{const r=await api(`/api/servers/${encodeURIComponent(id)}/startup`);
 if(seq!==startupSeq||detailState?.id!==id||!$('startup'))return;
-startupImages=r.dockerImages||[];startupImage=r.dockerImage||startupImages[0]?.image||'';startupMenuOpen=false;
-$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><div id="versionDropWrap">${renderVersionDrop()}</div><label>Startup Command</label><p class="small" style="font-weight:800;word-break:break-all">${esc(r.invocation||'-')}</p>`+(r.variables||[]).map(v=>v.editable&&v.value!=='••••••'?`<label>${esc(v.env)}<input data-startup-var="${esc(v.env)}" value="${esc(v.value??'')}"></label><div style="height:6px"></div><button class="btn ghost smallBtn" data-action="startup-save" data-key="${esc(v.env)}">Simpan ${esc(v.env)}</button>`: `<div class="txRow small"><span>${esc(v.env)}</span><b style="word-break:break-all;text-align:right">${esc(v.value)}</b></div>`).join('')}
+startupImages=r.dockerImages||[];startupImage=r.dockerImage||startupImages[0]?.image||'';startupMenuOpen=false;startupInvocation=r.invocation||'';
+$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><div id="versionDropWrap">${renderVersionDrop()}</div><label>Startup Command</label><div class="startupCodeBox"><div class="startupCodeHead"><span class="startupDots"><i></i><i></i><i></i></span><span>STARTUP COMMAND</span><button class="startupCopyBtn" data-action="copy-startup" ${r.invocation?'':'disabled'}>Copy</button></div><pre class="startupCode">${esc(r.invocation||'-')}</pre></div>`+(r.variables||[]).map(v=>v.editable&&v.value!=='••••••'?`<label>${esc(v.env)}<input data-startup-var="${esc(v.env)}" value="${esc(v.value??'')}"></label><div style="height:6px"></div><button class="btn ghost smallBtn" data-action="startup-save" data-key="${esc(v.env)}">Simpan ${esc(v.env)}</button>`: `<div class="txRow small"><span>${esc(v.env)}</span><b style="word-break:break-all;text-align:right">${esc(v.value)}</b></div>`).join('')}
 catch(e){if(seq===startupSeq&&detailState?.id===id&&$('startup'))$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="startup-retry">Coba Lagi</button>`}} 
 function parentDir(dir){if(dir==='/')return '/';const parts=dir.split('/').filter(Boolean);parts.pop();return '/'+parts.join('/')}
 function renderCrumb(){const el=$('crumb');if(!el)return;const parts=currentDir.split('/').filter(Boolean);let acc='';
@@ -399,6 +399,7 @@ else if(a==='refresh-resource'&&id){loadResources(id);loadFiles(id,currentDir)}
 else if(a==='send-command'&&id)sendCommand(id,el);
 else if(a==='console-reconnect'&&id){consoleRetry=0;connectConsole(id)}
 else if(a==='close-server')closeServerDetail();
+else if(a==='copy-startup'){copyText(startupInvocation).then(ok=>toast(ok?'Startup command dicopy':'Gagal copy, salin manual yaa.'))}
 else if(a==='copy-address'){const address=el.dataset.address||'';copyText(address).then(ok=>toast(ok?'Alamat '+address+' dicopy':'Alamatnya '+address))}
 else if(a==='console-download'){const text=$('console')?.textContent||'';const blob=new Blob([text],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='console-reycode-cloud.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 else if(a==='console-full'){const card=document.querySelector('.consoleCard');if(card?.requestFullscreen)card.requestFullscreen().catch(()=>toast('Layar penuh tidak bisa dibuka di browser ini yaa.'))}
