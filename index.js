@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.6.5";
+const VERSION = "1.6.6";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -249,7 +249,12 @@ async function createPanelClientKey(username, password) {
       };
       const detailOf = (json, response) => json.errors?.[0]?.detail || json.errors?.[0]?.code || json.message || ("HTTP " + response.status);
       let response = await panelFetch("/auth/login", { headers: { Accept: "text/html" } });
-      await response.text().catch(() => "");
+      const loginHtml = await response.text().catch(() => "");
+      if (/"recaptcha"\s*:\s*\{[^}]*"enabled"\s*:\s*true/.test(loginHtml)) {
+        const error = new Error("Login panel user diblokir reCAPTCHA panel.");
+        error.code = "PANEL_RECAPTCHA";
+        throw error;
+      }
       if (!jar.has("XSRF-TOKEN")) throw new Error("Panel tidak memberi token CSRF login.");
       response = await panelFetch("/auth/login", {
         method: "POST",
@@ -258,8 +263,10 @@ async function createPanelClientKey(username, password) {
       });
       let json = await readJson(response);
       if (!response.ok) {
-        const error = new Error("Login panel user gagal: " + detailOf(json, response));
+        const detail = detailOf(json, response);
+        const error = new Error(/captcha/i.test(detail) ? "Login panel user diblokir reCAPTCHA panel." : "Login panel user gagal: " + detail);
         error.status = response.status;
+        error.code = /captcha/i.test(detail) ? "PANEL_RECAPTCHA" : "PANEL_LOGIN_FAILED";
         throw error;
       }
       if (json.data?.complete === false || json.data?.confirmation_token) throw new Error("Login panel user butuh verifikasi dua langkah.");
@@ -296,7 +303,7 @@ async function createPanelClientKey(username, password) {
     } catch (error) {
       lastError = error;
       console.error("[PANEL] Buat client key " + username + " percobaan " + attempt + " gagal: " + error.message);
-      if (error.status === 401 || error.status === 403 || /dua langkah|CSRF/.test(error.message)) break;
+      if (error.status === 401 || error.status === 403 || error.code === "PANEL_RECAPTCHA" || /dua langkah|CSRF/.test(error.message)) break;
       if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 750));
     }
   }
@@ -315,6 +322,56 @@ async function migrateServers(user) {
   }
   if (changed) await saveDb();
 }
+
+function setClientKeyState(user, state, source = "", message = "") {
+  user.pteroClientKeyState = state;
+  user.pteroClientKeySource = source;
+  user.pteroClientKeyMessage = String(message || "").slice(0, 300);
+  user.pteroClientKeyUpdatedAt = nowIso();
+}
+function clientKeyStatus(user) {
+  if (!user) return { ready: false, state: "missing", source: "", message: "User tidak ditemukan." };
+  if (user.role === "creator") return { ready: Boolean(process.env.PTERO_CLIENT_KEY), state: "ready", source: "creator", message: "Owner memakai satu client key utama untuk akun owner." };
+  const ready = Boolean(clientKeyFor(user));
+  return {
+    ready,
+    state: ready ? "ready" : (user.pteroClientKeyState || "missing"),
+    source: ready ? (user.pteroClientKeySource || "auto") : "",
+    message: ready ? "Satu client key pribadi khusus akun panel ini, dipakai konsisten untuk semua server kamu." : (user.pteroClientKeyMessage || "Client key pribadi belum siap."),
+    keyHint: ready && user.pteroClientKeyId ? "••••" + String(user.pteroClientKeyId).slice(-4) : "",
+    updatedAt: user.pteroClientKeyUpdatedAt || null
+  };
+}
+async function validateClientKey(user, key) {
+  if (!key) return false;
+  try {
+    const account = await pteroRequest("client", "/api/client/account", { key, timeout: 15000 });
+    const attr = account.attributes || {};
+    return Number(attr.id) === Number(user.pteroUserId) || String(attr.username || "") === String(user.pteroUsername || "") || String(attr.email || "").toLowerCase() === user.email;
+  } catch { return false; }
+}
+async function refreshClientKey(user, password) {
+  const existing = clientKeyFor(user);
+  if (existing && await validateClientKey(user, existing)) {
+    setClientKeyState(user, "ready", user.pteroClientKeySource || "auto", "");
+    return true;
+  }
+  try {
+    const made = await createPanelClientKey(user.pteroUsername, password);
+    user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
+    user.pteroClientKeyId = made.identifier;
+    setClientKeyState(user, "ready", "auto", "");
+    return true;
+  } catch (error) {
+    if (!existing) {
+      user.pteroClientKeyEnc = "";
+      user.pteroClientKeyId = "";
+    }
+    setClientKeyState(user, error.code === "PANEL_RECAPTCHA" ? "blocked-recaptcha" : "failed", existing ? (user.pteroClientKeySource || "auto") : "", error.code === "PANEL_RECAPTCHA" ? "reCAPTCHA panel memblokir login otomatis, jadi key pribadi belum bisa diambil. Sementara Cloud memakai satu key owner yang sama untuk semua aksi, bukan key berbeda per server." : error.message);
+    console.error("[PANEL] Client key " + user.pteroUsername + " belum bisa dibuat otomatis: " + error.message);
+    return Boolean(existing);
+  }
+}
 async function ensurePteroUser(user) {
   if (ensureLocks.has(user.id)) return ensureLocks.get(user.id);
   const task = ensurePteroUserOnce(user).finally(() => ensureLocks.delete(user.id));
@@ -327,7 +384,7 @@ async function ensurePteroUserOnce(user) {
     return user.pteroUserId;
   }
   if (user.pteroUserId && user.pteroUsername && user.pteroPasswordEnc) {
-    if (!clientKeyFor(user)) {
+    {
       let password = decryptSecret(user.pteroPasswordEnc, user.id);
       if (!password) {
         password = panelPassword();
@@ -336,15 +393,7 @@ async function ensurePteroUserOnce(user) {
         user.pteroPasswordEnc = encryptSecret(password, user.id);
         await saveDb();
       }
-      try {
-        const made = await createPanelClientKey(user.pteroUsername, password);
-        user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
-        user.pteroClientKeyId = made.identifier;
-      } catch (error) {
-        user.pteroClientKeyEnc = "";
-        user.pteroClientKeyId = "";
-        console.error("[PANEL] Client key " + user.pteroUsername + " belum bisa dibuat otomatis: " + error.message);
-      }
+      await refreshClientKey(user, password);
       await saveDb();
     }
     await migrateServers(user);
@@ -373,14 +422,9 @@ async function ensurePteroUserOnce(user) {
   user.pteroPasswordEnc = encryptSecret(password, user.id);
   user.pteroClientKeyEnc = "";
   user.pteroClientKeyId = "";
+  setClientKeyState(user, "creating", "", "Sedang membuat client key pribadi otomatis.");
   await saveDb();
-  try {
-    const made = await createPanelClientKey(user.pteroUsername, password);
-    user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
-    user.pteroClientKeyId = made.identifier;
-  } catch (error) {
-    console.error("[PANEL] Client key " + user.pteroUsername + " belum bisa dibuat otomatis: " + error.message);
-  }
+  await refreshClientKey(user, password);
   await saveDb();
   await migrateServers(user);
   return user.pteroUserId;
@@ -398,10 +442,18 @@ function isPanelAuthError(error) {
 }
 async function forceRegenerateClientKey(owner) {
   if (!owner || owner.role === "creator") return "";
+  const password = decryptSecret(owner.pteroPasswordEnc, owner.id);
+  if (!password) return "";
+  const oldEnc = owner.pteroClientKeyEnc;
+  const oldId = owner.pteroClientKeyId;
   owner.pteroClientKeyEnc = "";
   owner.pteroClientKeyId = "";
+  const made = await refreshClientKey(owner, password);
+  if (!made && oldEnc) {
+    owner.pteroClientKeyEnc = oldEnc;
+    owner.pteroClientKeyId = oldId;
+  }
   await saveDb();
-  await ensurePteroUser(owner);
   return clientKeyFor(owner);
 }
 async function clientRequest(record, pathname, options = {}) {
@@ -851,6 +903,7 @@ async function handleGoogleAuth(req, res, url) {
       const sessionCookie = res.getHeader("Set-Cookie");
       res.setHeader("Set-Cookie", [sessionCookie, clearState]);
       await saveDb();
+      if (user.role !== "creator") setTimeout(() => ensurePteroUser(user).catch((error) => console.error("[PANEL] Auto client key setelah Google gagal: " + error.message)), 250);
       return redirectHome(res, "login=google");
     } catch (error) {
       await saveDb().catch(() => {});
@@ -929,8 +982,14 @@ async function handleApi(req, res, url) {
     rateLimit(req, "panel-cred:" + user.id, 20, 3600000);
     try {
       await ensurePteroUser(user);
-      return ok(res, { url: pteroBase(), username: user.pteroUsername || "", email: user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc, user.id), creator: user.role === "creator", clientKeyReady: Boolean(clientKeyFor(user)) });
+      return ok(res, { url: pteroBase(), username: user.pteroUsername || "", email: user.email, password: user.role === "creator" ? "" : decryptSecret(user.pteroPasswordEnc, user.id), creator: user.role === "creator", clientKeyReady: Boolean(clientKeyFor(user)), clientKey: clientKeyStatus(user) });
     } catch (error) { return fail(res, 502, error.message); }
+  }
+  if (url.pathname === "/api/panel-client-key/auto" && req.method === "POST") {
+    rateLimit(req, "panel-key-auto:" + user.id, 10, 3600000);
+    if (user.role === "creator") return ok(res, { clientKeyReady: true, clientKey: clientKeyStatus(user) });
+    try { await ensurePteroUser(user); return ok(res, { clientKeyReady: Boolean(clientKeyFor(user)), clientKey: clientKeyStatus(user) }); }
+    catch (error) { return fail(res, 502, error.message); }
   }
   if (url.pathname === "/api/panel-client-key" && req.method === "POST") {
     rateLimit(req, "panel-key:" + user.id, 10, 3600000);
@@ -944,9 +1003,10 @@ async function handleApi(req, res, url) {
       const attr = account.attributes || {};
       if (Number(attr.id) !== Number(user.pteroUserId) && String(attr.username || "") !== String(user.pteroUsername || "") && String(attr.email || "").toLowerCase() !== user.email) return fail(res, 403, "Client key itu bukan milik akun panel kamu.");
       user.pteroClientKeyEnc = encryptSecret(key, user.id);
-      user.pteroClientKeyId = key.slice(0, 21);
+      user.pteroClientKeyId = key.slice(5, 21);
+      setClientKeyState(user, "ready", "manual", "");
       await saveDb();
-      return ok(res, { clientKeyReady: true });
+      return ok(res, { clientKeyReady: true, clientKey: clientKeyStatus(user) });
     } catch (error) { return fail(res, 502, error.message); }
   }
   if (url.pathname === "/api/panel-credentials/reset" && req.method === "POST") {
@@ -959,21 +1019,21 @@ async function handleApi(req, res, url) {
       await pteroRequest("application", "/api/application/users/" + user.pteroUserId, { method: "PATCH", body: { email: user.email, username: user.pteroUsername, first_name: names[0] || user.pteroUsername, last_name: names.slice(1).join(" ") || "ReyCode", password, root_admin: false, language: "en" } });
       user.pteroPasswordEnc = encryptSecret(password, user.id);
       const oldKeyId = user.pteroClientKeyId;
-      try {
-        const made = await createPanelClientKey(user.pteroUsername, password);
-        user.pteroClientKeyEnc = encryptSecret(made.secret, user.id);
-        user.pteroClientKeyId = made.identifier;
-        if (oldKeyId && oldKeyId !== made.identifier) {
-          await pteroRequest("client", "/api/client/account/api-keys/" + encodeURIComponent(oldKeyId), { method: "DELETE", key: made.secret }).catch(() => {});
+      const oldEnc = user.pteroClientKeyEnc;
+      user.pteroClientKeyEnc = "";
+      user.pteroClientKeyId = "";
+      const refreshed = await refreshClientKey(user, password);
+      if (refreshed && clientKeyFor(user)) {
+        if (oldKeyId && oldKeyId !== user.pteroClientKeyId) {
+          await pteroRequest("client", "/api/client/account/api-keys/" + encodeURIComponent(oldKeyId), { method: "DELETE", key: clientKeyFor(user) }).catch(() => {});
         }
-      } catch (error) {
-        user.pteroClientKeyEnc = "";
-        user.pteroClientKeyId = "";
-        await saveDb();
-        console.error("[PANEL] Reset client key " + user.pteroUsername + " gagal: " + error.message);
+      } else if (oldEnc) {
+        user.pteroClientKeyEnc = oldEnc;
+        user.pteroClientKeyId = oldKeyId;
+        setClientKeyState(user, "ready", user.pteroClientKeySource || "auto", "");
       }
       await saveDb();
-      return ok(res, { url: pteroBase(), username: user.pteroUsername, email: user.email, password, clientKeyReady: Boolean(clientKeyFor(user)) });
+      return ok(res, { url: pteroBase(), username: user.pteroUsername, email: user.email, password, clientKeyReady: Boolean(clientKeyFor(user)), clientKey: clientKeyStatus(user) });
     } catch (error) { return fail(res, 502, error.message); }
   }
   if (url.pathname === "/api/topup" && req.method === "POST") {
@@ -1015,6 +1075,7 @@ async function handleApi(req, res, url) {
     if (billing === "trial" && !user.emailVerified && !user.googleSub && user.role !== "creator") return fail(res, 403, "Trial gratis khusus email terverifikasi Google yaa.");
     const price = billing === "monthly" ? pack.monthly : billing === "hourly" ? pack.hourly : 0;
     if (user.balance < price) return fail(res, 400, "Saldo tidak cukup, topup dulu yaa.");
+    try { await ensurePteroUser(user); } catch (error) { return fail(res, 502, error.message); }
     user.balance -= price;
     if (billing === "trial") user.trialUsed = true;
     const debitTx = addTransaction(user, -price, billing, (billing === "trial" ? "Gratis 3 hari " : "Beli paket ") + pack.name + " - " + serverName);
@@ -1042,7 +1103,7 @@ async function handleApi(req, res, url) {
         await deletePteroServer(server).catch(() => {});
         throw saveError;
       }
-      return ok(res, { server: publicServer(server), user: publicUser(user) });
+      return ok(res, { server: publicServer(server), user: publicUser(user), clientKey: clientKeyStatus(user) });
     } catch (error) {
       try {
         const list = await pteroRequest("application", "/api/application/servers?per_page=100&filter[name]=" + encodeURIComponent(serverName));
@@ -1665,7 +1726,7 @@ async function migratePanelClientKeys() {
       if (clientKeyFor(user)) panelKeyMigration.ready++;
       else {
         panelKeyMigration.failed++;
-        panelKeyMigration.lastError = "Client key pribadi belum bisa dibuat otomatis, kemungkinan login panel memakai reCAPTCHA. Fallback owner aktif.";
+        panelKeyMigration.lastError = user.pteroClientKeyMessage || "Client key pribadi belum bisa dibuat otomatis. Sementara memakai satu key owner yang sama.";
       }
     } catch (error) {
       panelKeyMigration.failed++;
