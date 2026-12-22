@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReyCode Cloud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#17130c;--cream:#fff6d8;--paper:#fffdf2;--yellow:#ffd21f;--blue:#1477e6;--pink:#ff5c9e;--green:#12b76a}
+body{margin:0;color:var(--ink);font-family:Nunito,Arial,sans-serif;padding-bottom:104px;background:var(--cream);background-image:radial-gradient(#f3df9e 1.6px,transparent 1.7px);background-size:22px 22px}
+.wrap{max-width:620px;margin:auto;padding:14px 14px 8px}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.top{display:flex;align-items:center;gap:10px}
+.logo{width:62px;flex:0 0 62px;text-align:center}
+.logoBox{height:54px;background:var(--yellow);border:3px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;position:relative;overflow:hidden}
+.logoBox:before{content:"";position:absolute;top:0;left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,#fff 0 10px,var(--blue) 10px 20px);border-bottom:3px solid var(--ink)}
+.logoBox span{font-family:"Baloo 2";font-weight:800;font-size:22px;margin-top:14px}
+.logo small{display:block;font-weight:900;font-size:10px;line-height:1.05;margin-top:3px;color:var(--blue)}
+.logo small i{display:block;font-style:normal;color:var(--ink);font-size:8px;letter-spacing:.6px}
+.title{font-family:"Baloo 2";font-weight:800;line-height:.86;transform:rotate(-2deg)}
+.title .a{display:block;font-size:34px;letter-spacing:-.5px}
+.title .b{display:block;font-size:38px;color:var(--blue);text-shadow:2px 2px 0 #fff,-1px -1px 0 var(--ink)}
+.freeBadge{margin-left:auto;background:linear-gradient(180deg,#ff7eb0,#ff4f92);color:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:7px 10px;font-family:"Baloo 2";font-weight:800;line-height:1;transform:rotate(2deg);text-align:center;font-size:17px;position:relative}
+.freeBadge svg{width:22px;height:22px;vertical-align:-4px;margin-left:3px}.svgIcon{width:22px;height:22px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.svgIcon.fill{fill:currentColor;stroke:none}.iconBtn .svgIcon{width:23px;height:23px}.tabs button{display:flex;align-items:center;justify-content:center;gap:8px}.tabs .svgIcon{width:21px;height:21px}.chip{display:flex;align-items:center;justify-content:center;gap:6px}.chip .svgIcon{width:17px;height:17px}.bigBtn .svgIcon{width:24px;height:24px}.bigBtn .arrow svg{width:18px;height:18px}.navIcon svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.docIcon svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.cloudUp svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.fileBtn{display:inline-flex;align-items:center;gap:6px}.fileBtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.stepNum svg{width:24px;height:24px;fill:#fff}.online{display:flex;align-items:center;gap:6px}.online svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.saldoLabel{display:flex;align-items:center;gap:7px;font-weight:900}.saldoLabel svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.googleBtn{background:#fff;color:var(--ink)}.googleBtn svg{width:25px;height:25px}.authDivider{display:flex;align-items:center;gap:10px;margin:16px 0;color:#665f4d;font-weight:900;font-size:13px}.authDivider:before,.authDivider:after{content:"";height:2.5px;background:var(--ink);flex:1;border-radius:99px}.authNote{margin:12px 2px 0;color:#665f4d;font-weight:700;font-size:13px;line-height:1.45;text-align:center}button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #8fd0ff;outline-offset:2px}button:disabled{opacity:.58;cursor:wait;transform:none!important}.avatar{overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;display:block}.avatar.hasPhoto{padding:0;background:#fff}.fileName{display:inline-flex;align-items:center;gap:7px}.fileName svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.emptyState{text-align:center;padding:24px 16px}.emptyState svg{width:58px;height:58px;stroke:var(--blue);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.iconBtn{width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:3px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;font-size:20px;position:relative;padding:0}
+.iconBtn i{position:absolute;top:4px;right:5px;width:10px;height:10px;background:var(--pink);border:2px solid var(--ink);border-radius:50%}
+.avatar{width:50px;height:50px;flex:0 0 50px;border-radius:50%;border:3px solid var(--ink);background:radial-gradient(circle at 50% 32%,#ffd9b3 0 17px,transparent 18px),linear-gradient(180deg,#ffe9a8 55%,#1477e6 56%);box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;padding-top:16px;font-family:"Baloo 2";font-weight:800;color:#fff;text-shadow:1px 1px 0 var(--ink);padding-bottom:1px}
+.hero{margin-top:16px;background:linear-gradient(180deg,#ffe14d,#ffc400);border:3.5px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);padding:16px;position:relative;overflow:hidden;display:flex;gap:8px;min-height:196px}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.55),transparent 90px),repeating-linear-gradient(-45deg,transparent 0 18px,rgba(255,255,255,.16) 18px 20px)}
+.heroText{position:relative;z-index:2;width:63%}
+.pill{display:inline-flex;gap:6px;align-items:center;background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:4px 11px;font-weight:900;font-size:12.5px;box-shadow:2px 2px 0 var(--ink)}
+.hero h1{font-family:"Baloo 2";font-size:37px;line-height:.98;margin:12px 0 8px;font-weight:800}
+.hero h1 .blue{color:var(--blue);text-shadow:2px 2px 0 #fff}
+.hero h1 .pink{color:#f43f8e;text-shadow:2px 2px 0 #fff}
+.hero p{margin:0;font-weight:800;font-size:14.5px;line-height:1.35;max-width:300px}
+.robot{position:relative;z-index:2;width:37%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.robot svg{width:150px;max-width:100%;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.85))}
+.online{margin-top:-8px;background:var(--green);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:900;box-shadow:3px 3px 0 var(--ink);white-space:nowrap;font-size:14px}
+.tabs{display:flex;margin:22px 0 16px;border:3.5px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:5px 5px 0 var(--ink);background:#fff;position:relative}
+
+.tabs button{flex:1;border:0;background:#fffdf2;padding:13px;font-family:"Baloo 2";font-size:19px;font-weight:800}
+.tabs button+button{border-left:3px solid var(--ink)}
+.tabs .active{background:var(--blue);color:#fff}
+.card{background:var(--paper);border:3.5px solid var(--ink);border-radius:22px;padding:16px;margin:16px 0;box-shadow:6px 6px 0 var(--ink);position:relative}
+.pack{padding:16px 16px 14px;overflow:hidden}
+.pack:before{content:"";position:absolute;top:0;right:0;width:150px;height:64px;background:repeating-linear-gradient(-45deg,#ffe14d 0 5px,#fff3b0 5px 10px);clip-path:polygon(38% 0,100% 0,100% 100%);opacity:.9}
+.packHead{display:flex;gap:13px;align-items:flex-start;position:relative}
+.packIcon{width:76px;height:76px;flex:0 0 76px;border:3.5px solid var(--ink);border-radius:17px;box-shadow:4px 4px 0 var(--ink);display:grid;place-items:center}
+.packIcon.blue{background:var(--blue)}.packIcon.pink{background:var(--pink)}.packIcon.yellow{background:var(--yellow)}.packIcon.green{background:#35c759}
+.packName{font-family:"Baloo 2";font-size:34px;font-weight:800;line-height:1}
+.packRam{color:var(--blue);font-family:"Baloo 2";font-size:20px;font-weight:800}
+.packPrice{margin-left:auto;text-align:right;position:relative}
+.best{display:inline-block;background:var(--pink);color:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:2px 12px;font-family:"Baloo 2";font-weight:800;box-shadow:2.5px 2.5px 0 var(--ink);transform:rotate(-1deg)}
+.price{font-family:"Baloo 2";font-size:36px;font-weight:800;line-height:1.05}
+.price.pink{color:#f43f8e;text-shadow:2px 2px 0 #ffd6e8}
+.price.blue{color:var(--blue);text-shadow:2px 2px 0 #cfe8ff}
+.per{font-weight:900;text-align:right;margin-top:-4px}
+.chips{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:14px 0}
+.chip{border:2.5px solid var(--ink);border-radius:999px;padding:7px 4px;text-align:center;font-weight:900;font-size:13.5px}
+.chip.c1{background:#d8ecff}.chip.c2{background:#ffd9e8}.chip.c3{background:#fff0a6}
+.bigBtn{width:100%;border:3.5px solid var(--ink);border-radius:15px;padding:12px 14px;font-family:"Baloo 2";font-size:21px;font-weight:800;box-shadow:4px 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;gap:9px;position:relative}
+.bigBtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.bigBtn.yellow{background:var(--yellow)}.bigBtn.pink{background:var(--pink);color:#fff}.bigBtn.blue{background:var(--blue);color:#fff}.bigBtn.green{background:var(--green);color:#fff}.bigBtn.white{background:#fff}
+.bigBtn .arrow{position:absolute;right:10px;width:32px;height:32px;border:2.5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:19px}
+.btn{border:3px solid var(--ink);border-radius:13px;background:var(--yellow);padding:10px 14px;font-weight:900;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:#fff}.btn.danger{background:#ff9d9d}.btn.green{background:#9be7a8}.btn.pink{background:var(--pink);color:#fff}
+.uploadCard{background:#fffdf2}
+.uploadHead{display:flex;align-items:center;gap:10px}
+.docIcon{width:42px;height:42px;flex:0 0 42px;background:var(--yellow);border:3px solid var(--ink);border-radius:11px;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;font-size:21px}
+.uploadHead h2{font-family:"Baloo 2";font-size:23px;margin:0;line-height:1.05}
+.uploadHead h2 .blue{color:var(--blue)}.uploadHead h2 .pink{color:#f43f8e;text-decoration:underline;text-decoration-color:var(--pink);text-underline-offset:3px}
+.fast{margin-left:auto;background:var(--blue);color:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:4px 11px;font-weight:900;font-size:12.5px;box-shadow:2.5px 2.5px 0 var(--ink);white-space:nowrap}
+.steps{display:flex;align-items:flex-start;gap:6px;margin-top:16px}
+.stepBox{flex:1.35;border:2.5px dashed var(--ink);border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;background:#fff}
+.cloudUp{width:58px;height:58px;flex:0 0 58px;background:var(--blue);border:3px solid var(--ink);border-radius:50%;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;color:#fff;font-size:27px;font-weight:900}
+.stepBox b{font-size:14.5px;line-height:1.2;display:block}
+.stepBox small{font-weight:700;color:#5c5546}
+.fileBtn{margin-top:7px;background:var(--blue);color:#fff;border:2.5px solid var(--ink);border-radius:9px;padding:5px 10px;font-weight:900;box-shadow:2.5px 2.5px 0 var(--ink);font-size:13px}
+.dash{align-self:center;color:var(--blue);font-weight:900;letter-spacing:1px}
+.step{text-align:center;flex:.8}
+.stepNum{width:58px;height:58px;margin:auto;border:3.5px solid var(--ink);border-radius:50%;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;font-family:"Baloo 2";font-size:27px;font-weight:800;color:#fff;background:var(--blue)}
+.stepNum.play{background:var(--pink);font-size:22px}
+.step b{display:block;margin-top:6px;font-size:15px}
+.step small{font-weight:700;color:#5c5546;font-size:11.5px;line-height:1.15;display:block}
+.statusLine{margin-top:14px;border:2.5px solid var(--ink);border-radius:999px;background:#fff;padding:7px;text-align:center;font-weight:900}
+.statusLine i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid var(--ink);margin-right:6px}
+.sectionTitle{font-family:"Baloo 2";font-size:27px;font-weight:800;margin:24px 2px 4px}
+.sectionTitle span{color:var(--blue)}
+.saldoCard{background:linear-gradient(180deg,#ffe14d,#ffc400)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.small{font-size:13px}.muted{color:#665f4d;font-weight:700}
+.badge{display:inline-block;border:2.5px solid var(--ink);border-radius:999px;padding:4px 11px;font-weight:900;background:#fff;box-shadow:2px 2px 0 var(--ink);font-size:12.5px}
+label{font-weight:900;display:block;margin-top:10px}
+input,select{width:100%;border:3px solid var(--ink);border-radius:13px;padding:12px;background:#fff;margin:6px 0 4px;font-weight:700;box-shadow:3px 3px 0 rgba(23,19,12,.9)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 15px) 50%;background-size:7px 7px;background-repeat:no-repeat}
+input[type=file]{padding:10px;background:#fff8dc}
+.choiceRow{display:flex;gap:8px;overflow:auto;padding:4px 2px 10px}
+.choiceRow button{white-space:nowrap}
+.console{background:#171717;color:#9be7a8;border:3px solid var(--ink);border-radius:15px;padding:12px;min-height:150px;max-height:300px;overflow:auto;white-space:pre-wrap;font-family:monospace;font-size:12px;box-shadow:4px 4px 0 var(--ink)}
+.qr{width:240px;max-width:100%;display:block;margin:12px auto;border:3.5px solid var(--ink);border-radius:16px;background:#fff;box-shadow:4px 4px 0 var(--ink)}
+.txRow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:2px dashed #e5d9ae}
+.txRow:last-child{border-bottom:0}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:#fffdf2;border-top:3.5px solid var(--ink);display:flex;justify-content:center;gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:9;box-shadow:0 -4px 0 rgba(23,19,12,.12)}
+.bottom button{flex:1;max-width:140px;border:0;background:transparent;padding:2px;font-weight:900;font-size:13.5px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.bottom .navIcon{width:46px;height:40px;display:grid;place-items:center;font-size:23px;border-radius:50%}
+.bottom .active .navIcon{background:var(--yellow);border:3px solid var(--ink);box-shadow:2.5px 2.5px 0 var(--ink)}
+.toast{position:fixed;left:16px;right:16px;bottom:112px;max-width:588px;margin:auto;background:var(--ink);color:#fff;border:3px solid var(--ink);border-radius:15px;padding:13px;z-index:10;font-weight:800;box-shadow:4px 4px 0 rgba(23,19,12,.35)}
+.profileHead{display:flex;gap:14px;align-items:center}
+.profileHead .avatar{width:72px;height:72px;flex-basis:72px;font-size:22px}
+@media(max-width:430px){
+.wrap{padding:12px 11px 4px}.logo{width:54px;flex-basis:54px}.logoBox{height:48px}.title .a{font-size:27px}.title .b{font-size:30px}
+.freeBadge{font-size:14px;padding:6px 8px}.iconBtn{width:40px;height:40px;flex-basis:40px}.avatar{width:44px;height:44px;flex-basis:44px}
+.hero{padding:14px;min-height:178px}.hero h1{font-size:27px}.pill{font-size:11px;padding:4px 8px;white-space:nowrap}.hero p{font-size:13px}.robot svg{width:122px}.online{font-size:12.5px;padding:5px 10px}
+.packIcon{width:64px;height:64px;flex-basis:64px}.packName{font-size:28px}.price{font-size:29px}.chip{font-size:12px}
+.stepBox{flex-direction:column;text-align:center;padding:10px 6px}.dash{display:none}.uploadHead h2{font-size:19px}.fast{display:none}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+<div class="logo"><div class="logoBox"><span>&lt;/&gt;</span></div><small>ReyCode<i>REYCODE CLOUD</i></small></div>
+<div class="title"><span class="a">ReyCode</span><span class="b">Cloud</span></div>
+<div class="freeBadge">Gratis<br>3 Hari<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg></div>
+<button class="iconBtn" onclick="toast('Belum ada notifikasi baru')" aria-label="Notifikasi"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4"/></svg><i></i></button>
+<div class="avatar" id="avatarTop">R</div>
+</header>
+
+<section class="hero">
+<div class="heroText">
+<span class="pill"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15c-1.5 1.2-2 5-2 5s3.8-.5 5-2M14 4c3-2 7-2 7-2s0 4-2 7l-8 8H7v-4l7-9z"/><circle cx="15" cy="9" r="2"/></svg> Layanan Sewa Panel Bot 24 Jam</span>
+<h1><span class="blue">Panel Bot Jalan Terus,</span><br><span class="pink">Tanpa Ribet!</span></h1>
+<p>Deploy bot WhatsApp, Telegram &amp; lainnya dengan cepat dan stabil.</p>
+</div>
+<div class="robot">
+<svg viewBox="0 0 180 170" aria-label="Robot server ReyCode Cloud">
+<ellipse cx="88" cy="160" rx="58" ry="8" fill="rgba(0,0,0,.18)"/>
+<rect x="118" y="104" width="54" height="16" rx="4" fill="#1d4e89" stroke="#17130c" stroke-width="3"/>
+<rect x="118" y="122" width="54" height="16" rx="4" fill="#2563a8" stroke="#17130c" stroke-width="3"/>
+<rect x="118" y="140" width="54" height="16" rx="4" fill="#1d4e89" stroke="#17130c" stroke-width="3"/>
+<circle cx="128" cy="112" r="3" fill="#7ee787"/><circle cx="128" cy="130" r="3" fill="#ffd21f"/><circle cx="128" cy="148" r="3" fill="#7ee787"/>
+<path d="M52 108 Q30 118 24 96" fill="none" stroke="#17130c" stroke-width="13" stroke-linecap="round"/>
+<path d="M52 108 Q30 118 24 96" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+<circle cx="23" cy="92" r="11" fill="#fff" stroke="#17130c" stroke-width="3"/>
+<path d="M18 84 v-9 a5 5 0 0 1 10 0 v7" fill="#fff" stroke="#17130c" stroke-width="3"/>
+<rect x="48" y="96" width="72" height="58" rx="24" fill="#fff" stroke="#17130c" stroke-width="3.5"/>
+<rect x="66" y="112" width="36" height="24" rx="10" fill="#dff2ff" stroke="#17130c" stroke-width="3"/>
+<path d="M84 118 l-7 9 h6 l-4 8 12-11 h-7 l5-6z" fill="#ffd21f" stroke="#17130c" stroke-width="1.6"/>
+<rect x="38" y="18" width="92" height="76" rx="34" fill="#fff" stroke="#17130c" stroke-width="3.5"/>
+<rect x="50" y="30" width="68" height="52" rx="24" fill="#14202e" stroke="#17130c" stroke-width="3"/>
+<path d="M62 58 q7-9 14 0" fill="none" stroke="#35d3ff" stroke-width="5" stroke-linecap="round"/>
+<path d="M94 58 q7-9 14 0" fill="none" stroke="#35d3ff" stroke-width="5" stroke-linecap="round"/>
+<path d="M76 70 q8 7 16 0" fill="none" stroke="#35d3ff" stroke-width="4" stroke-linecap="round"/>
+<circle cx="58" cy="68" r="4" fill="#ff9ec4"/><circle cx="112" cy="68" r="4" fill="#ff9ec4"/>
+<path d="M36 52 a48 42 0 0 1 96 0" fill="none" stroke="#17130c" stroke-width="10" stroke-linecap="round"/>
+<path d="M36 52 a48 42 0 0 1 96 0" fill="none" stroke="#ffd21f" stroke-width="5" stroke-linecap="round"/>
+<rect x="26" y="48" width="18" height="30" rx="9" fill="#1477e6" stroke="#17130c" stroke-width="3"/>
+<rect x="124" y="48" width="18" height="30" rx="9" fill="#1477e6" stroke="#17130c" stroke-width="3"/>
+<path d="M132 78 q4 16-14 18" fill="none" stroke="#17130c" stroke-width="4" stroke-linecap="round"/>
+<circle cx="116" cy="97" r="5" fill="#17130c"/>
+<g font-family="Baloo 2,Arial" font-weight="800"><path d="M128 34 a17 14 0 0 1 30-6 a14 12 0 0 1 12 12 a13 11 0 0 1-10 16 h-24 a14 12 0 0 1-8-22z" fill="#dff2ff" stroke="#17130c" stroke-width="3"/><text x="136" y="45" font-size="17" fill="#17130c">24/7</text></g>
+</svg>
+<div class="online"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg> Online 24 Jam</div>
+</div>
+</section>
+
+<section id="auth" class="card">
+<h2 class="sectionTitle" id="authTitle" style="margin-top:0">Masuk <span>ReyCode Cloud</span></h2>
+<a class="bigBtn googleBtn" href="/auth/google" style="text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4a7.2 7.2 0 0 1 0-4.8L1.3 6.7a12 12 0 0 0 0 10.6l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>Lanjut dengan Google</a>
+<div class="authDivider">atau pakai email</div>
+<label id="nameWrap" class="hidden">Nama<input id="name" autocomplete="name" placeholder="Nama kamu"></label>
+<label>Email<input id="email" type="email" autocomplete="email" placeholder="email@gmail.com"></label>
+<label>Password<input id="password" type="password" autocomplete="current-password" placeholder="Password"></label>
+<div style="height:12px"></div>
+<button id="authBtn" class="bigBtn yellow">Masuk<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+<div style="height:10px"></div>
+<button id="switchAuth" class="bigBtn white">Daftar Akun Baru</button><p class="authNote">Akun Google dengan email yang sama akan terhubung ke akun ReyCode Cloud yang sudah ada.</p>
+</section>
+
+<section id="app" class="hidden">
+<div data-page="home">
+<div class="tabs"><button id="tabMonthly" class="active" onclick="setBilling('monthly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg> Bulanan</button><button id="tabHourly" onclick="setBilling('hourly')"><svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Per Jam</button></div>
+<div id="packagesMain"></div>
+<article class="card uploadCard">
+<div class="uploadHead"><div class="docIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h6M9 17h6"/></svg></div><h2>Upload Project <span class="blue">ZIP</span> lalu <span class="pink">Start</span></h2><span class="fast">Mudah &amp; Cepat</span></div>
+<div class="steps">
+<div class="stepBox"><div class="cloudUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4m0 0-5 5m5-5 5 5"/><path d="M4 17v3h16v-3"/></svg></div><div><b>Upload Project ZIP</b><small>Format .zip maks. 25MB</small><br><button class="fileBtn" onclick="showPage('panel')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3z"/></svg> Pilih File ZIP</button></div></div>
+<div class="dash">- - -&gt;</div>
+<div class="step"><div class="stepNum">2</div><b>Start</b><small>Bot langsung jalan</small></div>
+<div class="dash">- - -&gt;</div>
+<div class="step"><div class="stepNum play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div><b>Bot Online!</b><small>Siap dipakai 24 jam</small></div>
+</div>
+<div class="statusLine"><i></i>Status Bot: <span style="color:var(--green)">Online 24 Jam</span></div>
+</article>
+<h2 class="sectionTitle">Paket <span>Lainnya</span></h2>
+<div id="packagesRest"></div>
+</div>
+
+<div data-page="panel" class="hidden">
+<h2 class="sectionTitle">Panel <span>Saya</span></h2>
+<div id="servers"></div>
+<div id="detail"></div>
+</div>
+
+<div data-page="saldo" class="hidden">
+<article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balance2" class="price">Rp0</div></div><span id="role2" class="badge">Member</span></div></article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0">Isi <span>Saldo</span></h2><p class="muted">Minimal Rp5.000 lewat QRIS.</p><div class="choiceRow" id="topupChoices"></div><label>Nominal<input id="topupAmount" type="number" min="5000" step="1000" value="5000"></label><div style="height:12px"></div><button class="bigBtn pink" onclick="topup()">Buat QRIS<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button><div id="qris"></div></article>
+<article class="card"><h2 class="sectionTitle" style="margin-top:0">Riwayat <span>Saldo</span></h2><div id="transactions"></div></article>
+</div>
+
+<div data-page="profil" class="hidden">
+<article class="card">
+<div class="profileHead"><div class="avatar" id="avatarProfile">R</div><div><div class="packName" id="profileName" style="font-size:27px">ReyCode</div><div class="muted" id="profileEmail"></div><span id="role" class="badge" style="margin-top:6px">Member</span></div></div>
+</article>
+<article class="card saldoCard"><div class="row"><div><div class="small saldoLabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg> Saldo Saya</div><div id="balance" class="price">Rp0</div></div><button class="btn pink" onclick="showPage('saldo')">Isi Saldo QRIS</button></div><p id="userLine" class="small" style="font-weight:800"></p></article>
+<button id="ownerBtn" class="bigBtn blue hidden" onclick="showPage('owner')">Panel Owner<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+<div style="height:12px"></div>
+<button id="logout" class="bigBtn white">Keluar</button>
+</div>
+
+<div data-page="owner" class="hidden"><h2 class="sectionTitle">Panel <span>Owner</span></h2><div id="ownerBox"></div></div>
+</section>
+</main>
+
+<nav id="bottom" class="bottom hidden">
+<button data-nav="home" class="active" onclick="showPage('home')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-7h6v7"/></svg></span>Beranda</button>
+<button data-nav="panel" onclick="showPage('panel')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 17.5h.01"/></svg></span>Panel</button>
+<button data-nav="saldo" onclick="showPage('saldo')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg></span>Saldo</button>
+<button data-nav="profil" onclick="showPage('profil')"><span class="navIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>Profil</button>
+</nav>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+let state=null,billing='monthly',authMode='login',selected=null,ws=null;
+const giftIcon=`<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg>`,arrowIcon=`<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>`,fileIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h6M9 17h6"/></svg>`,folderIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3z"/></svg>`,uploadIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4m0 0-5 5m5-5 5 5"/><path d="M4 17v3h16v-3"/></svg>`,walletIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h13M16 14h.01"/></svg>`;const $=id=>document.getElementById(id),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3500)}
+async function api(path,opt={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opt});const j=await r.json().catch(()=>({}));if(!r.ok||j.status===false)throw new Error(j.message||'Gagal');return j.result}
+async function load(){try{state=await api('/api/me');render()}catch{$('auth').classList.remove('hidden')}}
+function serverIcon(color){return `<svg width="52" height="52" viewBox="0 0 52 52"><rect x="5" y="7" width="42" height="15" rx="5" fill="#fff" stroke="#17130c" stroke-width="3"/><rect x="5" y="27" width="42" height="15" rx="5" fill="#fff" stroke="#17130c" stroke-width="3"/><circle cx="13" cy="14.5" r="2.6" fill="${color}"/><circle cx="13" cy="34.5" r="2.6" fill="${color}"/><path d="M21 14.5h17M21 34.5h17" stroke="#17130c" stroke-width="3" stroke-linecap="round"/><path d="M40 36l-5 8h4l-3 6 9-9h-5l4-5z" fill="#ffd21f" stroke="#17130c" stroke-width="1.6"/></svg>`}
+function packCard(p,i){
+const colors=[['blue','#1477e6','pink','yellow'],['pink','#ff5c9e','blue','pink'],['yellow','#f5b800','blue','blue'],['green','#12b76a','pink','yellow']];
+const c=colors[i%colors.length],isNano=p.id==='nano';
+const price=billing==='monthly'?p.monthly:p.hourly,per=billing==='monthly'?'/bulan':'/jam';
+const btn=isNano?`<button class="bigBtn yellow" onclick="openBuy('${p.id}','trial')">${giftIcon} Coba Gratis<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>`:`<button class="bigBtn ${c[3]}" onclick="openBuy('${p.id}','${billing}')">${giftIcon} Pilih Paket<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>`;
+return `<article class="card pack"><div class="packHead"><div class="packIcon ${c[0]}">${serverIcon(c[1])}</div><div><div class="packName">${esc(p.name)}</div><div class="packRam">RAM ${p.ram/1024}GB</div></div><div class="packPrice">${isNano?'<span class="best">PALING LARIS</span>':''}<div class="price ${c[2]}">${rp(price)}</div><div class="per">${per}</div></div></div><div class="chips"><span class="chip c1"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4M12 7V4M17 7V4M7 20v-3M12 20v-3M17 20v-3"/></svg> RAM ${p.ram/1024}GB</span><span class="chip c2"><svg class="svgIcon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg> CPU ${p.cpu}%</span><span class="chip c3"><svg class="svgIcon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg> Disk ${p.disk/1024}GB</span></div>${btn}</article>`}
+function render(){const u=state.user;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottom').classList.remove('hidden');
+$('balance').textContent=rp(u.balance);$('balance2').textContent=rp(u.balance);$('role').textContent=u.role;$('role2').textContent=u.role;$('userLine').textContent=u.name+' • '+u.email;
+$('profileName').textContent=u.name;$('profileEmail').textContent=u.email;
+const initial=(u.name||'R').trim().charAt(0).toUpperCase();const avatarHtml=u.avatar?`<img src="${esc(u.avatar)}" alt="">`:initial;$('avatarTop').innerHTML=avatarHtml;$('avatarProfile').innerHTML=avatarHtml;$('avatarTop').classList.toggle('hasPhoto',Boolean(u.avatar));$('avatarProfile').classList.toggle('hasPhoto',Boolean(u.avatar));
+$('ownerBtn').classList.toggle('hidden',u.role!=='creator');
+const order=['nano','mini','basic','standard','pro','ultra'];
+const packs=[...state.packages].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+$('packagesMain').innerHTML=packs.slice(0,2).map((p,i)=>packCard(p,i)).join('');
+$('packagesRest').innerHTML=packs.slice(2).map((p,i)=>packCard(p,i+2)).join('');
+$('servers').innerHTML=state.servers.length?state.servers.map(s=>`<article class="card"><div class="row"><h2 class="sectionTitle" style="margin:0;font-size:24px">${esc(s.name)}</h2><span class="badge">${esc(s.status)}</span></div><p style="font-weight:800">${esc(s.packageName)} • ${esc(s.runtime)} • ${esc(s.billing)}<br><span class="small muted">Sampai ${new Date(s.expiresAt).toLocaleString('id-ID')}</span></p><button class="bigBtn blue" onclick="openServer('${s.id}')">Buka Panel<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></article>`).join(''):'<article class="card"><b>Belum ada server.</b><p class="muted">Pilih paket di Beranda yaa, atau coba gratis 3 hari paket Nano.</p><button class="bigBtn yellow" onclick="showPage(\'home\')">Lihat Paket<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></article>';
+$('transactions').innerHTML=state.transactions.length?state.transactions.map(t=>`<div class="txRow"><span><b>${esc(t.note)}</b><br><span class="small muted">${new Date(t.createdAt).toLocaleString('id-ID')}</span></span><b>${t.amount>0?'+':''}${rp(t.amount)}</b></div>`).join(''):'<p class="muted">Belum ada riwayat.</p>';
+$('topupChoices').innerHTML=[5000,10000,25000,50000].map(n=>`<button class="btn ghost" onclick="document.getElementById('topupAmount').value=${n}">${rp(n)}</button>`).join('');
+if(u.role==='creator')loadOwner()}
+function setBilling(v){billing=v;$('tabMonthly').classList.toggle('active',v==='monthly');$('tabHourly').classList.toggle('active',v==='hourly');render()}
+function showPage(p){document.querySelectorAll('[data-page]').forEach(e=>e.classList.toggle('hidden',e.dataset.page!==p));document.querySelectorAll('[data-nav]').forEach(e=>e.classList.toggle('active',e.dataset.nav===p||(p==='owner'&&e.dataset.nav==='profil')));window.scrollTo(0,0)}
+function openBuy(packageId,bill){const p=state.packages.find(x=>x.id===packageId);selected={packageId,billing:bill};showPage('panel');
+$('detail').innerHTML=`<article class="card saldoCard"><h2 class="sectionTitle" style="margin-top:0">Buat Server ${esc(p.name)}</h2><p style="font-weight:900">${bill==='trial'?'Gratis 3 hari':bill==='monthly'?rp(p.monthly)+'/bulan':rp(p.hourly)+'/jam pertama'} • RAM ${p.ram/1024}GB • CPU ${p.cpu}% • Disk ${p.disk/1024}GB</p><label>Nama server<input id="serverName" value="${esc(state.user.name)} Server"></label><label>Runtime<select id="runtime"><option value="node">Node.js</option><option value="python">Python</option><option value="golang">Golang</option></select></label><div style="height:14px"></div><button class="bigBtn pink" onclick="buy()">Buat Server<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button></article>`}
+async function buy(){try{await api('/api/servers/buy',{method:'POST',body:JSON.stringify({...selected,name:$('serverName').value,runtime:$('runtime').value})});toast('Server dibuat');await load();showPage('panel')}catch(e){toast(e.message)}}
+async function topup(){try{const r=await api('/api/topup',{method:'POST',body:JSON.stringify({amount:Number($('topupAmount').value)})});const o=r.order;
+$('qris').innerHTML=`<p style="font-weight:900">Total bayar <b>${rp(o.total)}</b></p>${o.qrisImage?`<img class="qr" src="${esc(o.qrisImage)}" alt="QRIS">`:''}<button class="bigBtn green" onclick="checkOrder('${o.id}')">Cek Pembayaran</button>`}catch(e){toast(e.message)}}
+async function checkOrder(id){try{const r=await api('/api/topup/'+id);toast(r.order.status==='paid'?'Saldo masuk':'Belum dibayar');await load()}catch(e){toast(e.message)}}
+async function openServer(id){const s=state.servers.find(x=>x.id===id);$('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" style="margin-top:0">${esc(s.name)}</h2><p id="resource" class="small muted">Memuat resource...</p><div class="choiceRow"><button class="btn green" onclick="power('${id}','start')">Start</button><button class="btn danger" onclick="power('${id}','stop')">Stop</button><button class="btn" onclick="power('${id}','restart')">Restart</button><button class="btn ghost" onclick="power('${id}','kill')">Kill</button></div><h2 class="sectionTitle" style="font-size:23px">Console</h2><div id="console" class="console">Menghubungkan...</div><label>Command<input id="command" placeholder="Ketik command"></label><div style="height:10px"></div><button class="bigBtn blue" onclick="sendCommand('${id}')">Kirim Command</button><h2 class="sectionTitle" style="font-size:23px">File</h2><div id="files">Memuat...</div><label>Upload ZIP/project<input id="upload" type="file"></label><div style="height:10px"></div><button class="bigBtn yellow" onclick="uploadFile('${id}')">${uploadIcon} Upload</button><div id="startup"></div></article>`;
+try{const r=await api(`/api/servers/${id}/resources`);$('resource').textContent=`${r.current_state} • CPU ${r.resources.cpu_absolute}% • RAM ${Math.round(r.resources.memory_bytes/1048576)}MB • Disk ${Math.round(r.resources.disk_bytes/1048576)}MB`}catch(e){$('resource').textContent=e.message}
+try{const r=await api(`/api/servers/${id}/files`);$('files').innerHTML=r.files.map(f=>`<div class="txRow"><span><span class="fileName">${f.is_file?fileIcon:folderIcon} <b>${esc(f.name)}</b></span></span>${/\.(zip|tar|tgz)$/i.test(f.name)?`<button class="btn ghost" onclick="extract('${id}','${esc(f.name)}')">Extract</button>`:''}</div>`).join('')||'Kosong'}catch(e){$('files').textContent=e.message}
+try{const r=await api(`/api/servers/${id}/startup`);$('startup').innerHTML=`<h2 class="sectionTitle" style="font-size:23px">Startup</h2><p class="small" style="font-weight:800">${esc(r.invocation)}</p>`+r.variables.map(v=>`<div class="txRow small"><span>${esc(v.env)}</span><b>${esc(v.value)}</b></div>`).join('')}catch(e){}
+connectConsole(id)}
+async function connectConsole(id){try{const r=await api(`/api/servers/${id}/console`);if(ws)ws.close();ws=new WebSocket(r.socket);ws.onopen=()=>ws.send(JSON.stringify({event:'auth',args:[r.token]}));ws.onmessage=e=>{const j=JSON.parse(e.data);if(j.event==='console output'){$('console').textContent+=(j.args?.[0]||'')+'\n';$('console').scrollTop=999999}if(j.event==='auth success')ws.send(JSON.stringify({event:'send logs',args:[null]}))};ws.onerror=()=>$('console').textContent='Console tidak terhubung.'}catch(e){$('console').textContent=e.message}}
+async function power(id,signal){try{await api(`/api/servers/${id}/power`,{method:'POST',body:JSON.stringify({signal})});toast(signal+' terkirim')}catch(e){toast(e.message)}}
+async function sendCommand(id){try{await api(`/api/servers/${id}/command`,{method:'POST',body:JSON.stringify({command:$('command').value})});$('command').value=''}catch(e){toast(e.message)}}
+async function uploadFile(id){const f=$('upload').files[0];if(!f)return toast('Pilih file dulu');const form=new FormData();form.append('file',f);try{const r=await fetch(`/api/servers/${id}/upload`,{method:'POST',body:form});const j=await r.json();if(!r.ok)throw new Error(j.message);toast('Upload selesai');openServer(id)}catch(e){toast(e.message)}}
+async function extract(id,file){try{await api(`/api/servers/${id}/decompress`,{method:'POST',body:JSON.stringify({file})});toast('Extract selesai');openServer(id)}catch(e){toast(e.message)}}
+async function loadOwner(){try{const r=await api('/api/owner');$('ownerBox').innerHTML=`<article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">User</h2>${r.users.map(u=>`<div class="txRow"><span><b>${esc(u.name)}</b><br><span class="small muted">${esc(u.email)}</span></span><b>${rp(u.balance)}</b></div>`).join('')}</article><article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Tambah Saldo</h2><label>Email<input id="ownerEmail"></label><label>Nominal<input id="ownerAmount" type="number" value="5000"></label><div style="height:12px"></div><button class="bigBtn yellow" onclick="ownerBalance()">Tambah Saldo</button></article><article class="card"><h2 class="sectionTitle" style="margin-top:0;font-size:24px">Server</h2>${r.servers.map(s=>`<div class="txRow"><span><b>${esc(s.name)}</b></span><b>${esc(s.status)}</b></div>`).join('')||'Belum ada'}</article>`}catch(e){$('ownerBox').textContent=e.message}}
+async function ownerBalance(){try{await api('/api/owner/balance',{method:'POST',body:JSON.stringify({email:$('ownerEmail').value,amount:Number($('ownerAmount').value)})});toast('Saldo ditambah');load()}catch(e){toast(e.message)}}
+$('switchAuth').onclick=()=>{authMode=authMode==='login'?'register':'login';$('authTitle').innerHTML=authMode==='login'?'Masuk <span>ReyCode Cloud</span>':'Daftar <span>ReyCode Cloud</span>';$('authBtn').innerHTML=(authMode==='login'?'Masuk':'Daftar')+'<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>';$('switchAuth').textContent=authMode==='login'?'Daftar Akun Baru':'Sudah Punya Akun';$('nameWrap').classList.toggle('hidden',authMode==='login')};
+$('authBtn').onclick=async()=>{const btn=$('authBtn');btn.disabled=true;btn.innerHTML='Memproses...';try{await api('/api/auth/'+authMode,{method:'POST',body:JSON.stringify({name:$('name').value,email:$('email').value,password:$('password').value})});await load()}catch(e){toast(e.message)}finally{btn.disabled=false;btn.innerHTML=(authMode==='login'?'Masuk':'Daftar')+arrowIcon}};
+$('logout').onclick=async()=>{await api('/api/auth/logout',{method:'POST',body:'{}'});location.reload()};
+const authParams=new URLSearchParams(location.search);if(authParams.get('authError'))toast(authParams.get('authError'));if(authParams.get('login')==='google')toast('Berhasil masuk dengan Google');if(authParams.has('authError')||authParams.has('login'))history.replaceState({},'',location.pathname);
+load();
+</script>
+</body>
+</html>

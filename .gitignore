@@ -1,0 +1,7 @@
+.env
+database/db.json
+database/db.json.bak
+database/db.json.tmp
+node_modules/
+.npm/
+*.log
