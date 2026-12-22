@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.7.1";
+const VERSION = "1.7.2";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -548,7 +548,7 @@ async function eggDockerImages(server) {
   }
   if (!images.length) {
     const fallback = {
-      node: [14, 16, 18, 20, 21, 22].map((v) => "ghcr.io/parkervcp/yolks:nodejs_" + v),
+      node: [14, 16, 18, 20, 21, 22, 24].map((v) => "ghcr.io/parkervcp/yolks:nodejs_" + v),
       python: ["3.8", "3.9", "3.10", "3.11", "3.12"].map((v) => "ghcr.io/parkervcp/yolks:python_" + v),
       golang: ["1.19", "1.20", "1.21", "1.22"].map((v) => "ghcr.io/parkervcp/yolks:golang_" + v)
     };
@@ -1418,7 +1418,7 @@ async function handleApi(req, res, url) {
       }
       if (action === "startup" && req.method === "POST") {
         const body = await readBody(req);
-        if (body.docker_image) { const image = String(body.docker_image).slice(0, 200); const allowed = await eggDockerImages(server); if (!allowed.some((item) => item.image === image)) return fail(res, 400, "Versi ini tidak tersedia di egg server kamu."); await clientRequest(server, clientBase + "/startup/docker-image", { method: "PUT", body: { docker_image: image } }); return ok(res, { updated: true, dockerImage: image }); }
+        if (body.docker_image) { const image = String(body.docker_image).slice(0, 200); const allowed = await eggDockerImages(server); if (!allowed.some((item) => item.image === image)) return fail(res, 400, "Versi ini tidak tersedia di egg server kamu."); let pteroId = Number(server.pteroId || 0); if (!pteroId) { const list = await pteroRequest("application", "/api/application/servers?per_page=100"); const found = (list.data || []).map((item) => item.attributes).find((item) => item.identifier === server.identifier || item.uuid === server.identifier); pteroId = Number(found?.id || 0); if (pteroId) { server.pteroId = pteroId; await saveDb().catch(() => {}); } } if (!pteroId) return fail(res, 502, "ID server Pterodactyl belum ditemukan, coba lagi yaa."); const detail = await pteroRequest("application", "/api/application/servers/" + pteroId + "?include=egg,variables"); const attr = detail.attributes || {}; const environment = {}; for (const item of attr.relationships?.variables?.data || []) environment[item.attributes.env_variable] = item.attributes.server_value ?? item.attributes.default_value ?? ""; Object.assign(environment, attr.container?.environment || {}); const startup = String(attr.container?.startup_command || attr.startup || ""); const eggId = Number(attr.egg || attr.relationships?.egg?.attributes?.id || (RUNTIMES[server.runtime] || RUNTIMES.node).egg()); if (!startup || !eggId) return fail(res, 502, "Data startup server belum lengkap, coba lagi yaa."); const updated = await pteroRequest("application", "/api/application/servers/" + pteroId + "/startup", { method: "PATCH", body: { startup, environment, egg: eggId, image, skip_scripts: true } }); const dockerImage = updated.attributes?.container?.image || updated.attributes?.docker_image || image; return ok(res, { updated: true, dockerImage }); }
         const data = await clientRequest(server, clientBase + "/startup/variable", { method: "PUT", body: { key: String(body.key || "").slice(0, 80), value: String(body.value ?? "").slice(0, 2000) } });
         return ok(res, { variable: data.attributes });
       }
