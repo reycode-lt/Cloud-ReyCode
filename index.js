@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.6.9";
+const VERSION = "1.7.0";
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 1024, cpu: 100, disk: 3072, monthly: 2500, hourly: 10 },
   nano: { id: "nano", name: "Nano", ram: 2048, cpu: 150, disk: 5120, monthly: 4500, hourly: 15 },
@@ -556,6 +556,18 @@ async function eggDockerImages(server) {
   }
   return images.filter((item, index, list) => item.image && list.findIndex((x) => x.image === item.image) === index).slice(0, 30);
 }
+function allocationHost(value) {
+  const host = String(value || "").trim();
+  if (!host || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":")) return "ReyCodeDGTL";
+  return host;
+}
+function allocationAddress(attr) {
+  const port = attr?.port || attr?.allocationPort || null;
+  return port ? allocationHost(attr?.ip_alias || attr?.alias || attr?.host) + ":" + port : null;
+}
+function publicAllocation(attr) {
+  return { id: attr?.id, address: allocationAddress(attr), port: attr?.port || null, is_default: Boolean(attr?.is_default), notes: attr?.notes || "" };
+}
 async function createPteroServer(user, pack, runtime, serverName) {
   const eggId = runtime.egg();
   const nestId = Number(process.env.PTERO_NEST_ID || 5);
@@ -587,9 +599,12 @@ async function createPteroServer(user, pack, runtime, serverName) {
   try {
     const detail = await pteroRequest("application", `/api/application/servers/${created.id}?include=allocations`);
     const allocations = detail.attributes?.relationships?.allocations?.data || [];
-    created.allocationPort = allocations.find((item) => item.attributes?.is_default)?.attributes?.port || allocations[0]?.attributes?.port || null;
+    const primary = allocations.find((item) => item.attributes?.is_default)?.attributes || allocations[0]?.attributes || null;
+    created.allocationPort = primary?.port || null;
+    created.allocationAddress = allocationAddress(primary);
   } catch {
     created.allocationPort = null;
+    created.allocationAddress = null;
   }
   return created;
 }
@@ -794,7 +809,7 @@ function requireUser(req, res) {
 }
 function publicServer(server) {
   const pack = PACKAGES[server.packageId] || {};
-  return { id: server.id, userId: server.userId, name: server.name, packageId: server.packageId, packageName: pack.name || server.packageId, runtime: server.runtime, billing: server.billing, identifier: server.identifier, allocationPort: server.allocationPort || null, status: server.status, createdAt: server.createdAt, expiresAt: server.expiresAt, nextChargeAt: server.nextChargeAt, graceUntil: server.graceUntil, ram: pack.ram, cpu: pack.cpu, disk: pack.disk };
+  return { id: server.id, userId: server.userId, name: server.name, packageId: server.packageId, packageName: pack.name || server.packageId, runtime: server.runtime, billing: server.billing, identifier: server.identifier, allocationPort: server.allocationPort || null, allocationAddress: server.allocationAddress || allocationAddress({ port: server.allocationPort }), status: server.status, createdAt: server.createdAt, expiresAt: server.expiresAt, nextChargeAt: server.nextChargeAt, graceUntil: server.graceUntil, ram: pack.ram, cpu: pack.cpu, disk: pack.disk };
 }
 function ownServer(user, serverId) {
   return db.servers.find((item) => item.id === serverId && (item.userId === user.id || user.role === "creator"));
@@ -1148,10 +1163,11 @@ async function handleApi(req, res, url) {
     try {
       const created = await createPteroServer(user, pack, runtime, serverName);
       if (!created.id || !created.identifier) throw new Error("Pterodactyl tidak mengembalikan server yang valid.");
-      const alloc = { port: created.allocationPort || created.relationships?.allocations?.data?.[0]?.attributes?.port || null };
+      const allocAttr = created.relationships?.allocations?.data?.find((item) => item.attributes?.is_default)?.attributes || created.relationships?.allocations?.data?.[0]?.attributes || null;
+      const alloc = { port: created.allocationPort || allocAttr?.port || null, address: created.allocationAddress || allocationAddress(allocAttr) };
       const server = {
         id: id("srv_"), userId: user.id, name: serverName, packageId: pack.id, runtime: runtime.id, billing,
-        pteroId: created.id, identifier: created.identifier, allocationPort: alloc.port || null,
+        pteroId: created.id, identifier: created.identifier, allocationPort: alloc.port || null, allocationAddress: alloc.address || allocationAddress({ port: alloc.port }),
         status: "active", createdAt: nowIso(), updatedAt: nowIso(),
         expiresAt: billing === "monthly" ? new Date(Date.now() + 30 * 86400000).toISOString() : billing === "trial" ? new Date(Date.now() + 3 * 86400000).toISOString() : new Date(Date.now() + 3600000).toISOString(),
         nextChargeAt: billing === "hourly" ? new Date(Date.now() + 3600000).toISOString() : null,
@@ -1379,8 +1395,8 @@ async function handleApi(req, res, url) {
         if (req.method === "DELETE" && sub) { await clientRequest(server, clientBase + "/backups/" + sub, { method: "DELETE" }); return ok(res, { deleted: true }); }
       }
       if (action === "network") {
-        if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/network/allocations"); return ok(res, { allocations: (data.data || []).map((i) => i.attributes) }); }
-        if (req.method === "POST" && !sub) { const data = await clientRequest(server, clientBase + "/network/allocations", { method: "POST" }); return ok(res, { allocation: data.attributes }); }
+        if (req.method === "GET") { const data = await clientRequest(server, clientBase + "/network/allocations"); const allocations = (data.data || []).map((i) => publicAllocation(i.attributes)); const primary = allocations.find((item) => item.is_default) || allocations[0]; if (primary?.port && (server.allocationPort !== primary.port || server.allocationAddress !== primary.address)) { server.allocationPort = primary.port; server.allocationAddress = primary.address; await saveDb().catch(() => {}); } return ok(res, { allocations }); }
+        if (req.method === "POST" && !sub) { const data = await clientRequest(server, clientBase + "/network/allocations", { method: "POST" }); return ok(res, { allocation: publicAllocation(data.attributes) }); }
         if (req.method === "POST" && sub) { const body = await readBody(req);
           if (body.primary) await clientRequest(server, clientBase + "/network/allocations/" + sub + "/primary", { method: "POST" });
           else await clientRequest(server, clientBase + "/network/allocations/" + sub, { method: "POST", body: { notes: String(body.notes || "").slice(0, 200) } });

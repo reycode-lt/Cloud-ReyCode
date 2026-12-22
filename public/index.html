@@ -234,6 +234,75 @@ body.logged .saldoPill{display:inline-flex}
 
 .bigBtn.heroStart{padding-left:14px;padding-right:50px}.bigBtn.googleBtn,.bigBtn.emailBtn{padding-left:14px;padding-right:52px}
 @media(max-width:380px){.bigBtn.heroStart{padding-left:11px;padding-right:47px}.bigBtn.googleBtn,.bigBtn.emailBtn{padding-left:12px;padding-right:50px}}
+
+body.detailOpen [data-page="panel"] .panelIntro,body.detailOpen #servers{display:none!important}
+.serverDetail{width:calc(100% + 8px);margin:14px -4px 0}
+.serverHero{background:var(--paper);border:3.5px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);padding:16px;position:relative;overflow:hidden}
+.serverHero:after{content:"";position:absolute;right:-24px;top:-24px;width:92px;height:92px;background:repeating-linear-gradient(-45deg,#ffe14d 0 7px,#fff3b0 7px 14px);border:3px solid var(--ink);border-radius:50%;opacity:.75}
+.serverHeroTop{display:flex;align-items:flex-start;gap:13px;position:relative;z-index:1}
+.serverHeroIcon{width:72px;height:72px;flex:0 0 72px;background:var(--blue);border:3.5px solid var(--ink);border-radius:17px;box-shadow:4px 4px 0 var(--ink);display:grid;place-items:center;color:#fff}
+.serverHeroIcon svg{width:48px;height:48px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.serverHeroMain{min-width:0;flex:1}
+.serverHero h2{font-family:"Baloo 2";font-size:28px;line-height:1.05;margin:4px 0 0;overflow-wrap:anywhere}.serverHero #dMeta{position:relative;z-index:1;margin-top:13px}
+.serverBadges{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.liveBadge{display:inline-flex;align-items:center;gap:6px;border:2.5px solid var(--ink);border-radius:999px;padding:4px 11px;font-weight:900;background:#d9f7df;box-shadow:2px 2px 0 var(--ink);font-size:12.5px}
+.liveBadge i{width:10px;height:10px;border-radius:50%;background:var(--green);border:2px solid var(--ink)}
+.liveBadge.warn{background:#ffe58a}.liveBadge.warn i{background:var(--yellow)}.liveBadge.bad{background:#ffb3b3}.liveBadge.bad i{background:#ff6b6b}
+.serverChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}
+.serverChip{display:inline-flex;align-items:center;gap:6px;border:2.5px solid var(--ink);border-radius:999px;padding:6px 11px;font-weight:900;font-size:12.5px;box-shadow:2.5px 2.5px 0 var(--ink);max-width:100%;overflow-wrap:anywhere}
+.serverChip svg{width:17px;height:17px;flex:0 0 17px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.serverChip.blue{background:#bfe1ff}.serverChip.yellow{background:#ffe58a}.serverChip.pink{background:#ffd0e3}.serverChip.white{background:#fff}button.serverChip{font-family:inherit;cursor:pointer;color:var(--ink)}button.serverChip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.serverExpiry{margin:12px 2px 0;font-weight:900;font-size:13px;position:relative;z-index:1}
+.detailTopActions{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.squareBtn{width:44px;height:44px;flex:0 0 44px;border:3px solid var(--ink);border-radius:13px;background:#fff;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;padding:0}
+.squareBtn svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.resourceGrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:16px}
+.resourceCard{background:var(--paper);border:3.5px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:13px;min-height:138px;min-width:0}
+.resourceHead{display:flex;align-items:center;gap:9px}
+.resourceIcon{width:48px;height:48px;flex:0 0 48px;border:3px solid var(--ink);border-radius:13px;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center}
+.resourceIcon.yellow{background:var(--yellow)}.resourceIcon.pink{background:var(--pink);color:#fff}.resourceIcon.blue{background:var(--blue);color:#fff}.resourceIcon.green{background:#22c55e;color:#fff}
+.resourceIcon svg{width:29px;height:29px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.resourceName{font-family:"Baloo 2";font-size:20px;font-weight:800;line-height:1}
+.resourceLimit{margin-left:auto;font-size:11.5px;font-weight:900;color:#665f4d;text-align:right}
+.resourceValue{font-family:"Baloo 2";font-size:27px;font-weight:800;line-height:1.08;margin-top:9px;white-space:nowrap}
+.resourceValue small{font-family:Nunito;font-size:13px;font-weight:900;color:#665f4d}
+.resourcePct{display:inline-block;vertical-align:3px;margin-left:5px;border:2px solid var(--ink);border-radius:8px;padding:1px 6px;font-family:Nunito;font-size:11px;font-weight:900;background:#ffd0e3}
+.resourcePct.blue{background:#bfe1ff}.resourcePct.yellow{background:#ffe58a}.resourcePct.green{background:#bdf0cb}
+.meter{height:15px;border:2.5px solid var(--ink);border-radius:999px;background:#292929;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;border-radius:999px;transition:width .35s}
+.meter .yellow{background:repeating-linear-gradient(-45deg,var(--yellow) 0 8px,#f5b800 8px 16px)}.meter .pink{background:var(--pink)}.meter .blue{background:var(--blue)}.meter .green{background:#22c55e}
+.resourceFoot{margin-top:7px;font-size:11.5px;font-weight:900;color:#665f4d;line-height:1.3;overflow-wrap:anywhere}
+.netSpark{width:100%;height:24px;display:block;margin-top:7px}
+.resourceNote{grid-column:1/-1;margin:0;font-weight:900;color:#b42318}
+.powerGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.powerBtn{min-height:82px;border:3.5px solid var(--ink);border-radius:17px;box-shadow:5px 5px 0 var(--ink);font-family:"Baloo 2";font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 2px}
+.powerBtn svg{width:31px;height:31px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.powerBtn.start{background:var(--blue);color:#fff}.powerBtn.stop{background:var(--pink);color:#fff}.powerBtn.restart{background:var(--yellow)}.powerBtn.kill{background:#171717;color:#fff}
+.powerBtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.panelTabs{display:flex;gap:0;overflow-x:auto;padding:0;margin-top:16px;border:3.5px solid var(--ink);border-radius:17px;background:#fffdf2;box-shadow:5px 5px 0 var(--ink);scrollbar-width:none}
+.panelTabs button{min-width:78px;flex:1 0 78px;border:0;border-right:2.5px solid var(--ink);border-radius:0;padding:9px 5px 8px;background:#fffdf2;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12.5px}
+.panelTabs button:last-child{border-right:0}.panelTabs button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.panelTabs button.active{background:var(--yellow);color:var(--ink)}
+.tabCard{background:var(--paper);border:3.5px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);padding:16px;margin-top:16px;min-width:0}
+.tabCard .sectionTitle{margin-top:0}
+.consoleCard{background:#111;border:3.5px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);margin-top:16px;overflow:hidden}
+.consoleHead{display:flex;align-items:center;gap:9px;padding:12px 14px;color:#fff;border-bottom:3px solid #333}
+.consoleHead h2{font-family:"Baloo 2";font-size:23px;margin:0;display:flex;align-items:center;gap:8px}
+.consoleHead h2 svg{width:25px;height:25px;stroke:#35d07f;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.realtimePill{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:var(--yellow);color:var(--ink);border:2.5px solid var(--ink);border-radius:999px;padding:4px 10px;font-weight:900;font-size:12px;max-width:46%}
+.realtimePill .dot{width:10px;height:10px;flex-basis:10px}
+.consoleHead .squareBtn{width:40px;height:40px;flex-basis:40px;background:#222;color:#fff;border-color:#555;box-shadow:none}
+.console{border:0;border-radius:0;box-shadow:none;min-height:430px;max-height:58vh;padding:14px;background:#111;color:#d7f9df;font-size:12.5px;line-height:1.55}
+.consoleReconnectRow{padding:0 14px 12px;background:#111}
+.commandRow{display:flex;gap:10px;margin-top:12px;align-items:stretch}
+.commandBox{flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:#fff;border:3.5px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:0 8px 0 12px}
+.commandBox>span{width:38px;height:38px;flex:0 0 38px;background:var(--yellow);border:2.5px solid var(--ink);border-radius:11px;display:grid;place-items:center}
+.commandBox>span svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.commandBox input{border:0;box-shadow:none;margin:0;padding:13px 2px;min-width:0}
+.commandSend{flex:0 0 112px;border:3.5px solid var(--ink);border-radius:16px;background:var(--blue);color:#fff;box-shadow:4px 4px 0 var(--ink);font-family:"Baloo 2";font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px}
+.commandSend svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:430px){.serverDetail{width:calc(100% + 6px);margin-left:-3px}.serverHero{padding:14px}.serverHeroIcon{width:62px;height:62px;flex-basis:62px}.serverHeroIcon svg{width:42px;height:42px}.serverHero h2{font-size:27px}.resourceCard{padding:11px;min-height:132px}.resourceIcon{width:43px;height:43px;flex-basis:43px}.resourceValue{font-size:24px}.powerBtn{min-height:76px;font-size:17px}.console{min-height:400px}}
+@media(max-width:380px){.serverHeroTop{gap:10px}.serverHeroIcon{width:54px;height:54px;flex-basis:54px;border-radius:14px}.serverHeroIcon svg{width:37px;height:37px}.serverHero h2{font-size:24px}.detailTopActions{flex-direction:column}.squareBtn{width:38px;height:38px;flex-basis:38px}.resourceGrid{gap:9px}.resourceCard{padding:10px;min-height:128px}.resourceIcon{width:39px;height:39px;flex-basis:39px}.resourceIcon svg{width:24px;height:24px}.resourceName{font-size:17px}.resourceLimit{display:none}.resourceValue{font-size:21px}.resourceValue small{font-size:11px}.powerGrid{gap:8px}.powerBtn{min-height:72px;font-size:15.5px;border-radius:15px}.powerBtn svg{width:27px;height:27px}.panelTabs button{min-width:72px;flex-basis:72px}.commandSend{flex-basis:96px;font-size:17px}.console{min-height:380px;font-size:11.5px;padding:12px}.realtimePill{font-size:11px;padding:4px 8px}}
 </style>
 </head>
 <body>
@@ -313,10 +382,10 @@ body.logged .saldoPill{display:inline-flex}
 </div>
 
 <div data-page="panel" class="hidden">
-<h2 class="sectionTitle">Panel <span>Saya</span></h2>
+<div class="panelIntro"><h2 class="sectionTitle">Panel <span>Saya</span></h2>
 <p class="muted" style="font-weight:800;margin-top:-8px">Khusus server kamu: console, files, startup, dan pengaturan panel.</p>
 <button class="bigBtn yellow" onclick="showPage('beli')">+ Beli Server Baru<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
-<div style="height:14px"></div>
+<div style="height:14px"></div></div>
 <div id="servers"></div>
 <div id="detail"></div>
 </div>
@@ -388,6 +457,8 @@ if(st==='suspended')return{label:'Ditangguhkan',cls:'bad'};
 if(st==='stopped'||st==='offline')return{label:'Berhenti',cls:'warn'};
 return{label:s?.status||'-',cls:'warn'}}
 function serverPort(s){return s?.allocationPort||s?.port||s?.allocation?.port||s?.allocations?.[0]?.port||null}
+function serverAddress(s){const address=String(s?.allocationAddress||s?.address||'').trim();if(address&&!/^\d{1,3}(?:\.\d{1,3}){3}:/.test(address))return address;const port=serverPort(s);return port?'ReyCodeDGTL:'+port:''}
+async function copyText(text){try{await navigator.clipboard.writeText(text);return true}catch{const el=document.createElement('textarea');el.value=text;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();let ok=false;try{ok=document.execCommand('copy')}catch{}el.remove();return ok}}
 function remainingText(s){if(!s?.expiresAt)return '';const ms=Date.parse(s.expiresAt)-Date.now();if(isNaN(ms))return '';
 if(ms<=0){if(s.graceUntil&&Date.parse(s.graceUntil)>Date.now())return 'Masa tenggang sampai '+fmtDate(s.graceUntil);return 'Sudah kedaluwarsa'}
 const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000);
@@ -436,7 +507,7 @@ $('avatarTop').innerHTML=avatarHtml;$('avatarProfile').innerHTML=avatarHtml;if(!
 $('ownerBtn').classList.toggle('hidden',u.role!=='creator');
 renderPackages();
 $('servers').innerHTML=state.servers.length?state.servers.map(s=>{const st=statusInfo(s),port=serverPort(s);
-return `<article class="card"><div class="row"><h2 class="sectionTitle" style="margin:0;font-size:24px">${esc(s.name)}</h2><span class="badge ${st.cls}">${esc(st.label)}</span></div><p style="font-weight:800">${esc(s.packageName||s.packageId)} • ${runtimeLabel(s.runtime)} • ${billingLabel(s.billing)}${port?' • Port '+esc(port):''}<br><span class="small muted">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}</span></p><button class="bigBtn blue" data-action="open-server" data-id="${esc(s.id)}">Buka Panel${arrowIcon}</button></article>`}).join('')
+return `<article class="card"><div class="row"><h2 class="sectionTitle" style="margin:0;font-size:24px">${esc(s.name)}</h2><span class="badge ${st.cls}">${esc(st.label)}</span></div><p style="font-weight:800">${esc(s.packageName||s.packageId)} • ${runtimeLabel(s.runtime)} • ${billingLabel(s.billing)}${serverAddress(s)?' • '+esc(serverAddress(s)):''}<br><span class="small muted">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}</span></p><button class="bigBtn blue" data-action="open-server" data-id="${esc(s.id)}">Buka Panel${arrowIcon}</button></article>`}).join('')
 :`<article class="card"><b>Belum ada server.</b><p class="muted">Pilih paket di menu Beli yaa${u.trialUsed?'.':' atau coba gratis 3 hari paket Nano.'}</p><button class="bigBtn yellow" data-action="go-beli">Lihat Paket${arrowIcon}</button></article>`;
 $('transactions').innerHTML=state.transactions.length?state.transactions.map(t=>{const masuk=Number(t.amount)>0;return `<div class="txRow"><span><b>${esc(t.note)}</b><span class="txKind ${masuk?'txIn':'txOut'}">${masuk?'Masuk':'Keluar'}</span><br><span class="small muted">${fmtDate(t.createdAt)}${t.balanceAfter!=null?' • Saldo akhir '+rp(t.balanceAfter):''}</span></span><b style="color:${masuk?'#067647':'#b42318'}">${masuk?'+':'-'}${rp(Math.abs(t.amount))}</b></div>`}).join(''):'<p class="muted">Belum ada riwayat saldo masuk/keluar.</p>';
 const amountEl=$('topupAmount'),amountVal=amountEl.value;
@@ -490,43 +561,70 @@ if(r.order.status==='paid'){stopOrderPoll();toast('Saldo masuk');await load()}
 else{renderOrder(true);if(!quiet)toast(r.order.status==='pending'?'Belum dibayar':orderStatusInfo(r.order).label);
 if(r.order.status!=='pending')stopOrderPoll()}}catch(e){if(!quiet)toast(e.message)}};
 try{if(btn)await guard('check-order',btn,'Mengecek...',run);else await run()}finally{orderChecking=false}}
+
+function panelIcon(name){const paths={server:'<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>',cpu:'<rect x="7" y="7" width="10" height="10" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',ram:'<rect x="3" y="7" width="18" height="9" rx="2"/><path d="M7 7v9M11 7v9M15 7v9M6 20v-4M10 20v-4M14 20v-4M18 20v-4"/>',disk:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V12l2.5 2"/>',network:'<path d="M4 10a12 12 0 0 1 16 0M7 13.5a7.5 7.5 0 0 1 10 0M10 17a3.5 3.5 0 0 1 4 0"/><path d="M12 20h.01"/>',play:'<path d="m8 5 11 7-11 7z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',restart:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/>',kill:'<circle cx="12" cy="10" r="6"/><path d="M9 21v-5M15 21v-5M9.5 10h.01M14.5 10h.01M12 14v2"/>',console:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>',files:'<path d="M3 6h7l2 3h9v10H3z"/>',databases:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',schedules:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5M16 5.5a3.5 3.5 0 0 1 0 6M18 15.4c2 .7 3 2.2 3 4.6"/>',backups:'<path d="M4 8h16v12H4zM4 8l2-4h12l2 4M9 13h6"/>',startup:'<path d="M5 15c-1.5 1.2-2 5-2 5s3.8-.5 5-2M14 4c3-2 7-2 7-2s0 4-2 7l-7 7-5-5z"/><circle cx="15" cy="9" r="2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>',back:'<path d="m15 5-7 7 7 7"/>',refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/>',download:'<path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/>',expand:'<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',send:'<path d="m21 3-9 9M21 3l-6 18-3-8-8-3z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3z"/>',code:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',pulse:'<path d="M3 12h4l2-6 4 12 2-6h6"/>'};
+return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.server}</svg>`}
+function fmtUptime(ms){const m=Math.floor(Number(ms||0)/60000);if(m<1)return 'Baru mulai';if(m<60)return m+' menit';const h=Math.floor(m/60);if(h<24)return h+' jam '+(m%60)+' menit';return Math.floor(h/24)+' hari '+(h%24)+' jam'}
+function pctOf(value,total){const v=Number(value||0),t=Number(total||0);return t>0?Math.max(0,Math.min(100,v/t*100)):0}
+function resourceGridHtml(s){const ramLimit=Number(s.ram||0)*1048576,diskLimit=Number(s.disk||0)*1048576;
+return `<div class="resourceGrid" id="resourceGrid">
+<div class="resourceCard"><div class="resourceHead"><span class="resourceIcon yellow">${panelIcon('cpu')}</span><span class="resourceName">CPU</span><span class="resourceLimit">Limit ${esc(s.cpu||0)}%</span></div><div class="resourceValue" id="resCpu">0.0%</div><div class="meter"><i class="yellow" id="resCpuBar"></i></div><div class="resourceFoot" id="resCpuFoot">Menunggu data realtime</div></div>
+<div class="resourceCard"><div class="resourceHead"><span class="resourceIcon pink">${panelIcon('ram')}</span><span class="resourceName">RAM</span><span class="resourceLimit">${fmtBytes(ramLimit)}</span></div><div class="resourceValue" id="resRam">0 B</div><div class="meter"><i class="pink" id="resRamBar"></i></div><div class="resourceFoot" id="resRamFoot">Menunggu data realtime</div></div>
+<div class="resourceCard"><div class="resourceHead"><span class="resourceIcon blue">${panelIcon('disk')}</span><span class="resourceName">Disk</span><span class="resourceLimit">${fmtBytes(diskLimit)}</span></div><div class="resourceValue" id="resDisk">0 B</div><div class="meter"><i class="blue" id="resDiskBar"></i></div><div class="resourceFoot" id="resDiskFoot">Menunggu data realtime</div></div>
+<div class="resourceCard"><div class="resourceHead"><span class="resourceIcon green">${panelIcon('network')}</span><span class="resourceName">Network</span><span class="resourceLimit" id="resUptime">Uptime -</span></div><div class="resourceValue" id="resNet">0 B</div><svg class="netSpark" viewBox="0 0 160 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 23 L18 18 L34 21 L50 10 L66 16 L82 7 L98 14 L114 9 L130 17 L146 11 L160 15 L160 28 L0 28Z" fill="#bfe1ff"/><path d="M0 23 L18 18 L34 21 L50 10 L66 16 L82 7 L98 14 L114 9 L130 17 L146 11 L160 15" fill="none" stroke="#1477e6" stroke-width="2.5"/></svg><div class="resourceFoot" id="resNetFoot">Masuk 0 B • Keluar 0 B</div></div>
+<p class="resourceNote hidden" id="resource"></p></div>`}
+function updateResourceGrid(res,currentState){const s=state?.servers.find(x=>x.id===detailState?.id);if(!s||!$('resourceGrid'))return;
+const cpu=Number(res?.cpu_absolute||0),ram=Number(res?.memory_bytes||0),disk=Number(res?.disk_bytes||0),rx=Number(res?.network_rx_bytes??res?.network?.rx_bytes??0),tx=Number(res?.network_tx_bytes??res?.network?.tx_bytes??0);
+const cpuPct=pctOf(cpu,s.cpu),ramLimit=Number(s.ram||0)*1048576,diskLimit=Number(s.disk||0)*1048576,ramPct=pctOf(ram,ramLimit),diskPct=pctOf(disk,diskLimit);
+const stateLabel={running:'Online',offline:'Berhenti',starting:'Menyalakan',stopping:'Mematikan',installing:'Menginstall'}[currentState]||currentState||'Online';
+const live=$('dLiveStatus');if(live){live.className='liveBadge '+(currentState==='running'?'':currentState==='offline'?'bad':'warn');live.innerHTML='<i></i>'+esc(stateLabel)}
+$('resCpu').innerHTML=cpu.toFixed(1)+'%<span class="resourcePct yellow">'+Math.round(cpuPct)+'% limit</span>';$('resCpuBar').style.width=cpuPct+'%';$('resCpuFoot').textContent='Limit CPU '+Number(s.cpu||0)+'% • '+stateLabel;
+$('resRam').innerHTML=fmtBytes(ram)+' <small>/ '+fmtBytes(ramLimit)+'</small><span class="resourcePct">'+Math.round(ramPct)+'%</span>';$('resRamBar').style.width=ramPct+'%';$('resRamFoot').textContent=fmtBytes(Math.max(0,ramLimit-ram))+' tersisa';
+$('resDisk').innerHTML=fmtBytes(disk)+' <small>/ '+fmtBytes(diskLimit)+'</small><span class="resourcePct blue">'+Math.round(diskPct)+'%</span>';$('resDiskBar').style.width=diskPct+'%';$('resDiskFoot').textContent=fmtBytes(Math.max(0,diskLimit-disk))+' tersisa';
+$('resNet').innerHTML=fmtBytes(rx+tx)+' <small>total</small>';$('resNetFoot').textContent='Masuk '+fmtBytes(rx)+' • Keluar '+fmtBytes(tx);$('resUptime').textContent='Uptime '+fmtUptime(res?.uptime);
+const note=$('resource');if(note){note.textContent='';note.classList.add('hidden')}}
+function closeServerDetail(){closeConsole();detailState=null;$('detail').innerHTML='';document.body.classList.remove('detailOpen');showPage('panel')}
 function detailMetaHtml(s){const st=statusInfo(s),port=serverPort(s);
-return `<span class="badge ${st.cls}" id="dStatus">${esc(st.label)}</span> <span class="badge">${esc(s.packageName||s.packageId)}</span> <span class="badge">${runtimeLabel(s.runtime)}</span> <span class="badge">${billingLabel(s.billing)}</span>${port?` <span class="badge">Port ${esc(port)}</span>`:''}
-<p class="small" style="font-weight:800" id="dExpiry">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}${s.nextChargeAt&&s.billing==='hourly'?'<br>Potongan berikutnya '+fmtDate(s.nextChargeAt):''}</p>`}
+return `<div class="serverBadges"><span class="liveBadge ${st.cls==='ok'?'':st.cls}" id="dLiveStatus"><i></i>${esc(st.label)}</span>${s.identifier?`<span class="badge">ID: ${esc(String(s.identifier).slice(0,8))}</span>`:''}</div>
+<div class="serverChips">${serverAddress(s)?`<button class="serverChip blue" data-action="copy-address" data-address="${esc(serverAddress(s))}" aria-label="Copy alamat server">${panelIcon('globe')}${esc(serverAddress(s))}</button>`:''}<span class="serverChip yellow">${panelIcon('server')}${esc(s.packageName||s.packageId)}</span><span class="serverChip pink">${panelIcon('code')}${runtimeLabel(s.runtime)}</span><span class="serverChip white">${billingLabel(s.billing)}</span></div>
+<p class="serverExpiry" id="dExpiry">Sampai ${fmtDate(s.expiresAt)}${remainingText(s)?' • '+esc(remainingText(s)):''}${s.nextChargeAt&&s.billing==='hourly'?'<br>Potongan berikutnya '+fmtDate(s.nextChargeAt):''}</p>`}
 function updateDetailMeta(){if(detailState?.type==='buy'&&state){const p=state.packages.find(x=>x.id===detailState.packageId);const price=detailState.billing==='trial'?0:detailState.billing==='monthly'?p?.monthly:p?.hourly;const btn=document.querySelector('[data-action="confirm-buy"]');if(btn)btn.disabled=price>state.user.balance;const bal=$('buyBalance');if(bal)bal.textContent='Saldo kamu '+rp(state.user.balance)+(price?' • harga '+rp(price):'');return}
 if(!detailState||detailState.type!=='server'||!state)return;
 const s=state.servers.find(x=>x.id===detailState.id);
-if(!s){closeConsole();detailState=null;$('detail').innerHTML='';return}
+if(!s){closeConsole();detailState=null;$('detail').innerHTML='';document.body.classList.remove('detailOpen');return}
 const meta=$('dMeta');if(meta)meta.innerHTML=detailMetaHtml(s);if($('dTitle'))$('dTitle').textContent=s.name;if($('deleteName'))$('deleteName').textContent=s.name;if($('setName')&&document.activeElement!==$('setName'))$('setName').value=s.name}
 function openServer(id){const s=state.servers.find(x=>x.id===id);if(!s)return toast('Server tidak ditemukan, muat ulang yaa.');
 if(consoleServerId!==id)closeConsole();
 detailState={type:'server',id};currentDir='/';filesServerId=id;renewArmedUntil=0;
 const p=state.packages.find(x=>x.id===s.packageId)||{};
 const renewDefault=s.billing==='hourly'?'hourly':'monthly';
-$('detail').innerHTML=`<article class="card"><h2 class="sectionTitle" id="dTitle" style="margin-top:0">${esc(s.name)}</h2><div id="dMeta">${detailMetaHtml(s)}</div><p id="resource" class="small muted">Memuat resource...</p>
-<div class="choiceRow"><button class="btn green" data-action="power" data-signal="start">Start</button><button class="btn danger" data-action="power" data-signal="stop">Stop</button><button class="btn" data-action="power" data-signal="restart">Restart</button><button class="btn ghost" data-action="power" data-signal="kill">Kill</button><button class="btn ghost" data-action="refresh-resource">Refresh</button></div>
-<div class="panelTabs" id="panelTabs" role="tablist">${['console','files','databases','schedules','users','backups','network','startup','settings'].map((t,i)=>`<button role="tab" aria-selected="${i===0}" data-action="panel-tab" data-tab="${t}" class="${i===0?'active':''}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div><div data-tabpanel="console"><h2 class="sectionTitle" style="font-size:23px">Console</h2><p class="small consoleStatus"><span id="consoleDot" class="dot warn"></span><span id="consoleStatus">Menghubungkan...</span> <button class="btn ghost smallBtn hidden" id="consoleReconnect" data-action="console-reconnect">Sambungkan Lagi</button></p><div id="console" class="console">Menghubungkan...</div>
-<label>Command<input id="command" placeholder="Ketik command lalu Enter" autocomplete="off"></label><div style="height:10px"></div><button class="bigBtn blue" data-action="send-command">Kirim Command</button>
-</div><div data-tabpanel="files" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Files</h2><div id="crumb" class="crumb"></div><div id="files">Memuat...</div>
+document.body.classList.add('detailOpen');
+$('detail').innerHTML=`<article class="serverDetail"><section class="serverHero"><div class="serverHeroTop"><span class="serverHeroIcon">${panelIcon('server')}</span><div class="serverHeroMain"><h2 id="dTitle">${esc(s.name)}</h2></div><div class="detailTopActions"><button class="squareBtn" data-action="close-server" aria-label="Kembali ke daftar server">${panelIcon('back')}</button></div></div><div id="dMeta">${detailMetaHtml(s)}</div></section>
+${resourceGridHtml(s)}
+<div class="powerGrid"><button class="powerBtn start" data-action="power" data-signal="start">${panelIcon('play')}Start</button><button class="powerBtn stop" data-action="power" data-signal="stop">${panelIcon('stop')}Stop</button><button class="powerBtn restart" data-action="power" data-signal="restart">${panelIcon('restart')}Restart</button></div>
+<div class="panelTabs" id="panelTabs" role="tablist">${['console','files','databases','schedules','users','backups','network','startup','settings'].map((t,i)=>`<button role="tab" aria-selected="${i===0}" data-action="panel-tab" data-tab="${t}" class="${i===0?'active':''}">${panelIcon(t)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>
+<div data-tabpanel="console"><section class="consoleCard"><div class="consoleHead"><h2>${panelIcon('pulse')}Console</h2><span class="realtimePill"><span id="consoleDot" class="dot warn"></span><span id="consoleStatus">Menghubungkan...</span></span><button class="squareBtn" data-action="console-download" aria-label="Download log console">${panelIcon('download')}</button><button class="squareBtn" data-action="console-full" aria-label="Console layar penuh">${panelIcon('expand')}</button></div><div id="console" class="console">Menghubungkan...</div><div class="consoleReconnectRow"><button class="btn ghost smallBtn hidden" id="consoleReconnect" data-action="console-reconnect">Sambungkan Lagi</button></div></section>
+<div class="commandRow"><label class="commandBox"><span>${panelIcon('console')}</span><input id="command" placeholder="Ketik command lalu Enter" autocomplete="off" aria-label="Command console"></label><button class="commandSend" data-action="send-command">${panelIcon('send')}Kirim</button></div>
+</div><div data-tabpanel="files" class="hidden tabCard"><h2 class="sectionTitle" style="font-size:23px">Files</h2><div id="crumb" class="crumb"></div><div id="files">Memuat...</div>
 <div class="uploadBox"><label class="uploadPick" for="upload"><span class="uploadPickBtn">${folderIcon} Pilih File</span><span class="uploadName" id="uploadName">Belum ada file dipilih</span></label><input class="uploadInput" id="upload" type="file"><p class="small muted" style="margin:9px 2px 0;font-weight:800">Upload project/file ke folder ini, maksimal 25MB.</p><div id="uploadProgress" class="hidden"><div class="progressWrap"><div id="uploadBar" class="progressBar"></div></div><p class="small" style="font-weight:900" id="uploadText">0%</p></div>
 <div class="uploadRow"><button class="bigBtn yellow" data-action="upload">${uploadIcon} Upload</button><button class="btn danger hidden" id="uploadCancel" data-action="upload-cancel">Batal</button></div></div>
-</div><div data-tabpanel="databases" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Databases</h2><div id="tabDatabases">Memuat...</div><label>Nama database<input id="dbName" placeholder="nama_database"></label><div style="height:8px"></div><button class="bigBtn green" data-action="db-create">Buat Database</button></div>
-<div data-tabpanel="schedules" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Schedules</h2><div id="tabSchedules">Memuat...</div><label>Nama schedule<input id="schName" placeholder="Restart harian"></label><label>Menit<input id="schMinute" value="0"></label><label>Jam<input id="schHour" value="0"></label><label>Aksi<select id="schAction"><option value="restart">Restart server</option><option value="start">Start server</option><option value="stop">Stop server</option><option value="command">Kirim command</option><option value="backup">Buat backup</option></select></label><label id="schPayloadWrap" class="hidden">Command<input id="schPayload" placeholder="Command console"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sch-create">Buat Schedule</button></div>
-<div data-tabpanel="users" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Users</h2><div id="tabUsers">Memuat...</div><label>Email subuser<input id="subEmail" type="email" placeholder="email teman"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sub-create">Tambah User</button></div>
-<div data-tabpanel="backups" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Backups</h2><div id="tabBackups">Memuat...</div><label>Nama backup<input id="bakName" placeholder="Backup saya"></label><div style="height:8px"></div><button class="bigBtn green" data-action="bak-create">Buat Backup</button></div>
-<div data-tabpanel="network" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Network</h2><div id="tabNetwork">Memuat...</div><button class="bigBtn green" data-action="net-create">Tambah Allocation</button></div>
-<div data-tabpanel="startup" class="hidden"><div id="startup"></div>
-</div><div data-tabpanel="settings" class="hidden"><h2 class="sectionTitle" style="font-size:23px">Settings</h2><label>Nama server<input id="setName" value="${esc(s.name)}"></label><div style="height:8px"></div><button class="bigBtn blue" data-action="set-rename">Simpan Nama</button><div style="height:10px"></div><button class="bigBtn white" data-action="set-reinstall" style="color:#b42318">Reinstall Server</button><h2 class="sectionTitle" style="font-size:23px">Perpanjang Server</h2><label>Pilihan perpanjangan<select id="renewBilling"><option value="monthly" ${renewDefault==='monthly'?'selected':''}>1 bulan • ${rp(p.monthly)}</option><option value="hourly" ${renewDefault==='hourly'?'selected':''}>1 jam • ${rp(p.hourly)}</option></select></label>
+</div><div data-tabpanel="databases" class="hidden tabCard"><h2 class="sectionTitle" style="font-size:23px">Databases</h2><div id="tabDatabases">Memuat...</div><label>Nama database<input id="dbName" placeholder="nama_database"></label><div style="height:8px"></div><button class="bigBtn green" data-action="db-create">Buat Database</button></div>
+<div data-tabpanel="schedules" class="hidden tabCard"><h2 class="sectionTitle" style="font-size:23px">Schedules</h2><div id="tabSchedules">Memuat...</div><label>Nama schedule<input id="schName" placeholder="Restart harian"></label><label>Menit<input id="schMinute" value="0"></label><label>Jam<input id="schHour" value="0"></label><label>Aksi<select id="schAction"><option value="restart">Restart server</option><option value="start">Start server</option><option value="stop">Stop server</option><option value="command">Kirim command</option><option value="backup">Buat backup</option></select></label><label id="schPayloadWrap" class="hidden">Command<input id="schPayload" placeholder="Command console"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sch-create">Buat Schedule</button></div>
+<div data-tabpanel="users" class="hidden tabCard"><h2 class="sectionTitle" style="font-size:23px">Users</h2><div id="tabUsers">Memuat...</div><label>Email subuser<input id="subEmail" type="email" placeholder="email teman"></label><div style="height:8px"></div><button class="bigBtn green" data-action="sub-create">Tambah User</button></div>
+<div data-tabpanel="backups" class="hidden tabCard"><h2 class="sectionTitle" style="font-size:23px">Backups</h2><div id="tabBackups">Memuat...</div><label>Nama backup<input id="bakName" placeholder="Backup saya"></label><div style="height:8px"></div><button class="bigBtn green" data-action="bak-create">Buat Backup</button></div>
+<div data-tabpanel="network" class="hidden tabCard"><h2 class="sectionTitle" style="font-size:23px">Network</h2><div id="tabNetwork">Memuat...</div><button class="bigBtn green" data-action="net-create">Tambah Allocation</button></div>
+<div data-tabpanel="startup" class="hidden tabCard"><div id="startup"></div>
+</div><div data-tabpanel="settings" class="hidden tabCard"><h2 class="sectionTitle" style="font-size:23px">Settings</h2><label>Nama server<input id="setName" value="${esc(s.name)}"></label><div style="height:8px"></div><button class="bigBtn blue" data-action="set-rename">Simpan Nama</button><div style="height:10px"></div><button class="bigBtn white" data-action="set-reinstall" style="color:#b42318">Reinstall Server</button><h2 class="sectionTitle" style="font-size:23px">Perpanjang Server</h2><label>Pilihan perpanjangan<select id="renewBilling"><option value="monthly" ${renewDefault==='monthly'?'selected':''}>1 bulan • ${rp(p.monthly)}</option><option value="hourly" ${renewDefault==='hourly'?'selected':''}>1 jam • ${rp(p.hourly)}</option></select></label>
 <p class="small muted" style="font-weight:800">Saldo kamu ${rp(state.user.balance)}. Perpanjangan dipotong dari saldo.</p><div style="height:8px"></div><button class="bigBtn green" data-action="renew">Perpanjang${arrowIcon}</button>
 <div class="dangerZone"><h2 class="sectionTitle" style="font-size:23px;margin-top:0;color:#b42318">Hapus Server</h2><p class="small" style="font-weight:800">Server dan semua file di dalamnya dihapus permanen, tidak bisa dikembalikan.</p><button class="bigBtn white" data-action="delete-ask" style="color:#b42318">Hapus Server</button>
 <div id="deleteConfirm" class="hidden"><p style="font-weight:900;color:#b42318">Yakin hapus <span id="deleteName">${esc(s.name)}</span>?</p><div class="choiceRow"><button class="btn danger" data-action="delete-confirm">Ya, Hapus Permanen</button><button class="btn ghost" data-action="delete-cancel">Batal</button></div></div></div></div>
 </article>`;
-$('detail').scrollIntoView({behavior:'smooth',block:'start'});
-loadResources(id);loadFiles(id,'/');loadStartup(id);connectConsole(id)}
+window.scrollTo({top:0,behavior:'smooth'});$('detail').scrollIntoView({behavior:'smooth',block:'start'});
+loadResources(id);loadAllocation(id);loadFiles(id,'/');loadStartup(id);connectConsole(id)}
+async function loadAllocation(id){try{const r=await api(`/api/servers/${encodeURIComponent(id)}/network`);if(detailState?.id!==id)return;const primary=(r.allocations||[]).find(a=>a.is_default)||(r.allocations||[])[0];const s=state?.servers.find(x=>x.id===id);if(s&&primary){s.allocationPort=primary.port;s.allocationAddress=primary.address;updateDetailMeta();loadResources(id)}}catch{}}
 async function loadResources(id){const seq=++resourceSeq;try{const r=await api(`/api/servers/${encodeURIComponent(id)}/resources`);
-const res=r.resources||{};if(seq!==resourceSeq||detailState?.id!==id||!$('resource'))return r.current_state;
-const stateLabel={running:'Berjalan',offline:'Berhenti',starting:'Menyalakan',stopping:'Mematikan'}[r.current_state]||r.current_state||'-';
-$('resource').textContent=`${stateLabel} • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''}${res.network_rx_bytes!=null?' • Net masuk '+fmtBytes(res.network_rx_bytes)+' keluar '+fmtBytes(res.network_tx_bytes):''}`;return r.current_state}catch(e){if(detailState?.id===id&&$('resource'))$('resource').textContent=e.message;return null}}
+const res=r.resources||{};if(seq!==resourceSeq||detailState?.id!==id||!$('resourceGrid'))return r.current_state;
+updateResourceGrid(res,r.current_state);return r.current_state}catch(e){if(detailState?.id===id&&$('resource')){const note=$('resource');note.textContent=e.message;note.classList.remove('hidden')}return null}}
 function versionLabel(item){const image=String(item?.image||item||'');const tag=image.split(':').pop()||image;const m=tag.match(/^(nodejs|node|python|golang|go)[_-]?([0-9]+(?:\.[0-9]+)?)$/i);
 if(m)return ({nodejs:'Node.js',node:'Node.js',python:'Python',golang:'Go',go:'Go'})[m[1].toLowerCase()]+' '+m[2];
 const label=String(item?.label||'');return label&&label!==image?label:tag}
@@ -556,7 +654,7 @@ const textFile=f.is_file&&/\.(txt|js|json|md|html|css|py|go|yml|yaml|toml|ini|cf
 const nameHtml=f.is_file?`<span class="fileName">${fileIcon} <b>${esc(f.name)}</b></span>`:`<button class="folderBtn" data-action="file-open" data-index="${i}"><span class="fileName">${folderIcon} <b>${esc(f.name)}</b></span></button>`;
 const menu=fileMenuIndex===i?`<div class="fileMenu">${archive?`<button data-action="extract" data-index="${i}">Unarchive</button>`:''}<button data-action="file-archive" data-index="${i}">Archive</button><button data-action="file-rename" data-index="${i}">Rename</button>${f.is_file?`<button data-action="file-download" data-index="${i}">Download</button>`:''}${textFile?`<button data-action="file-edit" data-index="${i}">Edit</button>`:''}<button class="danger" data-action="file-delete" data-index="${i}">Delete</button><span id="renameBox${i}"></span></div>`:'';
 return `<div class="txRow"><span style="min-width:0;word-break:break-all">${nameHtml}${f.is_file&&f.size!=null?`<br><span class="small muted">${fmtBytes(f.size)}${f.modified_at?' • '+fmtDate(f.modified_at):''}</span>`:''}</span><button class="dotsBtn" data-action="file-menu" data-index="${i}" aria-label="Menu ${esc(f.name)}" aria-expanded="${fileMenuIndex===i}">⋮</button></div>${menu}`}).join('')+'<div id="fileEditor"></div>'}
-function setConsoleStatus(text,cls){const s=$('consoleStatus'),d=$('consoleDot');if(s)s.textContent=text;if(d)d.className='dot '+(cls||'warn');
+function setConsoleStatus(text,cls){const s=$('consoleStatus'),d=$('consoleDot');const label=String(text).replace('Terhubung realtime • server running','Realtime • Online').replace('Terhubung realtime • server berhenti','Realtime • Berhenti').replace('Terhubung realtime','Realtime');if(s){s.textContent=label;s.title=text}if(d)d.className='dot '+(cls||'warn');
 const rb=$('consoleReconnect');if(rb)rb.classList.toggle('hidden',cls!=='bad')}
 function appendConsole(text){const el=$('console');if(!el)return;const clean=String(text??'').replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g,'').replace(/\x1b\][^\x07]*(\x07|\x1b\\)/g,'').replace(/\r/g,'');
 const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<80;
@@ -577,9 +675,7 @@ else if(j.event==='console output'||j.event==='install output'||j.event==='daemo
 else if(j.event==='status'){const st=j.args?.[0]||'';loadResources(id);
 if(st==='offline'){setStoppedConsole();setConsoleStatus('Terhubung realtime • server berhenti','ok')}
 else setConsoleStatus('Terhubung realtime • server '+st,'ok')}
-else if(j.event==='stats'){try{const res=JSON.parse(j.args?.[0]||'{}');const el=$('resource');const rx=res.network_rx_bytes??res.network?.rx_bytes,tx=res.network_tx_bytes??res.network?.tx_bytes;
-const stateLabel={running:'Berjalan',offline:'Berhenti',starting:'Menyalakan',stopping:'Mematikan'}[res.state]||'Berjalan';
-if(el)el.textContent=`${stateLabel} • CPU ${Number(res.cpu_absolute||0).toFixed(1)}% • RAM ${fmtBytes(res.memory_bytes)} • Disk ${fmtBytes(res.disk_bytes)}${res.uptime?' • Uptime '+Math.floor(res.uptime/60000)+' menit':''} • Net masuk ${fmtBytes(rx)} keluar ${fmtBytes(tx)}`}catch{}}
+else if(j.event==='stats'){try{const res=JSON.parse(j.args?.[0]||'{}');updateResourceGrid(res,res.state||'running')}catch{}}
 else if(j.event==='daemon error'){setConsoleStatus('Console bermasalah','bad');appendConsole(j.args?.[0]||'Console error')}
 else if(j.event==='jwt error')setConsoleStatus('Menghubungkan...','warn')};
 sock.onerror=()=>{if(gen===consoleGen)setConsoleStatus('Koneksi console bermasalah...','warn')};
@@ -598,7 +694,7 @@ if(tab==='databases')loadTabList(id,'databases','tabDatabases',r=>(r.databases||
 else if(tab==='schedules')loadTabList(id,'schedules','tabSchedules',r=>(r.schedules||[]).map(x=>`<div class="txRow"><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.cron?.minute)} ${esc(x.cron?.hour)} ${esc(x.cron?.day_of_month)} ${esc(x.cron?.month)} ${esc(x.cron?.day_of_week)} • ${x.is_active?'Aktif':'Nonaktif'}</span></span><span><button class="btn ghost" data-action="sch-run" data-sub="${esc(x.id)}">Jalankan</button> <button class="btn ghost" data-action="sch-toggle" data-sub="${esc(x.id)}">${x.is_active?'Nonaktifkan':'Aktifkan'}</button> <button class="btn danger" data-action="sch-delete" data-sub="${esc(x.id)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada schedule.</p>');
 else if(tab==='users')loadTabList(id,'users','tabUsers',r=>(r.users||[]).map(u=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(u.username)}</b><br><span class="small muted">${esc(u.email)} • ${(u.permissions||[]).length} izin</span></span><button class="btn danger" data-action="sub-delete" data-sub="${esc(u.uuid)}">Hapus</button></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada subuser.</p>');
 else if(tab==='backups')loadTabList(id,'backups','tabBackups',r=>(r.backups||[]).map(b=>`<div class="txRow"><span style="word-break:break-all"><b>${esc(b.name)}</b><br><span class="small muted">${fmtBytes(b.bytes)} • ${b.is_successful?'Selesai':'Proses/gagal'} • ${fmtDate(b.created_at)}</span></span><span><button class="btn ghost" data-action="bak-download" data-sub="${esc(b.uuid)}">Download</button> <button class="btn ghost" data-action="bak-restore" data-sub="${esc(b.uuid)}">Restore</button> <button class="btn danger" data-action="bak-delete" data-sub="${esc(b.uuid)}">Hapus</button></span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada backup.</p>');
-else if(tab==='network')loadTabList(id,'network','tabNetwork',r=>(r.allocations||[]).map(a=>`<div class="txRow"><span><b>${esc(a.ip_alias||a.ip)}:${esc(a.port)}</b>${a.is_default?' <span class="badge ok">Primary</span>':''}<br><span class="small muted">${esc(a.notes||'')}</span></span><span>${a.is_default?'':`<button class="btn ghost" data-action="net-primary" data-sub="${esc(a.id)}">Jadikan Primary</button> <button class="btn danger" data-action="net-delete" data-sub="${esc(a.id)}">Hapus</button>`}</span></div>`).join('')||'<p class="muted" style="font-weight:800">Belum ada allocation.</p>')}
+else if(tab==='network')loadTabList(id,'network','tabNetwork',r=>(r.allocations||[]).map(a=>{const address=a.address||('ReyCodeDGTL:'+a.port);return `<div class="txRow"><span style="min-width:0;word-break:break-all"><b>${esc(address)}</b>${a.is_default?' <span class="badge ok">Primary</span>':''}<br><span class="small muted">${esc(a.notes||'Alamat allocation Pterodactyl')}</span></span><span><button class="btn ghost" data-action="copy-address" data-address="${esc(address)}">Copy</button>${a.is_default?'':` <button class="btn ghost" data-action="net-primary" data-sub="${esc(a.id)}">Jadikan Primary</button> <button class="btn danger" data-action="net-delete" data-sub="${esc(a.id)}">Hapus</button>`}</span></div>`}).join('')||'<p class="muted" style="font-weight:800">Belum ada allocation.</p>')}
 async function loadTabList(id,tab,boxId,render){const seq=++tabSeq;const box=$(boxId);if(!box)return;box.innerHTML='<p class="muted" style="font-weight:800">Memuat...</p>';
 try{const r=await api(`/api/servers/${encodeURIComponent(id)}/${tab}`);if(seq===tabSeq&&detailState?.id===id&&$(boxId))$(boxId).innerHTML=render(r)}
 catch(e){if(seq===tabSeq&&detailState?.id===id&&$(boxId))$(boxId).innerHTML=`<p style="font-weight:900;color:#b42318">${esc(e.message)}</p><button class="btn ghost" data-action="panel-tab" data-tab="${tab}">Coba Lagi</button>`}}
@@ -662,7 +758,7 @@ await guard('renew-'+id,btn,'Memperpanjang...',async()=>{try{await api(`/api/ser
 toast('Server diperpanjang');await load();loadResources(id)}catch(e){toast(e.status===404?'Fitur perpanjang belum tersedia di server.':e.message)}})}
 async function deleteServer(id,btn){await guard('delete-'+id,btn,'Menghapus...',async()=>{
 try{await api(`/api/servers/${encodeURIComponent(id)}`,{method:'DELETE'});
-closeConsole();detailState=null;$('detail').innerHTML='';toast('Server dihapus');await load();showPage('panel')}
+closeConsole();detailState=null;$('detail').innerHTML='';document.body.classList.remove('detailOpen');toast('Server dihapus');await load();showPage('panel')}
 catch(e){toast(e.status===404?'Fitur hapus belum tersedia di server.':e.message)}})}
 async function loadOwner(force){if(ownerLoading||(ownerLoaded&&!force))return;ownerLoading=true;
 const emailVal=$('ownerEmail')?.value||'',amountVal=$('ownerAmount')?.value||'5000',searchVal=$('ownerSearch')?.value||'';
@@ -729,6 +825,10 @@ else if(a==='power'&&id)power(id,el.dataset.signal,el);
 else if(a==='refresh-resource'&&id){loadResources(id);loadFiles(id,currentDir)}
 else if(a==='send-command'&&id)sendCommand(id,el);
 else if(a==='console-reconnect'&&id){consoleRetry=0;connectConsole(id)}
+else if(a==='close-server')closeServerDetail();
+else if(a==='copy-address'){const address=el.dataset.address||'';copyText(address).then(ok=>toast(ok?'Alamat '+address+' dicopy':'Alamatnya '+address))}
+else if(a==='console-download'){const text=$('console')?.textContent||'';const blob=new Blob([text],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='console-reycode-cloud.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+else if(a==='console-full'){const card=document.querySelector('.consoleCard');if(card?.requestFullscreen)card.requestFullscreen().catch(()=>toast('Layar penuh tidak bisa dibuka di browser ini yaa.'))}
 else if(a==='file-open'){const f=currentFiles[Number(el.dataset.index)];if(f&&id)loadFiles(id,(currentDir==='/'?'':currentDir)+'/'+f.name)}
 else if(a==='file-dir'&&id)loadFiles(id,el.dataset.dir||'/');
 else if(a==='file-up'&&id)loadFiles(id,parentDir(currentDir));
