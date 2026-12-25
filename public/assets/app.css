@@ -628,3 +628,21 @@ body.logged #avatarTop{display:none}
 .totalRow b{text-align:right}
 .totalRow.grand{border-top:2.5px dashed #cbb96a;border-bottom:2.5px dashed #cbb96a;font-size:18px;margin:5px 0}
 @media(max-width:412px){.tabs button{font-size:16px;padding:12px 2px}.renewTabs button{font-size:15.5px}}
+.drawerIcon.nokos{background:var(--pink);color:#fff}
+.nokosHero h1{text-shadow:3px 3px 0 #fff,6px 6px 0 var(--pink)}
+.nokosHeadIcon{background:var(--pink);color:#fff}
+.nokosCard .field{margin:0 0 14px}
+.nokosProviderList{display:grid;gap:10px}
+.nokosProvider{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;border:3px solid var(--ink);border-radius:15px;background:#fff;padding:12px 13px;box-shadow:3px 3px 0 var(--ink);text-align:left;font-weight:900}
+.nokosProvider small{display:block;color:#665f4d;font-size:12px;margin-top:2px}
+.nokosProvider.active{background:#d8ecff;outline:3px solid var(--blue);outline-offset:-3px}
+.nokosProvider:disabled{opacity:.5;cursor:not-allowed}
+.nokosPrice{font-family:"Baloo 2";font-size:19px;color:#f43f8e;white-space:nowrap}
+.nokosOrder{border:3px solid var(--ink);border-radius:17px;background:#fff;box-shadow:3px 3px 0 var(--ink);padding:13px;margin:0 0 12px}
+.nokosOrder:last-child{margin-bottom:0}
+.nokosPhone{font-family:"Baloo 2";font-size:21px;overflow-wrap:anywhere}
+.nokosOtp{display:flex;align-items:center;gap:10px;border:3px dashed var(--ink);border-radius:14px;background:#e9fbe7;padding:10px 12px;margin:10px 0}
+.nokosOtp span{font-weight:900;color:#067647}
+.nokosOtp b{font-family:"Baloo 2";font-size:28px;letter-spacing:2px;flex:1;overflow-wrap:anywhere}
+.nokosOrderActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:360px){.nokosPhone{font-size:18px}.nokosPrice{font-size:16px}.nokosOtp b{font-size:23px}}

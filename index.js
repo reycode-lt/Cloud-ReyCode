@@ -9,7 +9,8 @@ const { Readable } = require("stream");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.9.1";
+const VERSION = "1.10.0";
+const NOKOS_MARKUP = 1000;
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
   nano: { id: "nano", name: "Nano", ram: 5120, cpu: 250, disk: 12288, monthly: 6000, hourly: 30 },
@@ -58,7 +59,7 @@ const PORT = Number(process.env.PORT || process.env.SERVER_PORT || appConfig.por
 const BASEURL = String(process.env.BASEURL || appConfig.baseurl || "cloud.reycode.loc.cc");
 
 function emptyDb() {
-  return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [], notifications: [], downloads: [], adminPanel: null };
+  return { users: [], sessions: [], orders: [], servers: [], transactions: [], oauthStates: [], notifications: [], downloads: [], nokosOrders: [], adminPanel: null };
 }
 function loadDb() {
   let sawFile = false;
@@ -226,6 +227,7 @@ function configured() {
     pteroApiKey: Boolean(String(process.env.PTERO_API_KEY || "").trim()),
     pteroClientKey: Boolean(String(process.env.PTERO_CLIENT_KEY || "").trim()),
     meldapay: Boolean(String(process.env.MELDAPAY_APIKEY || "").trim()),
+    nokos: Boolean(String(process.env.NOKOS_APIKEY || process.env.MELDAPAY_APIKEY || "").trim()),
     creator: Boolean(creatorEmail() && String(process.env.CREATOR_PASSWORD || process.env.Password_Creator || "")),
     google: Boolean(String(process.env.GOOGLE_CLIENT_ID || "").trim() && String(process.env.GOOGLE_CLIENT_SECRET || "").trim()),
     downloader: Boolean(String(process.env.REYCODE_API_KEY || "").trim()),
@@ -771,6 +773,91 @@ async function meldapayRequest(endpoint, params) {
   try { json = text ? JSON.parse(text) : {}; } catch { throw new Error("Respons MeldaPay tidak valid."); }
   if (!response.ok || json.error) throw new Error(json.error || json.message || ("MeldaPay HTTP " + response.status));
   return json.data && typeof json.data === "object" ? { ...json, ...json.data } : json;
+}
+
+const nokosCache = new Map();
+const nokosLocks = new Map();
+function nokosApiKey() {
+  return String(process.env.NOKOS_APIKEY || process.env.MELDAPAY_APIKEY || "").trim();
+}
+async function nokosRequest(endpoint, params = {}) {
+  const apikey = nokosApiKey();
+  if (!apikey) throw httpError(503, "Nokos belum aktif, apikey MeldaPay belum diisi di .env server ReyCode Cloud.");
+  const query = new URLSearchParams({ apikey, ...params });
+  const response = await fetch("https://nokos.meldapay.com/api/v1" + endpoint + "?" + query.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(25000) }).catch(() => { throw httpError(502, "Provider Nokos tidak merespons, coba lagi yaa."); });
+  const text = await response.text();
+  if (text.length > 5242880) throw httpError(502, "Respons provider Nokos terlalu besar.");
+  let json = {};
+  try { json = text ? JSON.parse(text) : {}; } catch { throw httpError(502, "Respons provider Nokos tidak valid."); }
+  if (!response.ok || json.success === false) throw httpError(502, String(json.error || json.message || ("Provider Nokos HTTP " + response.status)).slice(0, 300));
+  return json;
+}
+async function nokosCatalog(kind) {
+  const cached = nokosCache.get(kind);
+  if (cached && Date.now() - cached.at < 600000) return cached.data;
+  const result = await nokosRequest("/" + kind);
+  const data = Array.isArray(result.data) ? result.data : [];
+  nokosCache.set(kind, { at: Date.now(), data });
+  return data;
+}
+function nokosClean(value) {
+  const clean = String(value || "").trim();
+  return /^[A-Za-z0-9_-]{1,40}$/.test(clean) ? clean : "";
+}
+async function nokosPrices(service, country) {
+  const result = await nokosRequest("/prices", { service, country });
+  const seen = new Set();
+  const rows = [];
+  for (const item of Array.isArray(result.data) ? result.data : []) {
+    const provider = String(item.provider ?? "");
+    if (!provider || seen.has(provider)) continue;
+    seen.add(provider);
+    const cost = Math.round(Number(item.price));
+    if (!Number.isFinite(cost) || cost <= 0) continue;
+    const rate = Number(item.success_rate);
+    rows.push({ provider, server: item.server || "", cost, price: cost + NOKOS_MARKUP, stock: Number(item.stock) || 0, successRate: item.success_rate === null || item.success_rate === undefined || !Number.isFinite(rate) ? null : rate, needsOperator: Boolean(item.needs_operator) });
+  }
+  rows.sort((a, b) => a.price - b.price);
+  return rows;
+}
+function publicNokosOrder(order) {
+  return { id: order.id, service: order.service, serviceName: order.serviceName || order.service, country: order.country, countryName: order.countryName || order.country, provider: order.provider, price: order.price, phone: order.phone || "", status: order.status, otp: order.otp || "", refunded: Boolean(order.refunded), createdAt: order.createdAt, updatedAt: order.updatedAt || order.createdAt };
+}
+function ownNokosOrders(user) {
+  if (!Array.isArray(db.nokosOrders)) db.nokosOrders = [];
+  return db.nokosOrders.filter((item) => item.userId === user.id).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+function withNokosLock(key, fn) {
+  const prev = nokosLocks.get(key) || Promise.resolve();
+  const run = prev.catch(() => {}).then(fn);
+  const tail = run.catch(() => {});
+  nokosLocks.set(key, tail);
+  tail.finally(() => { if (nokosLocks.get(key) === tail) nokosLocks.delete(key); });
+  return run;
+}
+function refundNokosOrder(order, reason) {
+  if (!order || order.refunded || !(Number(order.price) > 0)) return 0;
+  const owner = db.users.find((item) => item.id === order.userId);
+  if (!owner) return 0;
+  order.refunded = true;
+  owner.balance += Number(order.price);
+  addTransaction(owner, Number(order.price), "nokos-refund", reason, order.id);
+  return Number(order.price);
+}
+const NOKOS_DEAD = ["refunded", "expired", "cancelled", "canceled", "failed"];
+async function refreshNokosOrder(order) {
+  const status = String(order.status || "").toLowerCase();
+  if (order.otp || status === "completed" || status === "success" || (NOKOS_DEAD.includes(status) && order.refunded)) return 0;
+  const result = await nokosRequest("/order/status", { id: order.id });
+  const data = result.data && typeof result.data === "object" ? result.data : {};
+  if (data.status) order.status = String(data.status);
+  if (data.phone) order.phone = String(data.phone);
+  if (data.otp) order.otp = String(data.otp);
+  order.updatedAt = nowIso();
+  let refunded = 0;
+  if (NOKOS_DEAD.includes(String(order.status).toLowerCase()) && !order.otp) refunded = refundNokosOrder(order, "Refund Nokos " + (order.serviceName || order.service) + " (" + order.status + ")");
+  await saveDb();
+  return refunded;
 }
 
 async function stopServerRecord(server, status) {
@@ -1346,7 +1433,9 @@ async function handleApi(req, res, url) {
       orders: db.orders.filter((item) => item.userId === user.id).slice(-20).reverse(),
       notifications: userNotifications(user).slice(0, 100).map(publicNotification),
       unreadNotifications: userNotifications(user).filter((item) => !item.readAt).length,
-      downloads: userDownloads(user).slice(0, 50).map(publicDownload)
+      downloads: userDownloads(user).slice(0, 50).map(publicDownload),
+      nokosOrders: ownNokosOrders(user).slice(0, 20).map(publicNokosOrder),
+      nokosMarkup: NOKOS_MARKUP
     });
   }
 
@@ -1390,6 +1479,116 @@ async function handleApi(req, res, url) {
     await saveDb();
     return ok(res, { deleted: true, downloads: userDownloads(user).slice(0, 50).map(publicDownload) });
   }
+  if (url.pathname === "/api/nokos/services" && req.method === "GET") {
+    rateLimit(req, "nokos-catalog:" + user.id, 60, 60000);
+    try {
+      const data = await nokosCatalog("services");
+      return ok(res, { services: data.map((item) => ({ code: String(item.code || item.id || ""), name: String(item.name || item.code || "") })).filter((item) => item.code), markup: NOKOS_MARKUP, configured: Boolean(nokosApiKey()) });
+    } catch (error) { return fail(res, error.status || 502, error.message); }
+  }
+  if (url.pathname === "/api/nokos/countries" && req.method === "GET") {
+    rateLimit(req, "nokos-catalog:" + user.id, 60, 60000);
+    try {
+      const data = await nokosCatalog("countries");
+      return ok(res, { countries: data.map((item) => ({ key: String(item.key || item.code || item.id || ""), name: String(item.name || item.key || ""), flag: String(item.flag || "") })).filter((item) => item.key) });
+    } catch (error) { return fail(res, error.status || 502, error.message); }
+  }
+  if (url.pathname === "/api/nokos/prices" && req.method === "GET") {
+    rateLimit(req, "nokos-prices:" + user.id, 60, 60000);
+    const service = nokosClean(url.searchParams.get("service"));
+    const country = nokosClean(url.searchParams.get("country"));
+    if (!service || !country) return fail(res, 400, "Pilih layanan dan negara dulu yaa.");
+    try {
+      const rows = await nokosPrices(service, country);
+      return ok(res, { service, country, markup: NOKOS_MARKUP, providers: rows.map(({ cost, ...row }) => row) });
+    } catch (error) { return fail(res, error.status || 502, error.message); }
+  }
+  if (url.pathname === "/api/nokos/orders" && req.method === "GET") {
+    return ok(res, { orders: ownNokosOrders(user).slice(0, 50).map(publicNokosOrder), markup: NOKOS_MARKUP, configured: Boolean(nokosApiKey()), user: publicUser(user) });
+  }
+  if (url.pathname === "/api/nokos/order" && req.method === "POST") {
+    rateLimit(req, "nokos-order:" + user.id, 10, 3600000);
+    const body = await readBody(req, 16384);
+    const service = nokosClean(body.service);
+    const country = nokosClean(body.country);
+    const provider = nokosClean(body.provider);
+    if (!service || !country || !provider) return fail(res, 400, "Pilih layanan, negara, dan provider dulu yaa.");
+    try {
+      const result = await withNokosLock("user:" + user.id, async () => {
+        const rows = await nokosPrices(service, country);
+        const row = rows.find((item) => item.provider === provider);
+        if (!row) throw httpError(400, "Provider tidak ditemukan, muat ulang harga yaa.");
+        if (row.stock <= 0) throw httpError(400, "Stok provider ini habis, pilih provider lain yaa.");
+        if (user.balance < row.price) throw httpError(400, "Saldo tidak cukup, total " + "Rp" + row.price.toLocaleString("id-ID") + ", kurang " + "Rp" + (row.price - user.balance).toLocaleString("id-ID") + ", isi saldo QRIS dulu yaa.");
+        user.balance -= row.price;
+        const debitTx = addTransaction(user, -row.price, "nokos", "Beli Nokos " + service + " " + country);
+        try { await saveDb(); } catch (error) {
+          user.balance += row.price;
+          db.transactions = db.transactions.filter((item) => item.id !== debitTx.id);
+          throw httpError(500, "Gagal menyimpan saldo, coba lagi yaa.");
+        }
+        let placed;
+        try {
+          placed = await nokosRequest("/order", { service, country, provider });
+        } catch (error) {
+          user.balance += row.price;
+          addTransaction(user, row.price, "nokos-refund", "Refund Nokos gagal order " + service);
+          await saveDb();
+          throw error;
+        }
+        const data = placed.data && typeof placed.data === "object" ? placed.data : {};
+        const upstream = (Array.isArray(data.orders) ? data.orders : []).filter((item) => item && item.id);
+        if (!upstream.length) {
+          user.balance += row.price;
+          addTransaction(user, row.price, "nokos-refund", "Refund Nokos gagal order " + service);
+          await saveDb();
+          throw httpError(502, "Order gagal dari provider, saldo sudah dikembalikan yaa.");
+        }
+        if (!Array.isArray(db.nokosOrders)) db.nokosOrders = [];
+        const created = upstream.map((item, index) => {
+          const record = { id: String(item.id), userId: user.id, service, serviceName: String(body.serviceName || service).slice(0, 60), country, countryName: String(body.countryName || country).slice(0, 60), provider, cost: row.cost, price: index === 0 ? row.price : 0, phone: String(item.phone || ""), status: "waiting", otp: "", refunded: false, createdAt: nowIso(), updatedAt: nowIso() };
+          db.nokosOrders.push(record);
+          return record;
+        });
+        debitTx.ref = created[0].id;
+        if (db.nokosOrders.length > 5000) db.nokosOrders = db.nokosOrders.slice(-5000);
+        await saveDb();
+        return { orders: created.map(publicNokosOrder), price: row.price };
+      });
+      return ok(res, { ...result, user: publicUser(user) });
+    } catch (error) { return fail(res, error.status || 502, error.message); }
+  }
+  const nokosStatusMatch = url.pathname.match(/^\/api\/nokos\/orders\/([A-Za-z0-9_-]+)\/status$/);
+  if (nokosStatusMatch && req.method === "GET") {
+    rateLimit(req, "nokos-status:" + user.id, 120, 60000);
+    const order = (db.nokosOrders || []).find((item) => item.id === nokosStatusMatch[1] && (item.userId === user.id || user.role === "creator"));
+    if (!order) return fail(res, 404, "Order Nokos tidak ditemukan.");
+    try {
+      const refunded = await withNokosLock("order:" + order.id, () => refreshNokosOrder(order));
+      return ok(res, { order: publicNokosOrder(order), refunded, user: publicUser(user) });
+    } catch (error) { return fail(res, error.status || 502, error.message); }
+  }
+  const nokosCancelMatch = url.pathname.match(/^\/api\/nokos\/orders\/([A-Za-z0-9_-]+)\/cancel$/);
+  if (nokosCancelMatch && req.method === "POST") {
+    rateLimit(req, "nokos-cancel:" + user.id, 30, 60000);
+    const order = (db.nokosOrders || []).find((item) => item.id === nokosCancelMatch[1] && (item.userId === user.id || user.role === "creator"));
+    if (!order) return fail(res, 404, "Order Nokos tidak ditemukan.");
+    try {
+      const refunded = await withNokosLock("order:" + order.id, async () => {
+        if (order.otp || ["completed", "success"].includes(String(order.status).toLowerCase())) throw httpError(409, "Order sudah dapat OTP, tidak bisa dibatalkan yaa.");
+        if (order.refunded) throw httpError(409, "Order sudah dibatalkan dan saldo sudah kembali yaa.");
+        const result = await nokosRequest("/order/cancel", { id: order.id });
+        const data = result.data && typeof result.data === "object" ? result.data : {};
+        order.status = String(data.status || "cancelled");
+        order.updatedAt = nowIso();
+        const amount = refundNokosOrder(order, "Refund Nokos dibatalkan " + (order.serviceName || order.service));
+        await saveDb();
+        return amount;
+      });
+      return ok(res, { order: publicNokosOrder(order), refunded, user: publicUser(user) });
+    } catch (error) { return fail(res, error.status || 502, error.message); }
+  }
+
   if (url.pathname === "/api/notifications" && req.method === "GET") {
     const list = userNotifications(user);
     return ok(res, { notifications: list.slice(0, 100).map(publicNotification), unread: list.filter((item) => !item.readAt).length });
@@ -2284,7 +2483,7 @@ const server = http.createServer(async (req, res) => {
     let pathname = "/";
     try { pathname = decodeURIComponent(url.pathname); } catch { return fail(res, 400, "URL tidak valid."); }
     const publicRoot = path.resolve(ROOT, "public");
-    const pageRoutes = { "/": "index.html", "/dashboard": "dashboard/index.html", "/beli": "beli/index.html", "/topup": "topup/index.html", "/panelserver": "panelserver/index.html", "/saldo": "saldo/index.html", "/profile": "profile/index.html", "/panelowner": "panelowner/index.html", "/downloader": "downloader/index.html" };
+    const pageRoutes = { "/": "index.html", "/dashboard": "dashboard/index.html", "/beli": "beli/index.html", "/topup": "topup/index.html", "/panelserver": "panelserver/index.html", "/saldo": "saldo/index.html", "/profile": "profile/index.html", "/panelowner": "panelowner/index.html", "/downloader": "downloader/index.html", "/nokos": "nokos/index.html" };
     const pageFile = pageRoutes[pathname] || (/^\/panelserver\/[A-Za-z0-9_-]+$/.test(pathname) ? "panelserver/index.html" : null);
     const file = pageFile ? path.join(publicRoot, pageFile) : path.resolve(publicRoot, "." + pathname);
     if ((file !== publicRoot && !file.startsWith(publicRoot + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {

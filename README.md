@@ -33,6 +33,7 @@ Akun Google dengan email yang sama terhubung ke akun existing. Jika email cocok 
 - `public/profile/index.html` — `/profile`
 - `public/panelowner/index.html` — `/panelowner`, khusus creator
 - `public/downloader/index.html` — `/downloader`, menu hamburger saja
+- `public/nokos/index.html` — `/nokos`, menu hamburger saja
 - `public/assets/app.css` dan `public/assets/app.js` — shared CSS/JS
 
 ## Panel Owner dan Notifikasi
@@ -96,3 +97,11 @@ REYCODE_API_URL=https://restapi.reycode.loc.cc
 
 - Hasil menampilkan thumbnail, judul, author, tombol Video/Foto, MP3, Copy Link, dan riwayat per user.
 - Spotify memakai info Spotify lalu audio Auralys bila upstream menyediakan; bila hanya preview yang tersedia, UI memberi catatan jujur.
+
+## Nokos
+
+- Menu Nokos hanya ada di hamburger, bukan navbar bawah.
+- Nomor virtual OTP dari provider Nokos MeldaPay, harga jual = harga provider + markup Rp1.000.
+- Bayar pakai saldo ReyCode Cloud (isi saldo QRIS MeldaPay di menu QRIS). Saldo kepotong saat order dibuat; order gagal, kedaluwarsa, atau dibatalkan sebelum OTP masuk, saldo kembali otomatis.
+- Apikey memakai `MELDAPAY_APIKEY` yang sama di `.env` server. Bila apikey Nokos berbeda, isi `NOKOS_APIKEY` di `.env` lalu restart. Apikey tidak dikirim ke browser dan tidak boleh masuk GitHub.
+- User memilih layanan, negara, dan provider; OTP tampil di halaman Nokos dan dicek otomatis selama halaman terbuka.

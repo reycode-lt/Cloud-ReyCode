@@ -5,6 +5,7 @@ let consoleGen=0,consoleServerId=null,consoleRetry=0,consoleTimer=null,consoleMa
 let fileMenuIndex=-1,editorPath='';
 let ownerLoaded=false,ownerData=null,ownerLoading=false,notifications=[],unreadNotifications=0,notifPoll=null,toastTimer=null,uploadXhr=null,renewArmedUntil=0,renewSnapshot=null,filesSeq=0,tabSeq=0,startupSeq=0,resourceSeq=0,panelPasswordCache="",adminPasswordCache="";
 let renewUnit='hourly',renewDuration=1,buyDays=1;
+let nokosLoaded=false,nokosServices=[],nokosCountries=[],nokosService='',nokosCountry='',nokosProviders=[],nokosProvider='',nokosOrders=[],nokosPoll=null,nokosPolling=false;
 const busyKeys=new Set();
 const giftIcon=`<svg class="svgIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c1.2 0 2 1.2 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c-1.2 0-2 1.2-2 2.5z"/></svg>`,arrowIcon=`<span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>`,fileIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h6M9 17h6"/></svg>`,folderIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v10H3z"/></svg>`,uploadIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4m0 0-5 5m5-5 5 5"/><path d="M4 17v3h16v-3"/></svg>`;
 const $=id=>document.getElementById(id),setText=(id,v)=>{const e=$(id);if(e)e.textContent=v},setHtml=(id,v)=>{const e=$(id);if(e)e.innerHTML=v},routeName=document.body?.dataset.route||'login',rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -43,13 +44,14 @@ finally{clearTimeout(timer)}}
 async function guard(key,btn,label,fn){if(busyKeys.has(key))return;busyKeys.add(key);let old='';
 if(btn){old=btn.innerHTML;btn.disabled=true;if(label)btn.innerHTML=esc(label)}
 try{return await fn()}finally{busyKeys.delete(key);if(btn&&document.contains(btn)){btn.disabled=false;if(label)btn.innerHTML=old}}}
-function validNext(v){const p=String(v||'');return /^\/(dashboard|beli|topup|panelserver(?:\/[A-Za-z0-9_-]+)?|saldo|profile|panelowner|downloader)$/.test(p)?p:'/dashboard'}
+function validNext(v){const p=String(v||'');return /^\/(dashboard|beli|topup|panelserver(?:\/[A-Za-z0-9_-]+)?|saldo|profile|panelowner|downloader|nokos)$/.test(p)?p:'/dashboard'}
 async function load(){try{state=await api('/api/me');
 if(routeName==='login'){const next=validNext(new URLSearchParams(location.search).get('next'));location.replace(next);return true}
 $('bootLoad')?.classList.add('hidden');$('loadError')?.classList.add('hidden');
 if(!currentOrder&&state.orders?.length){const pending=state.orders.find(o=>o.status==='pending');if(pending)currentOrder=pending}
 if(currentOrder&&state.orders?.length){const fresh=state.orders.find(o=>o.id===currentOrder.id);if(fresh)currentOrder=fresh}
 notifications=Array.isArray(state.notifications)?state.notifications:[];unreadNotifications=Number(state.unreadNotifications||0);render();startNotifPoll();if(routeName==='panelowner'&&state.user.role!=='creator'){location.replace('/dashboard');return false}if(routeName==='panelowner')loadOwner();if(currentOrder?.status==='pending')startOrderPoll();
+if(routeName==='nokos'&&!nokosLoaded)loadNokos();
 if(routeName==='panelserver'){const m=location.pathname.match(/^\/panelserver\/([A-Za-z0-9_-]+)$/);if(m&&detailState?.id!==m[1])openServer(m[1],{fromRoute:true})}
 return true}
 catch(e){if(e.status===401||e.status===403){state=null;document.body.classList.remove('logged');
@@ -480,6 +482,55 @@ if(!await comicConfirm({title:'Hapus riwayat ini?',confirmText:'Ya, Hapus',dange
 await guard('dl-delete-'+id,btn,'',async()=>{try{const result=await api('/api/downloader/'+encodeURIComponent(id),{method:'DELETE'});state.downloads=result.downloads||[];if(dlResult?.id===id)dlResult=null;renderDownloader();toast('Riwayat dihapus')}catch(e){toast(e.message)}});
 }
 
+function nokosStatusLabel(o){const st=String(o.status||'').toLowerCase();if(o.otp)return['OTP Masuk','ok'];if(['completed','success'].includes(st))return['Selesai','ok'];if(['refunded','cancelled','canceled'].includes(st))return['Dibatalkan','bad'];if(st==='expired')return['Kedaluwarsa','bad'];if(st==='failed')return['Gagal','bad'];return['Menunggu OTP','warn']}
+function nokosName(list,value,key){const found=list.find(x=>x[key]===value);return found?found.name:value}
+async function loadNokos(){if(routeName!=='nokos')return;nokosLoaded=true;
+try{const[svc,cty,ord]=await Promise.all([api('/api/nokos/services'),api('/api/nokos/countries'),api('/api/nokos/orders')]);
+nokosServices=svc.services||[];nokosCountries=cty.countries||[];nokosOrders=ord.orders||[];
+if(!nokosService)nokosService=(nokosServices.find(x=>x.code==='wa')||nokosServices[0]||{}).code||'';
+if(!nokosCountry)nokosCountry=(nokosCountries.find(x=>x.key==='indonesia')||nokosCountries[0]||{}).key||'';
+setHtml('nokosConfig',svc.configured===false?'<div class="lowBanner">Nokos belum aktif di server, hubungi owner yaa.</div>':'');
+renderNokosSelects();renderNokosOrders();await loadNokosPrices()}
+catch(e){setHtml('nokosConfig','<div class="lowBanner">'+esc(e.message)+'</div>');setHtml('nokosProviders','');setHtml('nokosOrders','<p class="muted" style="font-weight:800">Order belum bisa dimuat.</p>')}}
+function renderNokosSelects(){if(routeName!=='nokos')return;
+setHtml('nokosServiceBox',nokosServices.length?customSelect('nokosService',nokosServices.map(x=>[x.code,x.name]),nokosService):'<p class="muted" style="font-weight:800">Layanan kosong.</p>');
+setHtml('nokosCountryBox',nokosCountries.length?customSelect('nokosCountry',nokosCountries.map(x=>[x.key,(x.flag?x.flag+' ':'')+x.name]),nokosCountry):'<p class="muted" style="font-weight:800">Negara kosong.</p>')}
+async function loadNokosPrices(){if(routeName!=='nokos'||!nokosService||!nokosCountry)return;
+setHtml('nokosProviders','<p class="muted" style="font-weight:800">Memuat harga provider...</p>');setHtml('nokosSummary','');
+try{const r=await api('/api/nokos/prices?service='+encodeURIComponent(nokosService)+'&country='+encodeURIComponent(nokosCountry));
+nokosProviders=r.providers||[];
+if(!nokosProviders.some(x=>x.provider===nokosProvider&&x.stock>0))nokosProvider=(nokosProviders.find(x=>x.stock>0)||{}).provider||'';
+renderNokosProviders()}
+catch(e){nokosProviders=[];nokosProvider='';setHtml('nokosProviders','<div class="lowBanner">'+esc(e.message)+'</div>');setHtml('nokosSummary','')}}
+function renderNokosProviders(){if(routeName!=='nokos')return;
+if(!nokosProviders.length){setHtml('nokosProviders','<p class="muted" style="font-weight:800">Tidak ada provider buat layanan ini, coba negara lain yaa.</p>');setHtml('nokosSummary','');return}
+setHtml('nokosProviders','<div class="field"><span class="fieldLabel">Provider</span><div class="nokosProviderList">'+nokosProviders.map(x=>`<button type="button" class="nokosProvider ${x.provider===nokosProvider?'active':''}" data-action="nokos-provider" data-provider="${esc(x.provider)}" ${x.stock<=0?'disabled':''}><span><b>Provider ${esc(x.provider)}</b><small>Stok ${Number(x.stock)||0} • Sukses ${x.successRate===null||x.successRate===undefined?'-':esc(x.successRate)+'%'}${x.needsOperator?' • Butuh operator':''}</small></span><b class="nokosPrice">${rp(x.price)}</b></button>`).join('')+'</div></div>');
+renderNokosSummary()}
+function renderNokosSummary(){const row=nokosProviders.find(x=>x.provider===nokosProvider);if(!row){setHtml('nokosSummary','');return}
+const kurang=row.price>state.user.balance;
+setHtml('nokosSummary',`<div class="totalBox"><div class="totalRow"><span>Layanan</span><b>${esc(nokosName(nokosServices,nokosService,'code'))}</b></div><div class="totalRow"><span>Negara</span><b>${esc(nokosName(nokosCountries,nokosCountry,'key'))}</b></div><div class="totalRow"><span>Provider</span><b>${esc(row.provider)}</b></div><div class="totalRow grand"><span>Total bayar saldo</span><b>${rp(row.price)}</b></div><div class="totalRow"><span>Saldo kamu</span><b>${rp(state.user.balance)}</b></div><div class="totalRow"><span>${kurang?'Kurang':'Sisa saldo'}</span><b style="color:${kurang?'#b42318':'#067647'}">${rp(Math.abs(state.user.balance-row.price))}</b></div></div>${kurang?`<button class="bigBtn pink" data-action="go-topup">Isi Saldo QRIS${arrowIcon}</button>`:`<button class="bigBtn pink" data-action="nokos-order">Order Nomor${arrowIcon}</button>`}`)}
+async function orderNokos(btn){const row=nokosProviders.find(x=>x.provider===nokosProvider);if(!row)return toast('Pilih provider dulu yaa.');
+if(row.price>state.user.balance)return toast('Saldo kurang, isi saldo QRIS dulu yaa.');
+const ok=await comicConfirm({title:'Order Nokos?',message:nokosName(nokosServices,nokosService,'code')+' '+nokosName(nokosCountries,nokosCountry,'key')+' provider '+row.provider+' seharga '+rp(row.price)+' dari saldo kamu.',confirmText:'Ya, Order'});
+if(!ok)return;
+guard('nokos-order',btn,'Memproses...',async()=>{try{const r=await api('/api/nokos/order',{method:'POST',body:JSON.stringify({service:nokosService,country:nokosCountry,provider:nokosProvider,serviceName:nokosName(nokosServices,nokosService,'code'),countryName:nokosName(nokosCountries,nokosCountry,'key')})});
+toast('Nomor berhasil diorder, tunggu OTP masuk yaa.');await load();await refreshNokosOrders();document.querySelector('.dlHistoryHead')?.scrollIntoView({behavior:'smooth'})}
+catch(e){toast(e.message);await load().catch(()=>{})}})}
+async function refreshNokosOrders(){try{const r=await api('/api/nokos/orders');nokosOrders=r.orders||[];if(r.user){state.user=r.user;render()}renderNokosOrders()}catch(e){toast(e.message)}}
+function renderNokosOrders(){if(routeName!=='nokos')return;
+setHtml('nokosOrders',nokosOrders.length?nokosOrders.map(o=>{const[label,cls]=nokosStatusLabel(o);const dead=['refunded','expired','cancelled','canceled','failed'].includes(String(o.status||'').toLowerCase());
+return `<article class="nokosOrder"><div class="row"><b class="nokosPhone">${esc(o.phone||'Nomor disiapkan...')}</b><span class="badge ${cls}">${label}</span></div><p class="small muted" style="font-weight:800;margin:6px 0">${esc(o.serviceName||o.service)} • ${esc(o.countryName||o.country)} • Provider ${esc(o.provider)} • ${rp(o.price)}<br>${fmtDate(o.createdAt)}${o.refunded?' • Saldo sudah kembali':''}</p>${o.otp?`<div class="nokosOtp"><span>OTP</span><b>${esc(o.otp)}</b><button type="button" class="btn ghost smallBtn" data-action="nokos-copy" data-text="${esc(o.otp)}">Salin</button></div>`:''}<div class="nokosOrderActions">${o.phone?`<button type="button" class="btn ghost smallBtn" data-action="nokos-copy" data-text="${esc(o.phone)}">Salin Nomor</button>`:''}${!o.otp&&!dead?`<button type="button" class="btn smallBtn" data-action="nokos-status" data-id="${esc(o.id)}">Cek OTP</button><button type="button" class="btn danger smallBtn" data-action="nokos-cancel" data-id="${esc(o.id)}">Batalkan</button>`:''}</div></article>`}).join(''):'<p class="muted" style="font-weight:800">Belum ada order Nokos. Order nomor pertamamu di atas yaa.</p>');
+const waiting=nokosOrders.some(o=>!o.otp&&!['refunded','expired','cancelled','canceled','failed','completed','success'].includes(String(o.status||'').toLowerCase()));
+if(waiting&&!nokosPoll){nokosPoll=setInterval(pollNokosOrders,8000)}
+if(!waiting&&nokosPoll){clearInterval(nokosPoll);nokosPoll=null}}
+async function pollNokosOrders(){if(nokosPolling||routeName!=='nokos')return;nokosPolling=true;
+try{for(const o of nokosOrders.filter(x=>!x.otp&&!['refunded','expired','cancelled','canceled','failed','completed','success'].includes(String(x.status||'').toLowerCase()))){
+try{const r=await api('/api/nokos/orders/'+encodeURIComponent(o.id)+'/status');const idx=nokosOrders.findIndex(x=>x.id===o.id);if(idx>=0)nokosOrders[idx]=r.order;if(r.order.otp)toast('OTP Nokos masuk: '+r.order.otp);if(r.refunded)toast('Saldo Nokos kembali '+rp(r.refunded));if(r.user){state.user=r.user;render()}}catch{}}
+renderNokosOrders()}finally{nokosPolling=false}}
+async function checkNokosOtp(id,btn){guard('nokos-status-'+id,btn,'Mengecek...',async()=>{try{const r=await api('/api/nokos/orders/'+encodeURIComponent(id)+'/status');const idx=nokosOrders.findIndex(x=>x.id===id);if(idx>=0)nokosOrders[idx]=r.order;if(r.user){state.user=r.user;render()}renderNokosOrders();toast(r.order.otp?'OTP masuk: '+r.order.otp:r.refunded?'Waktu habis, saldo kembali '+rp(r.refunded):'OTP belum masuk, tunggu sebentar yaa.')}catch(e){toast(e.message)}})}
+async function cancelNokos(id,btn){const o=nokosOrders.find(x=>x.id===id);if(!await comicConfirm({title:'Batalkan order Nokos?',message:'Nomor '+(o?.phone||'')+' dibatalkan dan saldo '+rp(o?.price||0)+' kembali kalau provider menyetujui.',confirmText:'Ya, Batalkan',danger:true}))return;
+guard('nokos-cancel-'+id,btn,'Membatalkan...',async()=>{try{const r=await api('/api/nokos/orders/'+encodeURIComponent(id)+'/cancel',{method:'POST',body:'{}'});const idx=nokosOrders.findIndex(x=>x.id===id);if(idx>=0)nokosOrders[idx]=r.order;if(r.user){state.user=r.user;render()}renderNokosOrders();toast(r.refunded?'Order dibatalkan, saldo kembali '+rp(r.refunded):'Order dibatalkan.')}catch(e){toast(e.message)}})}
+
 function renderDrawer(){const u=state?.user;if(!u)return;setText('drawerName',u.name||'ReyCode');setText('drawerEmail',u.email||'-');setText('drawerRole',u.role||'member');$('drawerOwner')?.classList.toggle('hidden',u.role!=='creator');document.querySelectorAll('[data-drawer-nav]').forEach(a=>a.classList.toggle('active',a.dataset.drawerNav===routeName))}
 function openDrawer(){const d=$('sideDrawer'),o=$('drawerOverlay');if(!d)return;d.classList.add('open');d.setAttribute('aria-hidden','false');o?.classList.remove('hidden');document.body.classList.add('drawerOpen');document.querySelector('.hamburgerBtn')?.setAttribute('aria-expanded','true');d.querySelector('.drawerLink')?.focus()}
 function closeDrawer(){const d=$('sideDrawer'),o=$('drawerOverlay');if(!d)return;d.classList.remove('open');d.setAttribute('aria-hidden','true');o?.classList.add('hidden');document.body.classList.remove('drawerOpen');document.querySelector('.hamburgerBtn')?.setAttribute('aria-expanded','false')}
@@ -621,6 +672,12 @@ else if(a==='net-delete'&&id)tabAction(id,el,()=>api(`/api/servers/${encodeURICo
 else if(a==='startup-save'&&id){const input=document.querySelector(`[data-startup-var="${CSS.escape(el.dataset.key)}"]`);tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/startup`,{method:'POST',body:JSON.stringify({key:el.dataset.key,value:input?.value||''})}),null)}
 else if(a==='set-rename'&&id)tabAction(id,el,async()=>{await api(`/api/servers/${encodeURIComponent(id)}/settings/rename`,{method:'POST',body:JSON.stringify({name:$('setName').value.trim()})});await load()},null);
 else if(a==='set-reinstall'&&id){comicConfirm({title:'Reinstall server?',message:'Server dipasang ulang dari awal. File bisa hilang, pastikan sudah backup yaa.',confirmText:'Ya, Reinstall',danger:true}).then(ok=>{if(ok)tabAction(id,el,()=>api(`/api/servers/${encodeURIComponent(id)}/settings/reinstall`,{method:'POST',body:'{}'}),null)})}
+else if(a==='nokos-provider'){nokosProvider=el.dataset.provider;renderNokosProviders()}
+else if(a==='nokos-order')orderNokos(el);
+else if(a==='nokos-status')checkNokosOtp(el.dataset.id,el);
+else if(a==='nokos-cancel')cancelNokos(el.dataset.id,el);
+else if(a==='nokos-copy')copyText(el.dataset.text||'').then(ok=>toast(ok?'Disalin':'Gagal salin, salin manual yaa.'));
+else if(a==='nokos-refresh')refreshNokosOrders();
 else if(a==='dl-platform'){dlPlatform=el.dataset.platform;dlResult=null;renderDownloader();$('dlUrl')?.focus()}
 else if(a==='dl-paste')pasteDownloader();
 else if(a==='dl-submit')submitDownloader(el);
@@ -647,7 +704,7 @@ else if(a==='owner-refresh')loadOwner(true);
 else if(a==='owner-balance')ownerBalance(el);
 else if(a==='owner-pick'){if($('ownerEmail'))$('ownerEmail').value=el.dataset.email;$('ownerEmail')?.scrollIntoView({behavior:'smooth',block:'center'});$('ownerEmail')?.focus();toast('Email user dipilih')}
 else if(a==='retry-load')load()});
-document.addEventListener('change',e=>{if(e.target.id==='schAction')$('schPayloadWrap')?.classList.toggle('hidden',e.target.value!=='command');if(e.target.id==='upload'&&$('uploadName'))$('uploadName').textContent=e.target.files?.[0]?e.target.files[0].name+' • '+fmtBytes(e.target.files[0].size):'Belum ada file dipilih'});
+document.addEventListener('change',e=>{if(e.target.id==='nokosService'){nokosService=e.target.value;nokosProvider='';loadNokosPrices()}if(e.target.id==='nokosCountry'){nokosCountry=e.target.value;nokosProvider='';loadNokosPrices()}if(e.target.id==='schAction')$('schPayloadWrap')?.classList.toggle('hidden',e.target.value!=='command');if(e.target.id==='upload'&&$('uploadName'))$('uploadName').textContent=e.target.files?.[0]?e.target.files[0].name+' • '+fmtBytes(e.target.files[0].size):'Belum ada file dipilih'});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCustomSelects();closeNotifications();closeOwnerUser();closeDrawer();return}if(e.key!=='Enter')return;const t=e.target;
 if(['name','email','password'].includes(t.id)){e.preventDefault();submitAuth()}
 else if(t.id==='command'){e.preventDefault();if(detailState?.id)sendCommand(detailState.id,document.querySelector('[data-action="send-command"]'))}
