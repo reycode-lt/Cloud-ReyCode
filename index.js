@@ -9,7 +9,7 @@ const { Readable } = require("stream");
 
 const ROOT = __dirname;
 const DB_FILE = path.join(ROOT, "database", "db.json");
-const VERSION = "1.10.0";
+const VERSION = "1.10.1";
 const NOKOS_MARKUP = 1000;
 const PACKAGES = {
   mini: { id: "mini", name: "Mini", ram: 4096, cpu: 200, disk: 10240, monthly: 5000, hourly: 25 },
@@ -802,7 +802,7 @@ async function nokosCatalog(kind) {
 }
 function nokosClean(value) {
   const clean = String(value || "").trim();
-  return /^[A-Za-z0-9_-]{1,40}$/.test(clean) ? clean : "";
+  return /^[A-Za-z0-9_:-]{1,40}$/.test(clean) ? clean : "";
 }
 async function nokosPrices(service, country) {
   const result = await nokosRequest("/prices", { service, country });
@@ -815,13 +815,17 @@ async function nokosPrices(service, country) {
     const cost = Math.round(Number(item.price));
     if (!Number.isFinite(cost) || cost <= 0) continue;
     const rate = Number(item.success_rate);
-    rows.push({ provider, server: item.server || "", cost, price: cost + NOKOS_MARKUP, stock: Number(item.stock) || 0, successRate: item.success_rate === null || item.success_rate === undefined || !Number.isFinite(rate) ? null : rate, needsOperator: Boolean(item.needs_operator) });
+    if (!Number.isFinite(rate) || rate < 10 || rate > 25) continue;
+    const rawName = String(item.name || item.provider_name || item.providerName || item.label || item.server_name || "").trim().slice(0, 60);
+    const parts = provider.split(":");
+    const name = rawName || (parts.length === 2 ? "Provider " + parts[1] + " (Server " + parts[0] + ")" : "Provider " + provider);
+    rows.push({ provider, name, server: item.server || "", cost, price: cost + NOKOS_MARKUP, stock: Number(item.stock) || 0, successRate: rate, needsOperator: Boolean(item.needs_operator) });
   }
   rows.sort((a, b) => a.price - b.price);
   return rows;
 }
 function publicNokosOrder(order) {
-  return { id: order.id, service: order.service, serviceName: order.serviceName || order.service, country: order.country, countryName: order.countryName || order.country, provider: order.provider, price: order.price, phone: order.phone || "", status: order.status, otp: order.otp || "", refunded: Boolean(order.refunded), createdAt: order.createdAt, updatedAt: order.updatedAt || order.createdAt };
+  return { id: order.id, service: order.service, serviceName: order.serviceName || order.service, country: order.country, countryName: order.countryName || order.country, provider: order.provider, providerName: order.providerName || "", price: order.price, phone: order.phone || "", status: order.status, otp: order.otp || "", refunded: Boolean(order.refunded), createdAt: order.createdAt, updatedAt: order.updatedAt || order.createdAt };
 }
 function ownNokosOrders(user) {
   if (!Array.isArray(db.nokosOrders)) db.nokosOrders = [];
@@ -1546,7 +1550,7 @@ async function handleApi(req, res, url) {
         }
         if (!Array.isArray(db.nokosOrders)) db.nokosOrders = [];
         const created = upstream.map((item, index) => {
-          const record = { id: String(item.id), userId: user.id, service, serviceName: String(body.serviceName || service).slice(0, 60), country, countryName: String(body.countryName || country).slice(0, 60), provider, cost: row.cost, price: index === 0 ? row.price : 0, phone: String(item.phone || ""), status: "waiting", otp: "", refunded: false, createdAt: nowIso(), updatedAt: nowIso() };
+          const record = { id: String(item.id), userId: user.id, service, serviceName: String(body.serviceName || service).slice(0, 60), country, countryName: String(body.countryName || country).slice(0, 60), provider, providerName: row.name || "", cost: row.cost, price: index === 0 ? row.price : 0, phone: String(item.phone || ""), status: "waiting", otp: "", refunded: false, createdAt: nowIso(), updatedAt: nowIso() };
           db.nokosOrders.push(record);
           return record;
         });
